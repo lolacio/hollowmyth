@@ -74,7 +74,7 @@ export const QUESTS = [
   { id: 'fort', at: 14, t: 'Break the raiders', d: 'Raiders hold forts across the Verdant Realm. Defeat 20 of them.', page: 'dungeons3', track: 'fort', ok: (G) => (G.log.kills.raider ?? 0) + (G.log.kills.raider_archer ?? 0) >= 20 },
   { id: 'pirates', at: 32, t: 'Raid a Skyship Wreck', d: 'The crews never left. Defeat 10 Sky Pirates.', page: 'dungeons3', track: 'skywreck', ok: (G) => (G.log.kills.sky_pirate ?? 0) >= 10 },
   { id: 'mimic', at: 12, t: 'Open the wrong chest', d: 'Some ancient chests have teeth. Kill a Mimic to take what it guards.', page: 'mobs1', ok: (G) => (G.log.kills.mimic ?? 0) >= 1 },
-  { id: 'beasts100', at: 46, t: 'Fill the bestiary', d: 'Defeat 100 different kinds of creature.', page: 'mobs1', ok: (G) => Object.keys(G.log.kills).length >= 100 },
+  { id: 'beasts100', at: 46, t: 'Fill the index', d: 'Defeat 100 different kinds of creature.', page: 'mobs1', ok: (G) => Object.keys(G.log.kills).length >= 100 },
   { id: 'arms5', at: 22, ch: 'The Arsenal', t: 'Collect five legendary weapons', d: 'Bosses and Terrors carry them, and a few are forged. Charge a heavy blow to see what each one really does.', page: 'arsenal', ok: (G) => relics(G) >= 5 },
   { id: 'arms20', at: 42, t: 'Collect twenty legendary weapons', d: 'The Arsenal page of this guide says where each one comes from.', page: 'arsenal', ok: (G) => relics(G) >= 20 },
   { id: 'armsall', at: 57, t: 'Collect every legendary weapon', d: 'All ' + ARMS.length + ' of them.', page: 'arsenal', ok: (G) => relics(G) >= ARMS.length },
@@ -85,5 +85,5 @@ export const QUESTS = [
   { id: 'myth3', at: 60, t: 'Beat Nyxara on Myth 3', d: 'Choose a Myth at a waystone. Win on each one to unlock the next.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 4 },
   { id: 'myth7', at: 63, t: 'Reach Myth 7', d: 'Nyxara unlocks the first five. After that, only Aeonyx can take you higher.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 7 },
   { id: 'myth10', at: 66, t: 'Reach Myth 10', d: 'The highest there is. Nobody will believe you.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 10 },
-  { id: 'legend', at: 68, t: 'Fell every legend', d: 'Twenty bosses, twenty names in your bestiary.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.boss && !MOBS[k].terror).length >= 20 },
+  { id: 'legend', at: 68, t: 'Fell every legend', d: 'Twenty bosses, twenty names in your index.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.boss && !MOBS[k].terror).length >= 20 },
 ];

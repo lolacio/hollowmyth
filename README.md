@@ -8,7 +8,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 
 ![A meadow at the start of a new world](img/start.jpg)
 
-## What is in version 1.0
+## What is in version 1.1
 
 - Five realms: the Verdant Realm, Emberdeep, Skyreach, the Hollow and The Unwritten, with 28 lands, caves, ores and farming
 - 157 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
@@ -16,17 +16,19 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - 12 roaming Terrors that can kill a new hero in one blow, from the first day
 - 41 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
+- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 856 things you can discover
 - 78 quests, two endings, and ten Myth tiers after the story
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
 - Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block, item and creature
 - 638 items, crafting, and weapon upgrades to +20
-- A 62-page illustrated guide inside the game
+- A 64-page illustrated guide inside the game
 
 | | |
 | --- | --- |
 | ![Aeonyx, the First Myth](img/boss_aeonyx.jpg) | ![A roaming Terror](img/terror.jpg) |
 | ![The Unwritten](img/unwritten.jpg) | ![Legendary weapons](img/arsenal.jpg) |
+| ![The map](img/map.jpg) | ![The index](img/index.jpg) |
 | ![A Blank Library](img/library.jpg) | ![Lost suits of armour](img/suits.jpg) |
 
 The goal is at least 100 hours of play. Nobody has played it through yet, so the real length is not known.
@@ -54,6 +56,7 @@ Worlds are saved in the browser you play in, so clearing that site's data delete
 | `js/worldgen.js`, `js/structures.js` | Terrain, biomes, dungeons |
 | `js/render.js`, `js/shaders.js` | Graphics |
 | `js/systems.js` | Gates, spells, gadgets, shops, bounties, trials, Creative tools |
+| `js/atlas.js`, `js/codex.js` | Map, compass, index; what lives where, discoveries and tracking |
 | `js/blocks.js`, `js/items.js` | Blocks and items |
 | `js/mobs.js`, `js/horde.js` | What every creature can do |
 | `js/firstborn.js`, `js/bestiary.js`, `js/beasts.js`, `js/wilds.js`, `js/embers.js`, `js/skies.js`, `js/hollows.js`, `js/myths.js`, `js/gods.js`, `js/terrors.js` | Creature models |

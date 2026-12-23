@@ -17,6 +17,8 @@ import { texPx } from './textures.js';
 import { clamp, lerp, strSeed } from './noise.js';
 import * as Save from './save.js';
 import { extend } from './systems.js';
+import { extendCodex } from './codex.js';
+import { Atlas } from './atlas.js';
 
 export const DAY = 1200;
 export const DIFFS = {
@@ -25,7 +27,7 @@ export const DIFFS = {
   hard: { name: 'Veteran', desc: 'Enemies hit 50% harder and last longer. Very little healing without your flask.', dmg: 1.5, hp: 1.25, ai: 1.15, parry: 0.2, stam: 1, iframe: 0.36, warn: 1, heal: 0.25, cap: 11, sight: 1.15 },
   brutal: { name: 'Brutal', desc: 'For soulslike veterans. More than double damage, faster and more relentless enemies, tight parries, no attack glow, no natural healing.', dmg: 2.2, hp: 1.45, ai: 1.35, parry: 0.16, stam: 1.15, iframe: 0.32, warn: 0, heal: 0, cap: 14, sight: 1.3 },
 };
-const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, crowd: 1, invert: false, fps: false, view: 0, spawns: true, hostile: true, stopclock: false, flyspeed: 1 };
+const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, crowd: 1, drop: 0, invert: false, fps: false, view: 0, spawns: true, hostile: true, stopclock: false, flyspeed: 1 };
 
 export class Game {
   constructor(canvas) {
@@ -36,7 +38,7 @@ export class Game {
     this.last = performance.now(); this.backdrop(); requestAnimationFrame((t) => this.frame(t)); Save.cloud.init().then((ok) => ok && this.ui.worlds?.());
   }
   get playing() { return this.state === 'play' && !this.ui.panel && !this.dying; }
-  setOpts(o = {}) { Object.assign(this.opts, o); Save.prefs.set('opts', this.opts); if (this.R.qKey !== this.opts.quality) { this.R.dyn = 1; this.capDyn = 1; this.flat = 0; this.tryDn = null; this.R.setQuality(this.opts.quality); } this.audio.set(this.opts.vol, this.opts.music); this.input.sens = this.opts.sens; if (this.world) this.world.view = this.viewDist(); }
+  setOpts(o = {}) { Object.assign(this.opts, o); Save.prefs.set('opts', this.opts); if (this.R.qKey !== this.opts.quality) { this.R.dyn = 1; this.capDyn = 1; this.flat = 0; this.tryDn = null; this.R.setQuality(this.opts.quality); } this.audio.set(this.opts.vol, this.opts.music); this.input.sens = this.opts.sens; document.documentElement.style.setProperty('--drop', (this.opts.drop ?? 0) + 'px'); if (this.world) this.world.view = this.viewDist(); }
   viewDist() { return this.opts.view || this.R.q.view; }
 
   // ---- worlds
@@ -50,12 +52,12 @@ export class Game {
   }
   async load(id) { this.ui.loading('Reading the world'); try { const w = await Save.loadWorld(id); if (!w.meta || !w.state) throw Error('missing'); this.begin(w.meta, w.state, w.chunks); } catch (e) { console.warn(e); this.ui.title(); this.ui.toast('This world could not be opened'); } }
   begin(meta, st, chunks) {
-    this.player?.free(); this.meta = meta; this.diff = DIFFS[meta.diff] ?? DIFFS.normal; st = st ? structuredClone(st) : {}; this.clock = st.clock ?? 90; this.log = { got: {}, kills: {}, bosses: {}, stat: {}, done: {}, spent: {}, open: {}, ways: [], gates: {}, seen: {}, ...(st.log ?? {}) }; const four = (o) => ({ 0: {}, 1: {}, 2: {}, 3: {}, 4: {}, ...(o ?? {}) }); this.tlive = {}; this.hunter = null; this.crops = four(st.crops); this.chests = four(st.chests); this.log.mythMax ??= 0;
+    this.player?.free(); this.meta = meta; this.diff = DIFFS[meta.diff] ?? DIFFS.normal; st = st ? structuredClone(st) : {}; this.clock = st.clock ?? 90; this.log = { got: {}, kills: {}, bosses: {}, stat: {}, done: {}, spent: {}, open: {}, ways: [], gates: {}, seen: {}, ...(st.log ?? {}) }; const four = (o) => ({ 0: {}, 1: {}, 2: {}, 3: {}, 4: {}, ...(o ?? {}) }); this.tlive = {}; this.hunter = null; this.crops = four(st.crops); this.chests = four(st.chests); this.log.mythMax ??= 0; this.atlas = new Atlas(st.map); this.codexInit();
     this.edits = { 0: new Map(), 1: new Map(), 2: new Map(), 3: new Map(), 4: new Map() }; this.dirty = new Set(); for (const [k, v] of chunks) { const [d, c] = k.split('|'), m = new Map(); for (let i = 0; i < v.length; i += 2) m.set(v[i], v[i + 1]); this.edits[d].set(c, m); }
     // worlds from before 0.2: new buildings keep away from every place where something was dug or built
     // and the buildings of 1.0 do the same in worlds from 0.2, in every realm
     if ((meta.v ?? 0) < 3) { const mine = (D) => { const s = new Set(); for (const d of D) for (const k of this.edits[d].keys()) { const [x, z] = k.split(',').map(Number); s.add(d + '|' + (x >> 2) + ',' + (z >> 2)); } for (const w of this.log.ways) s.add(w.dim + '|' + (w.x >> 6) + ',' + (w.z >> 6)); return [...s].join(';'); }; const a = meta.v ? meta.avoid ?? '' : mine([0, 1]), b = mine([0, 1, 2, 3]); meta.avoid = a || b ? a + '#' + b : ''; meta.v = 3; }
-    this.inv = new Inventory(st.inv); this.inv.free = this.creative; document.body.classList.toggle('creative', this.creative); this.inv.onAdd = (k, n) => { if (!this.creative) this.log.got[k] = (this.log.got[k] ?? 0) + n; }; this.inv.changed = () => (this.ui.stale = true); this.fresh = !st.player; this.player = new Player(this, st.player); document.body.classList.toggle('flying', !!this.player.flying); this.dim = st.dim ?? 0; this.dying = false; this.ui.reset(); this.saveT = 0; this.cloudT = 60; this.enter(this.dim, null);
+    this.inv = new Inventory(st.inv); this.inv.free = this.creative; document.body.classList.toggle('creative', this.creative); this.inv.onAdd = (k, n) => { if (!this.creative) this.log.got[k] = (this.log.got[k] ?? 0) + n; if (this.isList(k) && this.tracking('item:' + k)) { this.trackToggle('item:' + k); this.ui.note(`You have it: ${ITEMS[k].name}`); } }; this.inv.changed = () => (this.ui.stale = true); this.fresh = !st.player; this.player = new Player(this, st.player); document.body.classList.toggle('flying', !!this.player.flying); this.dim = st.dim ?? 0; this.dying = false; this.ui.reset(); this.saveT = 0; this.cloudT = 60; this.enter(this.dim, null);
   }
   enter(dim, arrive) {
     this.clear(); this.dim = dim; this.world = new World(this.R, this.meta.seed, dim, this.edits[dim], (s) => this.special(s), this.meta.avoid ?? ''); this.world.view = this.viewDist(); this.world.edited = (k) => this.dirty.add(dim + '|' + k); this.world.onDrop = (c) => { for (const s of c.specials ?? []) this.specials.delete(s.k + s.x + ',' + s.y + ',' + s.z); }; this.state = 'load'; this.arrive = arrive; this.loadT = 0; this.ui.loading(DIMS[dim].name); this.gateCd = 3; this.player.lock = null;
@@ -64,7 +66,7 @@ export class Game {
   quit() { return this.save(true).then(() => { this.player?.free(); this.player = null; this.state = 'title'; this.backdrop(); this.ui.title(); }); }
   snapshot() {
     const P = this.player, keep = ['x', 'y', 'z', 'yaw', 'pitch', 'stats', 'echoes', 'flaskMax', 'flask', 'sel', 'spawn', 'buffs', 'stain', 'hp', 'third', 'fo', 'flying']; const p = {}; for (const k of keep) p[k] = P[k]; Object.assign(this.meta, { savedAt: Date.now(), level: P.level, dim: this.dim, quest: this.quest?.t ?? null });
-    return structuredClone({ player: p, inv: this.inv.json(), log: this.log, clock: this.clock, crops: this.crops, chests: this.chests, dim: this.dim });
+    return structuredClone({ player: p, inv: this.inv.json(), log: this.log, clock: this.clock, crops: this.crops, chests: this.chests, dim: this.dim, map: this.atlas.json() });
   }
   chunkRec(k) { const [d, c] = k.split('|'), m = this.edits[d].get(c), a = new Uint32Array(m.size * 2); let i = 0; for (const [x, v] of m) { a[i++] = x; a[i++] = v; } return [k, a]; }
   async save(cloudNow) {
@@ -120,7 +122,8 @@ export class Game {
   think(dt) { // slower world rules
     const P = this.player, W = this.world; this.t1 = (this.t1 ?? 0) + dt; this.t2 = (this.t2 ?? 0) + dt; this.runSpecials(dt);
     if (this.boss) this.runBoss(dt); if (P.stain && P.stain.dim === this.dim && !P.dead && Math.hypot(P.stain.x - P.x, P.stain.y - P.y, P.stain.z - P.z) < 1.8) { P.echoes += P.stain.n; this.ui.banner('Echoes Recovered', '+' + P.stain.n, 'soft'); this.sfx('heal'); P.stain = null; }
-    if (this.t1 > 1) { this.t1 = 0; this.biome = W.gen.biome === undefined ? 2 : biomeIx(W.gen.biome(Math.floor(P.x), Math.floor(P.z))); this.naturalSpawn(); this.runTerrors(); this.hunter = this.mobs.find((m) => m.D.terror && m.aggro && !m.dead) ?? null; if (this.hunter) this.ui.bossBar(this.hunter); this.quests(); this.discover(); const f = this.mobs.some((m) => m.aggro && !m.dead && !m.D.passive && this.near(m, 16)); if (f) P.combat = Math.max(P.combat, 3); this.audio.music(this.boss || this.hunter ? 'boss' : f ? 'fight' : this.dim ? ['', 'ember', 'sky', 'hollow', 'myth'][this.dim] : this.cave ? 'cave' : this.night ? 'night' : 'calm'); }
+    this.t4 = (this.t4 ?? 0) + dt; if (this.t4 > 0.25 && !this.dying) { this.t4 = 0; this.atlas.look(this); this.trackTick(); }
+    if (this.t1 > 1) { this.t1 = 0; this.biome = W.gen.biome === undefined ? 2 : biomeIx(W.gen.biome(Math.floor(P.x), Math.floor(P.z))); this.naturalSpawn(); this.runTerrors(); this.hunter = this.mobs.find((m) => m.D.terror && m.aggro && !m.dead) ?? null; if (this.hunter) this.ui.bossBar(this.hunter); this.quests(); this.discover(); this.look1(); const f = this.mobs.some((m) => m.aggro && !m.dead && !m.D.passive && this.near(m, 16)); if (f) P.combat = Math.max(P.combat, 3); this.audio.music(this.boss || this.hunter ? 'boss' : f ? 'fight' : this.dim ? ['', 'ember', 'sky', 'hollow', 'myth'][this.dim] : this.cave ? 'cave' : this.night ? 'night' : 'calm'); }
     if (this.t2 > 3) { this.t2 = 0; const C = this.crops[this.dim]; for (const k in C) { const [x, y, z] = k.split(',').map(Number); if (!W.ready(x, z)) continue; const b = W.block(x, y, z).key; if (!b.startsWith('wheat')) { delete C[k]; continue; } const s = Math.min(2, Math.floor((this.clock - C[k]) / 200)); if (b !== 'wheat' + s) W.set(x, y, z, B['wheat' + s]); } }
     for (let i = 0; i < 2 && this.decay.length; i++) if (Math.random() < 0.35) { const [x, y, z] = this.decay.splice((Math.random() * this.decay.length) | 0, 1)[0], b = W.block(x, y, z); if (b.key.endsWith('_leaves')) { this.leafDrop(x, y, z); W.set(x, y, z, 0); this.parts.burst(x + 0.5, y + 0.5, z + 0.5, blockColor(b, texPx), 3, 1, 0.09); } }
   }
@@ -249,5 +252,5 @@ export class Game {
 }
 const R3 = new T.Vector3(), itemKey = (b) => b.key, now5 = () => performance.now() / 190;
 const biomeIx = (v) => (typeof v === 'number' ? v : Math.max(0, BIOMES.findIndex((b) => b.key === v)));
-extend(Game);
+extend(Game); extendCodex(Game);
 Game.prototype.dropItem = function (s, d) { const P = this.player; this.drops.push(new Drop(this, s.k, s.n, P.x + d.x * 0.6, P.y + 1.2, P.z + d.z * 0.6, { lv: s.lv, vx: d.x * 5, vz: d.z * 5, vy: 2, wait: 1.8 })); };
