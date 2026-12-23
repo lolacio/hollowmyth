@@ -1,9 +1,9 @@
 // Every creature: stats, drops, attacks. Data only.
+import { FIRE, ICE, BONE, SPIT, SOUL, BOLT, GALE, SUN, VOID, LASH, BILE, HEX } from './shot.js';
+import { addHorde } from './horde.js';
 // attack: p pose, k kind, r [min,max] range, t [windup, active, recover] seconds, d damage multiplier,
 // reach, arc (cosine), cd cooldown, lunge speed, w weight, ph phase needed, np cannot be parried
 const A = (p, k, r, t, d, o = {}) => ({ p, k, r, t, d, reach: 2.6, arc: 0.35, cd: 1, w: 1, ph: 1, ...o });
-const FIRE = { col: [1, 0.45, 0.1], sp: 13, size: 0.32, fx: 'fire' }, ICE = { col: [0.55, 0.85, 1], sp: 14, size: 0.3, fx: 'frost' }, BONE = { col: [0.9, 0.85, 0.7], sp: 22, size: 0.09, grav: 5, arrow: 1 }, SPIT = { col: [0.55, 1, 0.3], sp: 12, size: 0.26, grav: 7, fx: 'venom' }, SOUL = { col: [0.5, 1, 0.9], sp: 10, size: 0.26, home: 1.6 };
-const BOLT = { col: [0.5, 0.8, 1], sp: 19, size: 0.26, fx: 'storm' }, GALE = { col: [0.85, 0.95, 1], sp: 15, size: 0.34 }, SUN = { col: [1, 0.8, 0.25], sp: 15, size: 0.34, fx: 'fire' }, VOID = { col: [1, 0.35, 0.85], sp: 13, size: 0.3, fx: 'void' }, LASH = { col: [0.6, 0.45, 1], sp: 12, size: 0.26, fx: 'void', home: 1.4 }, BILE = { col: [0.5, 1, 0.35], sp: 13, size: 0.36, grav: 7, fx: 'venom', blast: 1.8 }, HEX = { col: [0.4, 1, 0.8], sp: 12, size: 0.3, home: 1.8 };
 export const MOBS = {
   // ---- peaceful
   hart: { name: 'Glade Hart', anim: 'quad', passive: 1, w: 0.9, h: 1.7, hp: 18, speed: 5.2, drops: [['raw_meat', 1, 3, 1], ['hide', 1, 2, 0.8]] },
@@ -92,3 +92,4 @@ export const SPAWNS = {
   sky: { skymeadow: [['zephyr', 2], ['griffling', 1.4]], auricgrove: [['storm_sentinel', 2], ['griffling', 1]], stormcrags: [['zephyr', 4], ['storm_sentinel', 1.5]], cloudsea: [['zephyr', 1]] }, skyDay: { skymeadow: [['skyray', 3], ['steed', 0.5]], auricgrove: [['skyray', 2]], stormcrags: [['skyray', 2]], cloudsea: [['skyray', 4]] },
   hollow: { bonewastes: [['bonehound', 3], ['shade', 2], ['watcher_eye', 1]], gloomwood: [['shade', 4], ['gloomcrawler', 1.4], ['bonehound', 1]], titangrave: [['bonehound', 2], ['watcher_eye', 2], ['gloomcrawler', 1]], shatterdark: [['watcher_eye', 3], ['shade', 2]] }, hollowCave: [['gloomcrawler', 3], ['shade', 2]],
 };
+addHorde(MOBS, SPAWNS);
