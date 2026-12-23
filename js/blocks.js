@@ -217,6 +217,12 @@ plant('coral', 'Moon Coral', { wave: 0, light: [8, 3, 6], hard: 0.4 }); plant('c
 def('myth_frame', 'First Gate Runestone', { hard: Infinity, drop: null, hidden: true, light: [13, 10, 4] }); def('gate_myth', 'First Gate', { solid: false, opaque: false, cutout: true, hard: Infinity, drop: null, hidden: true, use: 'gate', light: [15, 13, 7], glow: true });
 for (const [k, n, t] of [['myth', 'Story', 'myth_tile'], ['ink', 'Ink', 'ink_tile']]) turned(k + '_stairs', n + ' Stairs', (d) => ({ boxes: [[0, 0, 0, 16, 8, 16], HALF[d]], box: [0, 0, 0, 16, 16, 16] }), { t, hard: 4, tool: 'pickaxe', tier: 4, snd: 'stone' });
 
+// a bed: the foot stands where you place it, the head one block further in the direction you look
+export const BEDS = {}, STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+{ const PIL = [[2, 9, 1, 14, 11, 7], [9, 9, 2, 15, 11, 14], [2, 9, 9, 14, 11, 15], [1, 9, 2, 7, 11, 14]], LEG = [[[0, 0, 0, 3, 3, 3], [13, 0, 0, 16, 3, 3]], [[13, 0, 0, 16, 3, 3], [13, 0, 13, 16, 3, 16]], [[0, 0, 13, 3, 3, 16], [13, 0, 13, 16, 3, 16]], [[0, 0, 0, 3, 3, 3], [0, 0, 13, 3, 3, 16]]];
+  for (const head of [0, 1]) for (const d of [0, 1, 2, 3]) { const key = 'bed' + (head ? '_head' : '') + (d ? '_' + d : ''), id = def(key, 'Bed', { t: [head ? 'bed_top_' + d : 'bed_top', 'oak_planks', head ? 'bed_side_h' : 'bed_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], boxes: [[0, 3, 0, 16, 9, 16], ...LEG[head ? d : (d + 2) & 3], ...(head ? [PIL[d]] : [])], hard: 0.6, tool: 'axe', snd: 'wood', drop: 'bed', hidden: !!(head || d), use: 'bed' }); BEDS[id] = { head, d }; } }
+export const bedId = (head, d) => B['bed' + (head ? '_head' : '') + (d ? '_' + d : '')];
+
 export const boxesOf = (b) => b.boxes ?? (b.box ? [b.box] : null);
 
 export const blockBox = (b) => b.box ? b.box.map((v) => v / 16) : [0, 0, 0, 1, 1, 1];

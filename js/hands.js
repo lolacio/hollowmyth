@@ -4,7 +4,7 @@ import { icon } from './ui.js';
 import { clamp } from './noise.js';
 const $ = (id) => document.getElementById(id);
 // what can be moved. `keep`: may not be hidden, because it leads to this very menu
-const PARTS = [...[['attack', 'Attack'], ['dodge', 'Dodge'], ['jump', 'Jump'], ['guard', 'Guard'], ['use', 'Use'], ['flask', 'Flask'], ['lock', 'Lock on'], ['view', 'View']].map(([k, n]) => [k, n, `#pads [data-act=${k}]`]), ...[['map', 'Map'], ['bag', 'Bag'], ['journal', 'Quests'], ['world', 'Create'], ['guide', 'Guide'], ['pause', 'Pause']].map(([k, n]) => ['t_' + k, n, `#tools [data-open=${k}]`, k === 'pause']), ['hot', 'Hotbar', '#hot'], ['compass', 'Compass', '#compass'], ['where', 'Place name', '#where'], ['vitals', 'Your health', '#vitals'], ['foe', 'Enemy health', '#foe'], ['tracker', 'Quest list', '#tracker']];
+const PARTS = [...[['attack', 'Attack'], ['dodge', 'Dodge'], ['jump', 'Jump'], ['guard', 'Guard'], ['use', 'Use'], ['flask', 'Flask'], ['lock', 'Lock on'], ['view', 'View'], ['scope', 'Scope'], ['run', 'Auto-run']].map(([k, n]) => [k, n, `#pads [data-act=${k}]`]), ...[['map', 'Map'], ['bag', 'Bag'], ['journal', 'Quests'], ['world', 'Create'], ['guide', 'Guide'], ['pause', 'Pause']].map(([k, n]) => ['t_' + k, n, `#tools [data-open=${k}]`, k === 'pause']), ['hot', 'Hotbar', '#hot'], ['compass', 'Compass', '#compass'], ['where', 'Place name', '#where'], ['vitals', 'Your health', '#vitals'], ['foe', 'Enemy health', '#foe'], ['tracker', 'Quest list', '#tracker']];
 const els = PARTS.map(([id, name, q, keep]) => ({ id, name, el: document.querySelector(q), keep })), side = () => (innerWidth > innerHeight ? 'l' : 'p');
 
 export const extendHands = (UI) => Object.assign(UI.prototype, {

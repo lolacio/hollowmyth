@@ -14,6 +14,7 @@ const W = {
   get mobCap() { return Math.round(26 + 28 * this.crowd); },
   naturalSpawn() {
     const P = this.player, W = this.world, c = this.crowd; if (P.dead || this.boss || this.trial || !c || (this.creative && !this.opts.spawns)) return; if (this.mobs.length >= this.mobCap) return;
+    if (this.dim === 0 && !this.cave && !this.creative && this.flock()) return;
     let foes = 0, pas = 0; for (const m of this.mobs) { if (m.dead || m.D.folk || m.src || m.D.terror) continue; if (m.D.passive) pas++; else foes++; }
     const cap = this.diff.cap * 1.7 * c, calm = this.dim === 0 && !this.night && !this.cave;
     if (!this.cave && foes < cap - 7 && Math.random() < 0.011 * c && this.clock > 200) if (this.skirmish()) return;
@@ -30,7 +31,13 @@ const W = {
       if (!list?.length) continue; const k = pick(list), D = MOBS[k]; if (P.level < 5 && this.clock < DAY * 0.9 && k === 'revenant') continue; if (!this.fits(x, y, z, D.h, D.w)) continue; if (!D.passive && this.safeAt(x, z)) continue; this.group(k, x, y, z); return;
     }
   },
-  safeAt(x, z, r = 14) { return this.log.ways.some((q) => q.dim === this.dim && Math.hypot(q.x - x, q.z - z) < r); },
+  // there is always a flock within a short walk: until you own a bed it comes quickly, later now and then
+  flock() {
+    const P = this.player, W = this.world; let n = 0; for (const m of this.mobs) if (m.key === 'sheep' && !m.dead && !m.gone) n++; if (n >= (this.log.bed ? 3 : 5) || this.clock < (this.flockAt ?? 0)) return false;
+    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, r = 24 + Math.random() * 18, x = Math.floor(P.x + Math.cos(a) * r) + 0.5, z = Math.floor(P.z + Math.sin(a) * r) + 0.5; if (!W.ready(Math.floor(x), Math.floor(z)) || !SPAWNS.day[NAMES(W.gen.biome(Math.floor(x), Math.floor(z)))]?.some((l) => l[0] === 'sheep')) continue; const y = W.surface(Math.floor(x), Math.floor(z)), b = W.block(Math.floor(x), y - 1, Math.floor(z)); if (b.liquid || b.key.endsWith('_leaves') || W.block(Math.floor(x), y, Math.floor(z)).liquid || !this.fits(x, y, z, 1.15, 0.9)) continue; if (this.group('sheep', x, y, z).length) { this.flockAt = this.clock + (this.log.bed ? 150 : 25); return true; } }
+    return false;
+  },
+  safeAt(x, z, r = 14) { if (this.log.bed && this.log.bed.dim === this.dim && Math.hypot(this.log.bed.x - x, this.log.bed.z - z) < 10) return true; return this.log.ways.some((q) => q.dim === this.dim && Math.hypot(q.x - x, q.z - z) < r); },
   // a pack or a herd, or one alone. The first one leads and the rest keep close to it
   group(k, x, y, z, o = {}) {
     const D = MOBS[k], P = this.player, R = D.pack ?? (D.herd ? [2, 5] : D.passive && !D.big ? [1, 2] : [1, 1]), n = o.n ?? Math.round(R[0] + Math.random() * (R[1] - R[0])), pack = { m: [] }, up = D.fly && D.passive ? (D.big ? 16 : 5) : D.fly ? 1.5 : 0;

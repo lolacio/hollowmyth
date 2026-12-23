@@ -282,12 +282,13 @@ void main(){ vec3 c=S(vUV)*.25; c+=(S(vUV+uPx*vec2(1,1))+S(vUV+uPx*vec2(-1,1))+S
 export const UP_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uB; uniform vec2 uPx; uniform float uK; in vec2 vUV; out vec4 o;
 void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=texture(uA,vUV+uPx*vec2(i,j)).rgb*(i==0?2.:1.)*(j==0?2.:1.); o=vec4(texture(uB,vUV).rgb+c/16.*uK,1.); }`;
 
-export const FINAL_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uExp; uniform vec3 uFlash; uniform float uHurt; uniform float uDesat; uniform float uTime; uniform vec2 uRes; uniform float uWob; in vec2 vUV; out vec4 o;
+export const FINAL_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uExp; uniform vec3 uFlash; uniform float uHurt; uniform float uDesat; uniform float uTime; uniform vec2 uRes; uniform float uWob; uniform float uGam; in vec2 vUV; out vec4 o;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){ vec2 uv=vUV; if(uWob>0.) uv+=vec2(sin(uv.y*22.+uTime*2.),cos(uv.x*18.+uTime*1.7))*.0025*uWob;
   vec3 c=max(vec3(0.),texture(uA,uv).rgb); vec2 p=1.5/uRes; vec3 r=(texture(uRays,uv+p*vec2(2,1)).rgb+texture(uRays,uv+p*vec2(-1,2)).rgb+texture(uRays,uv+p*vec2(-2,-1)).rgb+texture(uRays,uv+p*vec2(1,-2)).rgb)*.25;
   c+=r; c=mix(c,texture(uBloom,uv).rgb*.27,.13); c*=uExp;
   c=aces(c*.52); c=pow(c,vec3(1./2.2));
+  { float m=max(c.r,max(c.g,c.b)); c=min(vec3(1.),c*(pow(m+1e-4,1./uGam)/(m+1e-4))); }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.06*(1.-uDesat)); c=mix(c,c*c*(3.-2.*c),.35);
   vec2 q=vUV-.5; float vg=dot(q,q); c*=1.-vg*.42; c=mix(c,vec3(.55,.02,.02),uHurt*smoothstep(.06,.5,vg)); c+=uFlash;
   float dn=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); o=vec4(c+(dn-.5)/255.,l); }`;

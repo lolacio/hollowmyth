@@ -8,24 +8,27 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 
 ![A meadow at the start of a new world](img/start.jpg)
 
-## What is in version 1.2
+## What is in version 1.3
 
 - Five realms: the Verdant Realm, Emberdeep, Skyreach, the Hollow and The Unwritten, with 28 lands, caves, ores and farming
-- 157 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
+- 158 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
 - 20 bosses, ending with Aeonyx, the First Myth, who fights with the moves of everyone you beat before him
 - 12 roaming Terrors that can kill a new hero in one blow, from the first day
 - 41 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
-- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 856 things you can discover
+- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 859 things you can discover
+- Beds: craft one from the wool of your sheep, sleep through the night, level up there, and wake up beside it when you die
+- A scope with 4x and 10x zoom that tells you how strong a creature far away is, compared to you
+- Auto-run, an always-run setting and a brightness (gamma) slider
 - An enemy card with a live 3D portrait, health and stance of whoever you are fighting
 - Buttons and screen parts you can move, resize or hide, and items you drag between slots or out of the bag
 - View distance up to 32 chunks
-- 78 quests, two endings, and ten Myth tiers after the story
+- 79 quests, two endings, and ten Myth tiers after the story
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
 - Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block, item and creature
-- 638 items, crafting, and weapon upgrades to +20
-- An 87-page illustrated guide inside the game, sorted into sections, with a 25-part walkthrough from the first log to the last boss
+- 640 items, crafting, and weapon upgrades to +20
+- An 88-page illustrated guide inside the game, sorted into sections, with a 25-part walkthrough from the first log to the last boss
 
 | | |
 | --- | --- |

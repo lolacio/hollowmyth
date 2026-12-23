@@ -44,7 +44,7 @@ export class Renderer {
     this.pRays = post(S.RAYS_FS, U);
     this.pDown = post(S.DOWN_FS, { uA: u(null), uPx: u(new T.Vector2()), uTh: u(0) });
     this.pUp = post(S.UP_FS, { uA: u(null), uB: u(null), uPx: u(new T.Vector2()), uK: u(1) });
-    this.pFinal = post(S.FINAL_FS, { uA: u(null), uBloom: u(null), uRays: u(null), uExp: u(1), uFlash: u(c3(0, 0, 0)), uHurt: u(0), uDesat: u(0), uTime: U.uTime, uRes: U.uRes, uWob: u(0) });
+    this.pFinal = post(S.FINAL_FS, { uA: u(null), uBloom: u(null), uRays: u(null), uExp: u(1), uFlash: u(c3(0, 0, 0)), uHurt: u(0), uDesat: u(0), uTime: U.uTime, uRes: U.uRes, uWob: u(0), uGam: u(1) });
     this.pFxaa = post(S.FXAA_FS, { uA: u(null), uPx: u(new T.Vector2()) });
     this.fsq = new T.Mesh(this.quadGeo, this.pCopy); this.fsq.frustumCulled = false; this.fsScene = new T.Scene(); this.fsScene.add(this.fsq); this.fsCam = new T.Camera();
     // shared quad index
@@ -206,7 +206,7 @@ export class Renderer {
     this.bl.forEach((t, i) => { D.uA.value = src; D.uPx.value.set(1 / w, 1 / h); D.uTh.value = 0; this.pass(this.pDown, t); src = t.texture; w = t.width; h = t.height; });
     const P = this.pUp.uniforms; let up = this.bl[this.bl.length - 1];
     for (let i = this.blu.length - 1; i >= 0; i--) { P.uA.value = up.texture; P.uB.value = this.bl[i].texture; P.uPx.value.set(1 / up.width, 1 / up.height); P.uK.value = 0.82; this.pass(this.pUp, this.blu[i]); up = this.blu[i]; }
-    const F = this.pFinal.uniforms; F.uA.value = this.rtB.texture; F.uBloom.value = up.texture; F.uRays.value = this.rtR.texture; F.uExp.value = this.exposure; F.uWob.value = U.uUnder.value > 0.5 ? 1 : 0;
+    const F = this.pFinal.uniforms; F.uA.value = this.rtB.texture; F.uBloom.value = up.texture; F.uRays.value = this.rtR.texture; F.uExp.value = this.exposure; F.uGam.value = this.gamma ?? 1; F.uWob.value = U.uUnder.value > 0.5 ? 1 : 0;
     this.pass(this.pFinal, this.rtL); this.pFxaa.uniforms.uA.value = this.rtL.texture; this.pFxaa.uniforms.uPx.value.set(1 / this.W, 1 / this.H); this.pass(this.pFxaa, null); if (this.portrait) this.portrait(dt);
   }
 }

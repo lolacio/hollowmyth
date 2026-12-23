@@ -7,7 +7,8 @@ const A = (p, k, r, t, d, o = {}) => ({ p, k, r, t, d, reach: 2.6, arc: 0.35, cd
 export const MOBS = {
   // ---- peaceful
   hart: { name: 'Glade Hart', anim: 'quad', passive: 1, w: 0.9, h: 1.7, hp: 18, speed: 5.2, drops: [['raw_meat', 1, 3, 1], ['hide', 1, 2, 0.8]] },
-  ram: { name: 'Woolly Ram', anim: 'quad', passive: 1, w: 0.9, h: 1.2, hp: 16, speed: 3.4, drops: [['raw_meat', 1, 2, 1], ['hide', 1, 1, 0.6], ['fiber', 1, 3, 1]] },
+  sheep: { name: 'Sheep', anim: 'quad', passive: 1, w: 0.9, h: 1.15, hp: 12, speed: 3, herd: 1, pack: [3, 5], drops: [['wool', 1, 3, 1], ['raw_meat', 1, 2, 1]] },
+  ram: { name: 'Woolly Ram', anim: 'quad', passive: 1, w: 0.9, h: 1.2, hp: 16, speed: 3.4, drops: [['raw_meat', 1, 2, 1], ['hide', 1, 1, 0.6], ['wool', 1, 2, 1]] },
   fowl: { name: 'Reedfowl', anim: 'bird', passive: 1, w: 0.5, h: 0.8, hp: 6, speed: 3.6, drops: [['raw_meat', 1, 1, 1], ['feather', 1, 3, 1]] },
   boar: { name: 'Bristleback Boar', anim: 'quad', neutral: 1, w: 1, h: 1.1, hp: 28, speed: 4.4, dmg: 8, poise: 18, echoes: 12, drops: [['raw_meat', 2, 3, 1], ['hide', 1, 2, 0.8]], atk: [A('bite', 'melee', [0, 2], [0.45, 0.14, 0.5], 1), A('pounce', 'charge', [3, 9], [0.7, 0.6, 0.7], 1.4, { lunge: 10, cd: 5 })] },
   // ---- the Verdant Realm
@@ -84,7 +85,7 @@ for (const [r, name] of [['smith', 'Brenna the Smith'], ['alchemist', 'Oswin the
 for (const k in MOBS) MOBS[k].key = k;
 // what wanders where: biome key -> [mob, weight]
 export const SPAWNS = {
-  day: { meadow: [['steed', 1.2], ['fox', 1], ['hart', 3], ['ram', 3], ['fowl', 3], ['boar', 1]], elderwood: [['hart', 4], ['boar', 3], ['fowl', 2], ['fox', 2]], silvergrove: [['steed', 1], ['fox', 1], ['hart', 3], ['fowl', 3], ['ram', 2]], amberwood: [['fox', 3], ['boar', 3], ['hart', 3], ['fowl', 2]], frostfell: [['ram', 4], ['hart', 1]], mirefen: [['fowl', 4], ['boar', 1]], glimmerglade: [['hart', 4], ['fowl', 2]], peaks: [['ram', 4]], beach: [['fowl', 2]], desert: [], ocean: [] },
+  day: { meadow: [['sheep', 5], ['steed', 1.2], ['fox', 1], ['hart', 3], ['ram', 3], ['fowl', 3], ['boar', 1]], elderwood: [['sheep', 3], ['hart', 4], ['boar', 3], ['fowl', 2], ['fox', 2]], silvergrove: [['sheep', 4], ['steed', 1], ['fox', 1], ['hart', 3], ['fowl', 3], ['ram', 2]], amberwood: [['sheep', 3], ['fox', 3], ['boar', 3], ['hart', 3], ['fowl', 2]], frostfell: [['sheep', 2], ['ram', 4], ['hart', 1]], mirefen: [['fowl', 4], ['boar', 1]], glimmerglade: [['sheep', 2], ['hart', 4], ['fowl', 2]], peaks: [['sheep', 1], ['ram', 4]], beach: [['fowl', 2]], desert: [], ocean: [] },
   dayFoe: { elderwood: [['gnarl', 2]], amberwood: [['gnarl', 3]], desert: [['scuttler', 4]], frostfell: [['revenant', 1]], peaks: [['revenant', 2], ['harpy', 2], ['troll', 0.7]], mirefen: [['wisp', 1], ['mirelurk', 1]] },
   night: { meadow: [['draugr', 3], ['gloomwolf', 3], ['bone_archer', 2]], elderwood: [['gloomwolf', 4], ['gnarl', 3], ['gnarl_shaman', 1], ['draugr', 1]], silvergrove: [['gloomwolf', 3], ['draugr', 3], ['bone_archer', 2]], amberwood: [['gnarl', 4], ['gnarl_shaman', 2], ['gloomwolf', 2]], frostfell: [['revenant', 4], ['gloomwolf', 2]], mirefen: [['mirelurk', 3], ['wisp', 5], ['weaver', 2], ['draugr', 1]], glimmerglade: [['wisp', 4], ['gloomwolf', 1]], peaks: [['revenant', 4], ['troll', 1.5], ['harpy', 2]], desert: [['scuttler', 5], ['bone_archer', 2], ['mummy', 2]], beach: [['draugr', 1]], ocean: [] },
   cave: [['draugr', 3], ['weaver', 4], ['bone_archer', 3], ['gnarl', 1]], deep: [['draugr', 3], ['weaver', 3], ['bone_archer', 3], ['revenant', 1.5]],
