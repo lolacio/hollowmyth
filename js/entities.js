@@ -41,7 +41,7 @@ export class Mob {
   }
   center() { return { x: this.x, y: this.y + this.h * 0.55, z: this.z }; }
   update(dt) {
-    const G = this.G, D = this.D, P = this.target, W = G.world; this.age += dt; if (this.life && (this.life -= dt) < 0) { this.gone = true; G.puff(this.x, this.y + this.h * 0.5, this.z, D.col ?? [1, 1, 1], 30); return; } this.t += dt; this.fade = Math.max(0, this.fade - dt * 2.5); this.flash = Math.max(0, this.flash - dt * 5);
+    const G = this.G, D = this.D, P = this.target, W = G.world; this.age += dt; const ox = this.x, oz = this.z; if (this.life && (this.life -= dt) < 0) { this.gone = true; G.puff(this.x, this.y + this.h * 0.5, this.z, D.col ?? [1, 1, 1], 30); return; } this.t += dt; this.fade = Math.max(0, this.fade - dt * 2.5); this.flash = Math.max(0, this.flash - dt * 5);
     if (this.fx.frost > 0) { this.fx.frost -= dt; dt *= this.big ? 0.8 : 0.55; }
     if (D.regen && !this.dead && !(this.fx.fire > 0)) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * D.regen * dt);
     if (this.champ > 1 && !this.dead && Math.random() < dt * 7) G.parts.add(this.x + (Math.random() - 0.5) * this.w, this.y + Math.random() * this.h, this.z + (Math.random() - 0.5) * this.w, 0, 0.9, 0, 0.07, 0.8, [1, 0.8, 0.3], 1, -0.5);
@@ -52,7 +52,7 @@ export class Mob {
     // physics
     const inW = W.block(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)); 
     if (D.fly) { this.vy = lerp(this.vy, this.wantY ?? 0, dt * 3); if (this.dead) this.vy -= 12 * dt; } else if (inW.liquid) { this.vy = lerp(this.vy, 2.2, dt * 4); if (inW.key === 'lava' && !D.fire) this.hurt(20 * dt, 0, null, { dot: true, env: 1 }); } else this.vy = Math.max(-40, this.vy - 24 * dt);
-    if (W.ready(Math.floor(this.x), Math.floor(this.z))) W.move(this, dt, this.big ? 1.05 : 0.6);
+    if (W.ready(Math.floor(this.x), Math.floor(this.z))) W.move(this, dt, this.big ? 1.05 : 0.6); if (D.terror && !this.made && !this.dead) G.fence(this, ox, oz);
     if ((this.hitX || this.hitZ) && this.ground && !this.dead && this.wants && !D.fly) this.vy = this.big ? 9 : 8.1;
     if (this.y < (G.dim === 2 ? 4 : -10)) { const b = G.boss; if (b?.m === this) { this.x = b.x; this.z = b.z; this.y = b.y ?? G.player.y; this.vy = 0; } else this.gone = true; }
     // animate
@@ -78,6 +78,7 @@ export class Mob {
     const G = this.G, D = this.D, P = this.target, hero = G.player, ai = G.diff.ai; this.wants = false; this.guarding = false; this.cool -= dt; for (const k in this.cds) this.cds[k] -= dt; this.poise = Math.max(0, this.poise - dt * (this.big ? 5 : 7));
     if (this.state === 'stagger') { this.st -= dt; this.go(0, 0, 0, dt); if (this.st <= 0) { this.state = 'chase'; this.cool = 0.25; this.open = false; } return; }
     if (D.folk) return this.folk(dt, dx, dz, dist);
+    if (this.away > 0) { this.away -= dt; this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.05 * dt); this.turn(this.dir, dt, 3); this.go(-Math.sin(this.yaw), -Math.cos(this.yaw), D.speed, dt); this.wantY = 0; return; } // on its way out of your lands
     const hx = hero.x - this.x, hz = hero.z - this.z, hy = hero.y - this.y, hd = Math.hypot(hx, hy, hz);
     if (D.sleeper && !this.woke) { if (this.aggro || (hd < (hero.crouch ? 1.6 : 3.2) && !hero.dead && !G.creative)) { this.woke = 1; this.aggro = true; this.state = 'chase'; this.cool = 0.15; G.sfx('growl', this, 1, 0.7); G.puff(this.x, this.y + 0.6, this.z, [0.8, 0.6, 0.3], 14); } this.go(0, 0, 0, dt); return; }
     if (!this.aggro) this.scan(dt); if (!D.passive && this.scare > 0) { this.scare -= dt; const f = this.fear ?? hero; this.turn(yawTo(this.x - f.x, this.z - f.z), dt, 7); this.go(-Math.sin(this.yaw), -Math.cos(this.yaw), D.speed, dt); this.wantY = 0; return; }

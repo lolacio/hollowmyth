@@ -1,4 +1,5 @@
 // What lives, grows and stands where, what you have discovered, and the things you chose to track.
+import { FAR } from './wild.js';
 import { ITEMS, RECIPES, LOOT, SHOPS, GROUPS, GROUP_NAMES } from './items.js';
 import { MOBS, SPAWNS } from './mobs.js';
 import { BLOCKS, B, H } from './blocks.js';
@@ -78,7 +79,7 @@ const C = {
   },
   liveMob(k) { const P = this.player; let b = null, bd = 90 * 90; for (const m of this.mobs) { if (m.dead || m.gone || m.key !== k) continue; const d = (m.x - P.x) ** 2 + (m.z - P.z) ** 2; if (d < bd) { bd = d; b = m; } } return b && { m: b, x: b.x, y: b.y, z: b.z, how: 'One is close by', live: 1 }; },
   seekMob(k, skip) {
-    const l = this.liveMob(k); if (l) return l; if (k in TERROR_DIM) { const d = TERROR_DIM[k]; if (d !== this.dim) return this.byGate(d); const t = this.log.terrors?.[k]; if (!t) return { how: 'Its territory is not known yet' }; if (t.dead) return { how: 'You felled it. It returns five days later' }; return { x: t.x, z: t.z, how: `Its territory${MOBS[k].night && !this.night ? '. It walks only at night' : ''}` }; }
+    const l = this.liveMob(k); if (l) return l; const w = this.log.wait?.[k]; if (w) return w.dim === this.dim ? { x: w.x, y: w.y, z: w.z, how: 'It waits where you fought it' } : this.byGate(w.dim); if (k in TERROR_DIM) { const d = TERROR_DIM[k]; if (d !== this.dim) return this.byGate(d); const t = this.log.terrors?.[k]; if (!t) return { how: 'Its territory is not known yet' }; if (t.dead) return { how: 'You felled it. It returns five days later' }; if (this.baseD(t.x, t.z) < FAR) return { x: t.x, z: t.z, how: 'It is walking back to its territory' }; return { x: t.x, z: t.z, how: `Its territory${MOBS[k].night && !this.night ? '. It walks only at night' : ''}` }; }
     const o = [], r = roam[k], H0 = homes[k]; if (H0?.some((p) => STRUCTS[p].dims.includes(this.dim))) o.push(this.seekPlace(H0, skip)); if (r) { const L = Object.keys(r.land).filter((b) => landDim(b) === this.dim); if (L.length) { const q = { ...this.seekLand(L) }; if (q.x !== undefined && !q.gate) q.how = `Lives in ${q.how}`; if (q.here) q.how = `It lives here, in ${BIOMES[this.biome].name}. Look around`; const late = L.every((b) => r.land[b] === 2) && !this.night; if (q.how && late) q.how += '. It comes out at night'; o.push(q); } if (!o.length && r.cave.includes(this.dim)) return { how: this.cave ? 'It lives in caves like this' : 'It lives in caves here' }; }
     if (o.length) return o.find((q) => q.here && !homes[k]) ?? o.sort((a, b) => this.dist2(a) - this.dist2(b))[0]; const lands = Object.keys(r?.land ?? {}); if (lands.length) return this.byGate(landDim(lands[0])); if (H0) return this.byGate(STRUCTS[H0[0]].dims[0]); if (r?.cave.length) return this.byGate(r.cave[0]); return { how: 'Not found' };
   },

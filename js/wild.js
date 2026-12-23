@@ -5,6 +5,8 @@ import { MOBS, SPAWNS } from './mobs.js';
 import { RIVALS, TERRORS, TERROR_DIM } from './horde.js';
 import { clamp, rng } from './noise.js';
 
+// how far a Terror stays from your base: it appears no closer than FAR and never walks closer than NEAR
+export const FAR = 200, NEAR = 100;
 const DAY = 1200, NAMES = (v) => (typeof v === 'number' ? BIOMES[v].key : v);
 const PASSIVE = ['day', 'emberDay', 'skyDay', 'hollowDay', 'mythDay'], FOES = ['night', 'ember', 'sky', 'hollow', 'myth'], CAVES = ['cave', 'emberCave', 'skyCave', 'hollowCave', 'mythCave'];
 const pick = (L) => { let s = L.reduce((q, l) => q + l[1], 0) * Math.random(); for (const l of L) if ((s -= l[1]) <= 0) return l[0]; return L[0][0]; };
@@ -60,17 +62,41 @@ const W = {
     if (this.creative && !this.opts.spawns) return; const P = this.player, W = this.world, L = (this.log.terrors ??= {}); this.tlive ??= {};
     for (const k of TERRORS) {
       if (TERROR_DIM[k] !== this.dim) continue; const D = MOBS[k]; let t = L[k]; const m = this.tlive[k];
-      if (m) { if (m.gone || m.dead) { this.tlive[k] = null; if (!m.dead && t) { t.x = m.x; t.z = m.z; } } else { t.x = m.x; t.z = m.z; if ((D.night && !this.night && !m.aggro) || Math.hypot(m.x - P.x, m.z - P.z) > 150) m.gone = true; } continue; }
+      if (m) { if (m.gone || m.dead) { this.tlive[k] = null; if (!m.dead && t) { t.x = m.x; t.z = m.z; } } else { t.x = m.x; t.z = m.z; if (m.aggro) t.met = this.clock; if ((D.night && !this.night && !m.aggro) || Math.hypot(m.x - P.x, m.z - P.z) > 150) m.gone = true; } continue; }
       if (t?.dead) { if (this.clock - t.dead < DAY * 5) continue; t = L[k] = null; }
       if (!t) { const q = this.placeTerror(k, t === null ? 300 : 170, t === null ? 700 : 460); if (!q) continue; t = L[k] = { x: Math.round(q[0]), z: Math.round(q[1]) }; }
-      const d = Math.hypot(t.x - P.x, t.z - P.z); if (d > 850) { const q = this.placeTerror(k, 260, 560); if (q) { t.x = Math.round(q[0]); t.z = Math.round(q[1]); } continue; }
-      t.a = (t.a ?? Math.random() * 6.28) + (Math.random() - 0.5) * 0.3; const nx = t.x + Math.cos(t.a) * 1.1, nz = t.z + Math.sin(t.a) * 1.1; if (D.lands.includes(NAMES(W.gen.biome(Math.floor(nx), Math.floor(nz))))) { t.x = nx; t.z = nz; } else t.a += 2.2;
-      if (d > 122 || d < 30 || this.boss || this.trial || (D.night && !this.night)) continue; for (let i = 0; i < 14; i++) { const x = Math.floor(t.x + (Math.random() - 0.5) * i * 4) + 0.5, z = Math.floor(t.z + (Math.random() - 0.5) * i * 4) + 0.5; if (Math.hypot(x - P.x, z - P.z) < 28 || !W.ready(Math.floor(x), Math.floor(z)) || this.safeAt(x, z, 40)) continue; const y = W.surface(Math.floor(x), Math.floor(z)); if (W.block(Math.floor(x), y - 1, Math.floor(z)).liquid || !this.fits(x, y + 0.6, z, D.h, D.w)) continue; const q = this.spawn(k, x, y + 0.7, z); if (q) { this.tlive[k] = q; q.keep = 1; } break; }
+      // one that you track or have fought lately stays where it is, the others follow you through the world
+      const d = Math.hypot(t.x - P.x, t.z - P.z), move = (lo, hi) => { const q = this.placeTerror(k, lo, hi); if (q) { t.x = Math.round(q[0]); t.z = Math.round(q[1]); t.miss = 0; } }; if (d > (this.tracking('mob:' + k) ? Infinity : t.met !== undefined && this.clock - t.met < DAY * 3 ? 2500 : 850)) { move(260, 560); continue; }
+      const own = (x, z) => D.lands.includes(NAMES(W.gen.biome(Math.floor(x), Math.floor(z)))), b = this.baseAt(t.x, t.z); if (b && b.d < FAR + 5) { const l = b.d || 1; t.x += b.d ? ((t.x - b.x) / l) * 5 : 5; t.z += ((t.z - b.z) / l) * 5; continue; }
+      t.a = (t.a ?? Math.random() * 6.28) + (Math.random() - 0.5) * 0.3; const nx = t.x + Math.cos(t.a) * 1.1, nz = t.z + Math.sin(t.a) * 1.1; if ((own(nx, nz) || !own(t.x, t.z)) && this.baseD(nx, nz) > FAR + 5) { t.x = nx; t.z = nz; } else t.a += 2.2;
+      if (d > 122 || this.boss || this.trial || (D.night && !this.night)) continue; let seen = 0, q = null; for (let i = 0; i < 18; i++) { const x = Math.floor(t.x + (Math.random() - 0.5) * i * 6) + 0.5, z = Math.floor(t.z + (Math.random() - 0.5) * i * 6) + 0.5; if (!W.ready(Math.floor(x), Math.floor(z))) continue; seen++; if (Math.hypot(x - P.x, z - P.z) < 28 || this.safeAt(x, z, 40) || this.baseD(x, z) < FAR) continue; const y = W.surface(Math.floor(x), Math.floor(z)); if (W.block(Math.floor(x), y - 1, Math.floor(z)).liquid || !this.fits(x, y + 0.6, z, D.h, D.w)) continue; q = this.spawn(k, x, y + 0.7, z); if (q) { this.tlive[k] = q; q.keep = 1; t.miss = 0; } else seen = 0; break; }
+      // no room for it here: it moves on, so that the compass never points at an empty place
+      if (!q && seen > 9 && (t.miss = (t.miss ?? 0) + 1) > 5) move(180, 480);
     }
   },
-  placeTerror(k, lo, hi) { const P = this.player, g = this.world.gen, D = MOBS[k], h = this.home, r = this.log.terrors[k] === undefined && this.meta.time < 60 ? rng((this.meta.seed ^ (k.length * 7919 + k.charCodeAt(1) * 131)) >>> 0) : Math.random; for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = lo + r() * (hi - lo) * (0.6 + i / 60), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (D.lands.includes(NAMES(g.biome(Math.floor(x), Math.floor(z)))) && (this.dim || Math.hypot(x - h[0], z - h[2]) > 130)) return [x, z]; } return null; },
+  // your base: the bed you wake up in and every Home marker on your map. Without either, the place where the world began
+  bases() { const L = this.log, o = (L.pins ?? []).filter((p) => p.i === 'home' && p.dim === this.dim).map((p) => [p.x, p.z]); if (L.bed?.dim === this.dim) o.push([L.bed.x, L.bed.z]); if (!o.length && !this.dim && !L.bed && this.home) o.push([this.home[0], this.home[2]]); return o; },
+  baseAt(x, z) { let b = null; for (const [i, j] of this.bases()) { const d = Math.hypot(x - i, z - j); if (!b || d < b.d) b = { x: i, z: j, d }; } return b; },
+  baseD(x, z) { return this.baseAt(x, z)?.d ?? Infinity; },
+  // a Terror stops at the edge of your lands, and lets go of you once you are inside
+  fence(m, ox, oz) {
+    const b = this.baseAt(m.x, m.z); if (!b || b.d > 260) return; const P = this.player, home = this.baseD(P.x, P.z) < NEAR; if (b.d < NEAR && b.d < Math.hypot(ox - b.x, oz - b.z)) { m.x = ox; m.z = oz; m.vx = m.vz = 0; }
+    if (home) { m.seen = Math.min(m.seen, 0); if (m.aggro) { m.aggro = false; m.atk = null; m.clearMarks(); m.state = 'walk'; m.away = 8; if ((this.fenceT ?? -99) < this.clock - 20) { this.fenceT = this.clock; this.ui.toast(`${m.D.name.split(',')[0]} will not follow you home`); } } }
+    if (b.d < NEAR + 8 && !m.aggro && !(m.away > 1)) { m.away = 4; m.foe = null; } if (m.away > 0) m.dir = Math.atan2(-(m.x - b.x), -(m.z - b.z));
+  },
+  // when you die, everything around you stays there until you come back
+  leaveBehind() {
+    const A = (this.log.left ??= []), ids = new Map(), n = (v) => Math.round(v * 100) / 100; for (const m of this.mobs) { if (m.dead || m.gone || m.D.terror || m.D.boss || m.D.folk || m.owner || m.src || m.trial || m.life || m === this.boss?.m) continue; const r = { k: m.key, d: this.dim, x: n(m.x), y: n(m.y), z: n(m.z), h: n(m.hp / m.maxHp), t: Math.round(this.clock) }; if (m.o.champ) r.c = 1; if (m.o.scale) r.s = m.o.scale; if (m.o.boost) r.b = m.o.boost; if (m.keep) r.keep = 1; if (m.loot) r.l = m.loot; if (m.fed) r.f = m.fed; if (m.pack?.m.length > 1) { if (!ids.has(m.pack)) ids.set(m.pack, Math.round(this.clock * 10) + '.' + ids.size); r.p = ids.get(m.pack); } A.push(r); }
+    if (A.length > 90) A.splice(0, A.length - 90);
+  },
+  comeBack() {
+    const P = this.player, W = this.world, L = this.log; if (!L.left?.length || P.dead) return; const packs = (this.packs ??= new Map()); L.left = L.left.filter((r) => {
+      const D = MOBS[r.k]; if (!D || this.clock - r.t > DAY * 3) return false; if (r.d !== this.dim) return true; const d = Math.hypot(r.x - P.x, r.y - P.y, r.z - P.z); if (d > 66 || !W.ready(Math.floor(r.x), Math.floor(r.z)) || (!D.passive && (d < 14 || this.safeAt(r.x, r.z)))) return true;
+      let y = r.y + 0.02; for (let i = 0; i < 6 && !this.fits(r.x, y, r.z, D.h, D.w); i++) y++; const o = {}; if (r.c) o.champ = 1; if (r.s) o.scale = r.s; if (r.b) o.boost = r.b; const m = this.spawn(r.k, r.x, y, r.z, o); if (!m) return true; m.hp = Math.max(1, m.maxHp * r.h); if (r.keep) m.keep = 1; if (r.l) m.loot = r.l; if (r.f) m.fed = r.f; if (r.p) { let q = packs.get(r.p); if (!q) packs.set(r.p, (q = { m: [] })); m.pack = q; q.m.push(m); } return false; });
+  },
+  placeTerror(k, lo, hi) { const P = this.player, g = this.world.gen, D = MOBS[k], h = this.home, r = this.log.terrors[k] === undefined && this.meta.time < 60 ? rng((this.meta.seed ^ (k.length * 7919 + k.charCodeAt(1) * 131)) >>> 0) : Math.random; for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = lo + r() * (hi - lo) * (0.6 + i / 60), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (D.lands.includes(NAMES(g.biome(Math.floor(x), Math.floor(z)))) && (this.dim || Math.hypot(x - h[0], z - h[2]) > 130) && this.baseD(x, z) > FAR + 10) return [x, z]; } return null; },
   // what the compass and the skull over the horizon need to know
-  terrorsNear(r = 170) { const P = this.player, out = []; for (const k in this.log.terrors ?? {}) { const t = this.log.terrors[k]; if (!t || t.dead || TERROR_DIM[k] !== this.dim) continue; const m = this.tlive?.[k]; if (!m && MOBS[k].night && !this.night) continue; const x = m?.x ?? t.x, z = m?.z ?? t.z, d = Math.hypot(x - P.x, z - P.z); if (d < r) out.push({ k, m, x, z, d }); } return out; },
+  terrorsNear(r = 170) { const P = this.player, out = []; for (const k in this.log.terrors ?? {}) { const t = this.log.terrors[k]; if (!t || t.dead || TERROR_DIM[k] !== this.dim) continue; let m = this.tlive?.[k]; if (m && (m.gone || m.dead)) m = null; if (!m && ((MOBS[k].night && !this.night) || (this.creative && !this.opts.spawns) || this.baseD(t.x, t.z) < FAR)) continue; const x = m?.x ?? t.x, z = m?.z ?? t.z, d = Math.hypot(x - P.x, z - P.z); if (d < r) out.push({ k, m, x, z, d }); } return out; },
   terrorKilled(m) { const L = this.log, first = !L.bosses[m.key]; if (!this.creative) L.bosses[m.key] = (L.bosses[m.key] ?? 0) + 1; (L.terrors ??= {})[m.key] = { dead: this.clock, x: Math.round(m.x), z: Math.round(m.z) }; if (this.tlive) this.tlive[m.key] = null; this.stop = 0.25; this.shake(1.2); this.ui.banner('Terror Slain', m.D.name, 'gold'); this.sfx('win'); if (first) this.log.stat.terrors = (this.log.stat.terrors ?? 0) + 1; },
 };
 export const extendWild = (C) => Object.defineProperties(C.prototype, Object.getOwnPropertyDescriptors(W));
