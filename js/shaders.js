@@ -92,7 +92,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 G, vec3 wp, vec4 lt, float ao, float em, float g
   vec3 c=uSunCol*dif*sh+amb*skyv*a;
   vec3 bl=lt.rgb*lt.rgb; vec3 blk=bl*(1.+bl*1.6)*1.55; blk*=vec3(1.,.93,.86);
   c+=blk*a*(.75+.25*N.y);
-  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:5.)*a;
+  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:2.)*a;
   c+=vec3(.16,.13,.1)*uHeld*exp(-distance(wp,uCam)*.32)*a*6.*max(dot(N,V)*.6+.4,0.);
   vec3 o=alb*c;
   if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(1.-max(dot(N,V),0.),4.);
@@ -155,7 +155,8 @@ void main(){
   vec3 refr=texture(uScene,ru).rgb; float thick=distance(bp,vW); 
   vec3 lightCol=uSunCol*.35*max(uLightDir.y,.1)+uAmb*1.1;
   vec3 deep=vec3(.012,.115,.17)*lightCol*(.25+sky)+vLt.rgb*vLt.rgb*vec3(.05,.12,.15);
-  vec3 ab=exp(-thick*vec3(.42,.13,.085)); vec3 c=refr*ab+deep*(1.-ab.g);
+  bool ink=uDim>3.5; if(ink) deep=vec3(.006,.006,.022)*lightCol+vLt.rgb*vLt.rgb*vec3(.03,.03,.09);
+  vec3 ab=exp(-thick*(ink?vec3(1.7,1.6,1.15):vec3(.42,.13,.085))); vec3 c=refr*ab+deep*(1.-ab.g);
   if(uUnder<.5){
     float nv=max(dot(N,V),0.); float fr=.03+.97*pow(1.-nv,5.);
     vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 rc=skyBase(R); vec4 cl=clouds(R); rc=mix(rc,cl.rgb,cl.a*.8); rc*=sky;
@@ -188,6 +189,13 @@ void main(){
     if(uAurora>.01&&d.y>.1){ float acc=0.; vec3 ac=vec3(0.); for(int i=0;i<14;i++){ float h=1.+(float(i)+hash12(gl_FragCoord.xy))*.115; vec2 u=d.xz/d.y*h; float n=nz(u*.035+vec2(uTime*.002,0.)); float r=smoothstep(.07,0.,abs(n-.5)); ac+=mix(vec3(.05,.9,.45),vec3(.55,.15,.9),float(i)/14.)*r*(1.-float(i)/14.)*.7; } c+=ac*.16*uAurora*uNight*smoothstep(.12,.5,d.y); }
   }
   if(open){ vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 sp=vec2(dot(d,U),dot(d,W))/.05; if(dot(d,S)>0.) c+=uSunCol*(1.-smoothstep(.72,1.,max(abs(sp.x),abs(sp.y))))*7.*step(0.,d.y+.02); }
+  else if(uDim>3.5){ // The Unwritten: a broken halo around the first sun, and lines of a story nobody has read yet
+    vec3 S=uSunDir, U=normalize(cross(S,vec3(0,1,0))), W=cross(U,S); vec2 e=vec2(dot(d,U),dot(d,W)); float r=length(e), an=atan(e.y,e.x), g=max(dot(d,S),0.), hi=smoothstep(.04,.5,d.y);
+    float n=fbmN(d.xz/(abs(d.y)+.35)*.07+uTime*.0007), m=fbmN(d.xz/(abs(d.y)+.35)*.045-uTime*.0004+.3); c+=(vec3(.42,.12,.52)*smoothstep(.48,.8,n)+vec3(.08,.2,.55)*smoothstep(.5,.8,m))*hi*.55;
+    vec3 q=floor(d*150.), f=fract(d*150.)-.5; float s=hash13(q); c+=step(.9955,s)*step(max(abs(f.x),max(abs(f.y),abs(f.z))),.42)*hi*(.7+.5*sin(uTime*1.7+s*900.))*mix(vec3(.75,.8,1.),vec3(1.,.82,.5),fract(s*97.))*1.5;
+    { float la=atan(d.z,d.x)*46., lb=asin(clamp(d.y,-1.,1.))*62.+sin(atan(d.z,d.x)*3.)*2.2; vec2 cell=floor(vec2(la,lb)), u=fract(vec2(la,lb)); float row=mod(cell.y,3.), on=step(row,.5)*step(.3,hash12(floor(vec2(cell.x/5.,cell.y))+3.)); vec2 px=floor(u*vec2(4.,5.)); float ink=step(.5,hash12(cell*7.3+px*1.7))*step(px.x,2.5)*step(px.y,3.5)*step(.18,hash12(cell+9.)); float wv=.35+.65*smoothstep(-.2,1.,sin(uTime*.12-cell.x*.05+cell.y*.4)); c+=vec3(1.,.72,.3)*ink*on*wv*smoothstep(.16,.42,d.y)*(1.-smoothstep(.93,1.,d.y))*.30; }
+    if(dot(d,S)>0.){ float sg=hash12(vec2(floor((an+3.1416)*3.5),2.)); float R1=smoothstep(.012,.0,abs(r-.40)-.006)*step(.2,sg), R2=smoothstep(.006,.0,abs(r-.46)-.001), T=step(.44,r)*step(r,.48)*step(.86,cos(an*36.)), R3=smoothstep(.02,.0,abs(r-.27)-.002)*step(-.3,sin(an*3.+uTime*.05)); c+=vec3(1.9,1.25,.45)*(R1*1.3+R2*.7+T*.9+R3*.6); vec2 k=floor(e*200.)/200.; float z=length(k); c+=vec3(3.4,2.5,1.4)*(1.-smoothstep(.062,.068,z))*2.2; c+=vec3(1.5,.95,.4)*step(z,.12)*step(.1,z)*1.1; float ray=pow(max(cos(an*8.),0.),40.); c+=vec3(1.3,.8,.3)*ray*smoothstep(.27,.1,r)*step(.12,r); }
+    c+=vec3(1.1,.62,.25)*pow(g,9.)*.45; }
   else if(uDim>2.5){ // the Hollow: a black sun that never sets
     vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 e=vec2(dot(d,U),dot(d,W))/.13; float r=length(e), g=max(dot(d,S),0.);
     float n=fbmN(d.xz/(abs(d.y)+.3)*.09+uTime*.0009), m=fbmN(d.xz/(abs(d.y)+.3)*.05-uTime*.0006+.4); c+=(vec3(.42,.05,.5)*smoothstep(.45,.8,n)+vec3(.02,.4,.36)*smoothstep(.5,.82,m))*up*.75;

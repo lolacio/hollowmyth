@@ -88,3 +88,4 @@ body.menu #toasts{bottom:auto;top:calc(26px + var(--t))}
 #home{padding:1vh 0 0 2vw;gap:8px}#home h1{font-size:44px}#home h1+p{font-size:15px;margin-top:4px;max-width:none}#dead h1{font-size:52px}#dead p{margin:6px 0 14px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#skulls{position:absolute;inset:0;pointer-events:none;overflow:hidden}#skulls div{position:absolute;left:0;top:0;text-align:center;font-weight:700;font-size:13px;color:#ffd9cf;text-shadow:0 1px 3px #000,0 0 6px #000;opacity:.8;white-space:nowrap}#skulls img{display:block;width:30px;height:30px;margin:0 auto -1px;image-rendering:pixelated;filter:drop-shadow(0 1px 3px #000)}#skulls .on{color:#ff6a4a;opacity:1}#skulls .on img{width:40px;height:40px;animation:skull .7s infinite alternate}@keyframes skull{to{transform:scale(1.14)}}#strip .t{color:#ff6a4a;font-size:17px;top:16px}#strip .t::before{display:none}

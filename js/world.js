@@ -3,6 +3,7 @@ import { BLOCKS, B, H, chunkKey, cidx } from './blocks.js';
 import { WorldGen } from './worldgen.js';
 
 export class World {
+  touched(x, y, z) { const e = this.edits?.get((x >> 4) + ',' + (z >> 4)); return !!e && e.has(y + H * ((z & 15) + 16 * (x & 15))); }
   constructor(R, seed, dim, edits, onSpecial, avoid = '') {
     this.R = R; this.seed = seed; this.dim = dim; this.avoid = avoid; this.gen = new WorldGen(seed, dim, avoid);
     this.edits = edits;                  // Map chunkKey -> Map(index -> id)

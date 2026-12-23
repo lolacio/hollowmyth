@@ -7,10 +7,14 @@ import { MOBS } from './mobs.js';
 import { Drop, FXC, wrap } from './entities.js';
 import { clamp, rng } from './noise.js';
 
+import { extendWild } from './wild.js';
+import { CAST } from './specials.js';
+
 export const GATES = {
   ember: { from: 0, to: 1, key: 'ember_key', block: 'gate', frame: 'gate_frame', col: [0.5, 0.15, 0.05], open: 'The Realm Gate Burns', step: 'Step through to Emberdeep', cold: 'The gate is cold. It needs an Ember Key.', name: 'Emberdeep', sub: 'Realm of the Forge', build: ['forge_tile', 'forge_brick', 'basalt'] },
   sky: { from: 0, to: 2, key: 'storm_key', block: 'gate_sky', frame: 'sky_frame', col: [0.2, 0.4, 0.6], open: 'The Storm Gate Wakes', step: 'Step through to Skyreach', cold: 'The gate is silent. It needs a Storm Key.', name: 'Skyreach', sub: 'The Shattered Heights', build: ['marble_tile', 'marble_brick', 'skystone'] },
   void: { from: 2, to: 3, key: 'umbral_key', block: 'gate_void', frame: 'void_frame', col: [0.45, 0.1, 0.35], open: 'The Umbral Gate Opens', step: 'Step through to the Hollow', cold: 'The gate drinks your light. It needs an Umbral Key.', name: 'The Hollow', sub: 'Realm Beneath Death', build: ['void_tile', 'void_brick', 'voidstone'] },
+  myth: { from: 3, to: 4, key: 'first_key', block: 'gate_myth', frame: 'myth_frame', col: [0.6, 0.42, 0.12], open: 'The First Gate Opens', step: 'Step through to The Unwritten', cold: 'The gate is older than keys. It wants the First Key.', name: 'The Unwritten', sub: 'Where Myths Begin', build: ['myth_tile', 'myth_brick', 'blankstone'] },
 };
 // old worlds keep the first gate under the plain numbers 0 and 1
 export const gateSlot = (k, dim) => (k === 'ember' ? dim : k + dim);
@@ -20,9 +24,10 @@ const TRIALS = [
   { mobs: ['hound', 'imp', 'ashen_knight', 'golem'], elite: 'castellan', echo: 260 },
   { mobs: ['harpy', 'zephyr', 'storm_sentinel', 'griffling'], elite: 'valkyr', echo: 700 },
   { mobs: ['shade', 'bonehound', 'watcher_eye', 'gloomcrawler'], elite: 'reaper', echo: 1300 },
+  { mobs: ['ink_knight', 'star_archer', 'page_swarm', 'dream_moth', 'paradox', 'star_scorpion', 'unsung_hero'], elite: 'inkbound', echo: 2600 },
 ].map((t) => ({ ...t, mobs: t.mobs.filter((k) => MOBS[k]) }));
 // what the boards ask for: creature, how many, echoes, reward, realm
-const BOUNTY = [['gnarl', 6, 120], ['draugr', 6, 160], ['scuttler', 6, 160], ['weaver', 5, 220], ['gloomwolf', 6, 180], ['bone_archer', 5, 200], ['wisp', 4, 260], ['harpy', 5, 420], ['mummy', 6, 520], ['scarab', 6, 460], ['troll', 3, 700], ['mirelurk', 4, 640], ['warden', 1, 900], ['hound', 6, 1600, 1], ['imp', 6, 1500, 1], ['castellan', 1, 4200, 1], ['zephyr', 5, 3600, 2], ['storm_sentinel', 4, 4400, 2], ['griffling', 4, 4200, 2], ['valkyr', 1, 12000, 2], ['shade', 5, 7000, 3], ['bonehound', 6, 7000, 3], ['watcher_eye', 4, 8000, 3], ['reaper', 1, 24000, 3]].filter((b) => MOBS[b[0]]);
+const BOUNTY = [['gnarl', 6, 120], ['draugr', 6, 160], ['scuttler', 6, 160], ['weaver', 5, 220], ['gloomwolf', 6, 180], ['bone_archer', 5, 200], ['wisp', 4, 260], ['harpy', 5, 420], ['mummy', 6, 520], ['scarab', 6, 460], ['troll', 3, 700], ['mirelurk', 4, 640], ['warden', 1, 900], ['hound', 6, 1600, 1], ['imp', 6, 1500, 1], ['castellan', 1, 4200, 1], ['zephyr', 5, 3600, 2], ['storm_sentinel', 4, 4400, 2], ['griffling', 4, 4200, 2], ['valkyr', 1, 12000, 2], ['shade', 5, 7000, 3], ['bonehound', 6, 7000, 3], ['watcher_eye', 4, 8000, 3], ['reaper', 1, 24000, 3], ['raider', 8, 240], ['werewolf', 2, 620], ['cyclops', 2, 900], ['basilisk', 2, 800], ['yeti', 2, 900], ['bog_hag', 3, 560], ['fire_elemental', 5, 1900, 1], ['chain_devil', 3, 2100, 1], ['drake', 2, 3000, 1], ['clockwork_soldier', 6, 4200, 2], ['sky_pirate', 6, 4000, 2], ['cloud_giant', 2, 6000, 2], ['ghoul', 8, 7600, 3], ['grave_knight', 4, 8600, 3], ['nightmare', 4, 8200, 3], ['ink_knight', 5, 15000, 4], ['star_scorpion', 4, 16000, 4], ['golden_sentinel', 3, 18000, 4], ['chimera', 3, 18000, 4], ['astral_drake', 2, 24000, 4]].filter((b) => MOBS[b[0]]);
 const GIFTS = [['rune_shard', 3], ['potion_heal', 2], ['echo_stone', 2], ['iron_ingot', 6], ['moonsilver_ingot', 2], ['recall_rune', 1], ['cooked_meat', 6]], GIFTS2 = [['myth_essence', 1], ['rune_shard', 8], ['potion_wrath', 2], ['runegold_ingot', 3], ['dewdrop', 1], ['echo_stone', 6]];
 
 const M = {
@@ -68,8 +73,8 @@ const M = {
   },
   // the compass mark for a thing that stands in another realm: the gate that leads towards it
   gateTowards(dim) {
-    const up = { 1: 'ember', 2: 'sky', 3: 'void' }, par = { 1: 0, 2: 0, 3: 2 }, path = []; for (let d = dim; d; d = par[d]) path.push(d); if (dim === this.dim) return null; let next = path.find((d) => par[d] === this.dim), kind = next !== undefined ? up[next] : up[this.dim]; if (!kind) return null;
-    const g = this.log.gates[gateSlot(kind, this.dim)]; if (g) return { ...g, name: 'Realm Gate' }; const type = { ember: 'gate', sky: 'skygate', void: 'voidgate' }[kind]; if (!STRUCTS[type].dims.includes(this.dim)) return null; const s = this.world.gen.structs.nearest(type, this.player.x, this.player.z); return s && { x: s.x, y: s.y, z: s.z, name: STRUCTS[type].name };
+    const up = { 1: 'ember', 2: 'sky', 3: 'void', 4: 'myth' }, par = { 1: 0, 2: 0, 3: 2, 4: 3 }, path = []; for (let d = dim; d; d = par[d]) path.push(d); if (dim === this.dim) return null; let next = path.find((d) => par[d] === this.dim), kind = next !== undefined ? up[next] : up[this.dim]; if (!kind) return null;
+    const g = this.log.gates[gateSlot(kind, this.dim)]; if (g) return { ...g, name: 'Realm Gate' }; const type = { ember: 'gate', sky: 'skygate', void: 'voidgate', myth: 'mythgate' }[kind]; if (!STRUCTS[type].dims.includes(this.dim)) return null; const s = this.world.gen.structs.nearest(type, this.player.x, this.player.z); return s && { x: s.x, y: s.y, z: s.z, name: STRUCTS[type].name };
   },
 
   // ---- spells
@@ -77,7 +82,7 @@ const M = {
   castSpell(k) {
     const P = this.player, S = SPELLS[k], dmg = P.spell() * S.d, e = P.eye(), f = P.lock ?? P.foeAhead(24, 0.9), yw = P.yaw; let d = P.dir(); if (f) { const c = f.center(), l = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) || 1; d = { x: (c.x - e.x) / l, y: (c.y - e.y) / l, z: (c.z - e.z) / l }; } const o = { x: e.x + d.x * 0.7, y: e.y - 0.2 + d.y * 0.7, z: e.z + d.z * 0.7 }; P.combat = Math.max(P.combat, 4);
     const shot = (q, v, s) => { const c = Math.cos(q), n = Math.sin(q); this.shots.push({ ...o, vx: (d.x * c + d.z * n) * v, vy: d.y * v, vz: (d.z * c - d.x * n) * v, sp: v, life: 3, owner: P, spell: 1, dmg, ...s }); };
-    if (k === 'firebolt') { shot(0, 25, { col: FXC.fire, size: 0.34, blast: 2.3, mfx: 'fire' }); this.sfx('cast', null, 0.8, 0.8); }
+    if (CAST[k]) return CAST[k](this, P, dmg); if (k === 'firebolt') { shot(0, 25, { col: FXC.fire, size: 0.34, blast: 2.3, mfx: 'fire' }); this.sfx('cast', null, 0.8, 0.8); }
     else if (k === 'frostfan') { for (let i = -3; i <= 3; i++) shot(i * 0.11, 23, { col: FXC.frost, size: 0.2, mfx: 'frost' }); this.sfx('cast', null, 0.8, 1.5); }
     else if (k === 'souls') { for (let i = 0; i < 5; i++) shot((i - 2) * 0.42, 9, { col: FXC.soul, size: 0.26, seek: 5, life: 5, sp: 15 }); this.sfx('cast', null, 0.8, 1.1); }
     else if (k === 'mend') { P.hp = Math.min(P.maxHp, P.hp + (24 + P.maxHp * 0.24 + dmg) * (P.hex > 0 ? 0.5 : 1)); P.regen = P.maxHp * 0.04; P.regenT = 5; this.parts.burst(P.x, P.y + 1, P.z, [0.6, 1, 0.5], 34, 2, 0.08, 1, -2, 1.2); this.sfx('heal'); }
@@ -147,4 +152,4 @@ const M = {
   goRealm(d) { this.fresh = false; const P = this.player; P.x = P.z = 0.5; this.enter(d, null); const h = this.home; P.x = h[0] + 0.5; P.z = h[2] + 0.5; P.y = h[1] + 1; this.arrive = () => { P.y = this.world.surface(h[0], h[2]); }; this.ui.panel = null; },
   jumpTo(dim, x, y, z, look) { const P = this.player; P.x = x; P.y = y; P.z = z; P.vx = P.vy = P.vz = 0; if (P.ride) P.dismount(); this.ui.close(); this.sfx('gate', null, 0.5); this.enter(dim, () => { P.y = this.world.surface(Math.floor(x), Math.floor(z)); if (look) { P.yaw = Math.atan2(-(look.x + 0.5 - x), -(look.z + 0.5 - z)); P.pitch = 0; } this.unstick(); }); },
 };
-export const extend = (C) => Object.defineProperties(C.prototype, Object.getOwnPropertyDescriptors(M));
+export const extend = (C) => (extendWild(C), Object.defineProperties(C.prototype, Object.getOwnPropertyDescriptors(M)));

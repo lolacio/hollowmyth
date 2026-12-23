@@ -123,14 +123,14 @@ for (const [k, t] of Object.entries(TIERS)) {
 }
 Object.entries(SUITS).forEach(([k, t]) => [['helm', 0.2], ['chest', 0.4], ['legs', 0.25], ['boots', 0.15]].forEach(([s, f], i) => add(`${k}_${s}`, `${t.name} ${t.pieces[i]}`, 'armor', { slot: s, def: t.def * f, mat: k, pal: t.pal, glow: t.glow, stack: 1, relic: true, desc: `Blocks ${(t.def * f).toFixed(1)}% of damage. Full set: ${SETS[k][1]}.` })));
 const relic = (k, n, cls, dmg, pal, perk, desc) => add(k, n, 'weapon', { cls, dmg, pal, perk, glow: 0.8, stack: 1, relic: true, tier: 5, desc: CLASSES[cls].desc + ' ' + desc });
-relic('rootfang', 'Rootfang Glaive', 'spear', 18, '2e5a2a 4d8a3c 86c45a dcff9a', 'leech', 'Heals you a little with each hit.');
+relic('rootfang', 'Rootfang Glaive', 'spear', 18, '2e5a2a 4d8a3c 86c45a dcff9a', 'leech', 'Heals you a little with each hit. Its charged thrust roots every foe near you.'); ITEMS.rootfang.sp = 'roots';
 relic('oathblade', 'Hrodvar’s Oathblade', 'greatsword', 19, '2f5560 4f8a96 8fd0d8 e2ffff', 'undead', 'Its charged blow sends out a wave of cold light.');
-relic('weaver_fang', 'Fang of the Weaver', 'dagger', 17, '4a1f5e 7d3aa0 b56ae0 f0c8ff', 'venom', 'Venom keeps working after the cut.');
-relic('rimebite', 'Rimebite', 'sword', 21, '2f7fb8 5ab8ea a8e6ff ffffff', 'frost', 'Slows whatever it strikes.');
+relic('weaver_fang', 'Fang of the Weaver', 'dagger', 17, '4a1f5e 7d3aa0 b56ae0 f0c8ff', 'venom', 'Venom keeps working after the cut. Its charged thrust bursts into web.'); ITEMS.weaver_fang.sp = 'webburst';
+relic('rimebite', 'Rimebite', 'sword', 21, '2f7fb8 5ab8ea a8e6ff ffffff', 'frost', 'Slows whatever it strikes. Its charged blow raises a line of ice.'); ITEMS.rimebite.sp = 'icespikes';
 relic('forgebreaker', 'Forgebreaker', 'hammer', 38, '7a1f0a c8410f ff8a2c ffe28a', 'fire', 'The Tyrant’s own hammer. Its charged blow erupts.');
 relic('labrys', 'Labrys of the Maze', 'hammer', 21, '5a4a3a 8a7250 c8a868 ffe8b0', 'quake', 'Its charged blow splits the ground.');
 relic('khopesh', 'Khopesh of Dawn', 'sword', 24, '9a5a08 e09a18 ffd850 fffbd8', 'fire', 'Sets the dead alight.');
-relic('ninefold', 'Ninefold Fangs', 'twinblades', 25, '1a5a3a 2f9a5a 7ae08a e0ffd0', 'venom', 'Hydra venom on both edges.');
+relic('ninefold', 'Ninefold Fangs', 'twinblades', 25, '1a5a3a 2f9a5a 7ae08a e0ffd0', 'venom', 'Hydra venom on both edges. Its charged blow looses nine biting heads.'); ITEMS.ninefold.sp = 'ninebites';
 relic('wyrmcleaver', 'Wyrmcleaver', 'greatsword', 34, '2a3a5a 4a6a9a 8ab8e8 f0f8ff', 'storm', 'Lightning leaps from every wound.');
 relic('worldbone', 'Worldbone Maul', 'hammer', 78, '8a8270 b8b098 e0dac4 ffffff', 'quake', 'A knuckle of the first titan. The ground gives way to it.');
 relic('nightfall', 'Nightfall', 'scythe', 88, '1a0a24 4a1a5a b03ac8 ffb0ff', 'void', 'The Eclipse Queen’s scythe. Its charged blow swallows the light and heals you.');

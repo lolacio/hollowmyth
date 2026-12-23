@@ -149,6 +149,11 @@ export class Renderer {
       U.uSunCol.value.set(1.25, 0.72, 1.5); U.uAmb.value.set(0.3, 0.34, 0.5); U.uZen.value.set(0.016, 0.010, 0.036); U.uHor.value.set(0.13, 0.10, 0.23); U.uGlow.value.set(0.7, 0.2, 0.75); U.uNight.value = 0; U.uCloud.value = 0; U.uAurora.value = 0; U.uFogD.value = 0.0085; U.uRayAmt.value = 0.8;
       this.exposure = lerp(this.exposure, 1.35 + this.caveAmt * 0.35, Math.min(1, dt)); return;
     }
+    if (dim === 4) { // it is always the first morning here
+      const s = c3(0.42, 0.40, -0.70).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
+      U.uSunCol.value.set(2.5, 1.75, 1.12); U.uAmb.value.set(0.50, 0.50, 0.80); U.uZen.value.set(0.035, 0.030, 0.17); U.uHor.value.set(0.30, 0.21, 0.42); U.uGlow.value.set(1.0, 0.50, 0.17); U.uNight.value = 0; U.uCloud.value = 0.36; U.uAurora.value = 0; U.uFogD.value = 0.0032 * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = 1.0;
+      this.exposure = lerp(this.exposure, 1.0 + this.caveAmt * 0.6, Math.min(1, dt)); return;
+    }
     const day = smooth(-0.1, 0.22, e), low = Math.exp(-Math.pow((e - 0.04) / 0.17, 2)), night = 1 - smooth(-0.2, 0.02, e);
     let zen = mixc([0.006, 0.010, 0.030], [0.085, 0.25, 0.70], day), hor = mixc([0.022, 0.034, 0.075], [0.52, 0.70, 0.92], day);
     hor = mixc(hor, [0.95, 0.46, 0.24], low * 0.72); zen = mixc(zen, [0.16, 0.16, 0.42], low * 0.5);
