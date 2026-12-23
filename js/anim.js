@@ -92,7 +92,8 @@ export function animate(r, kind, s) {
     const open = 0.22 + Math.sin(t * 1.7) * 0.08 + (bite ? (a.phase === 'act' ? 0.95 - a.t * 0.9 : 0.75 * k) : 0); for (let j = 0; j < 5; j++) { const q = (j / 5) * TAU5 - Math.PI / 2; set(r, 'p' + j, Math.sin(q) * open, 0, -Math.cos(q) * open); }
     if (a && a.pose === 'wdive') r.off[1] = -4.6 * (a.phase === 'wind' ? Math.pow(a.t, 3) : a.phase === 'act' ? 1 - Math.pow(a.t, 0.4) : 0); set(r, 'hole', 0, 0, 0); if (r.lift) r.lift[r.model.ix.hole] = -r.off[1];
   }
-  if (kind === 'human' && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'wing' + q, 0, (0.7 + Math.sin(t * 1.4) * 0.06) * k, (0.55 + Math.sin(t * 1.4) * 0.08 + (s.air ? Math.sin(t * 9) * 0.6 : 0)) * k); set(r, 'wing2' + q, 0, 0.5 * k, -0.9 * k); }
+  if (kind === 'quad' && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { const f = s.air ? Math.sin(t * 9) : 0; set(r, 'wing' + q, 0, -0.75 * k, (0.85 + Math.sin(t * 1.3) * 0.05 + f * 0.6) * k); set(r, 'wing2' + q, 0, -0.75 * k, (-0.55 + f * 0.4) * k); }
+  if ((kind === 'human' || kind === 'ghost') && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'wing' + q, 0, (0.7 + Math.sin(t * 1.4) * 0.06) * k, (0.55 + Math.sin(t * 1.4) * 0.08 + (s.air ? Math.sin(t * 9) * 0.6 : 0)) * k); set(r, 'wing2' + q, 0, 0.5 * k, -0.9 * k); }
   if (s.look && r.model.ix.head !== undefined && kind !== 'float') add(r, 'head', clamp(s.look[1], -0.7, 0.7), clamp(s.look[0], -0.9, 0.9));
   if (s.guard) attack(r, { pose: 'guard', phase: 'wind', t: 1 });
   if (s.atk) attack(r, s.atk);

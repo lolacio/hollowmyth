@@ -96,4 +96,4 @@ export function armModel(Build, it) {
 // turn, bob and sway the loose parts
 export function stir(rig, t) { const M = rig.model.motion; if (!M) return; for (const m of M) { const i = m.i * 3; rig.pose[i] = (m.rx ?? 0) * t + (m.sway ?? 0) * sin(t * (m.sp ?? 1) + (m.ph ?? 0)); rig.pose[i + 1] = (m.ry ?? 0) * t; rig.pose[i + 2] = (m.rz ?? 0) * t; rig.lift[m.i] = (m.bob ?? 0) * sin(t * (m.sp ?? 1) + (m.ph ?? 0)); } rig.apply(); }
 // the same for creatures, on top of their pose
-export function sway(rig, t) { for (const m of rig.model.motion) { const i = m.i * 3, s = sin(t * (m.sp ?? 1) + (m.ph ?? 0)); rig.pose[i] += (m.rx ?? 0) * t + (m.sx ?? 0) * s; rig.pose[i + 1] += (m.ry ?? 0) * t + (m.sy ?? 0) * s; rig.pose[i + 2] += (m.rz ?? 0) * t + (m.sz ?? 0) * s; rig.lift[m.i] = (m.bob ?? 0) * s; } }
+export function sway(rig, t) { for (const m of rig.model.motion) { const i = m.i * 3, s = sin(t * (m.sp ?? 1) + (m.ph ?? 0)); rig.pose[i] += (m.rx0 ?? 0) + (m.rx ?? 0) * t + (m.sx ?? 0) * s; rig.pose[i + 1] += (m.ry ?? 0) * t + (m.sy ?? 0) * s; rig.pose[i + 2] += (m.rz ?? 0) * t + (m.sz ?? 0) * s; rig.lift[m.i] = (m.bob ?? 0) * s; } }
