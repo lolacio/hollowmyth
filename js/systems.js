@@ -18,7 +18,7 @@ export const GATES = {
 };
 // old worlds keep the first gate under the plain numbers 0 and 1
 export const gateSlot = (k, dim) => (k === 'ember' ? dim : k + dim);
-export const RANKS = [10, 50, 150], BOSS_RANKS = [1, 3, 8], MYTH_MAX = 7;
+export const RANKS = [10, 50, 150], BOSS_RANKS = [1, 3, 8], MYTH_MAX = 10;
 const TRIALS = [
   { mobs: ['draugr', 'bone_archer', 'gnarl', 'scuttler', 'weaver'], elite: 'warden', echo: 60 },
   { mobs: ['hound', 'imp', 'ashen_knight', 'golem'], elite: 'castellan', echo: 260 },

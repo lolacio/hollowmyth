@@ -1,4 +1,7 @@
 // The saga: a guided line from the first tree to the Eclipse Queen. Each step can be checked, tracked on the compass, and opened in the guide.
+import { ITEMS, SUITS } from './items.js';
+import { MOBS } from './mobs.js';
+const ARMS = Object.values(ITEMS).filter((d) => d.relic && (d.kind === 'weapon' || d.kind === 'bow')).map((d) => d.key), relics = (G) => ARMS.filter((k) => G.log.got[k]).length, terrors = (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.terror).length;
 const has = (G, ...k) => k.some((q) => G.log.got[q]);
 const arms = (G, m) => has(G, ...['sword', 'greatsword', 'spear', 'dagger', 'hammer', 'scythe', 'twinblades'].map((c) => m + '_' + c));
 const boss = (G, k) => !!G.log.bosses[k];
@@ -45,9 +48,42 @@ export const QUESTS = [
   { id: 'ymirgan', t: 'Topple Ymirgan, the Bone Colossus', d: 'Make a Bone Drum and beat it in the Colossus’ Court.', page: 'ymirgan', track: 'titancourt', ok: (G) => boss(G, 'ymirgan') },
   { id: 'reaper', t: 'Outlive three Reapers', d: 'A Reaper keeps the last hall of every Eclipse Ossuary. Each one carries a coin.', page: 'dungeons2', track: 'ossuary', ok: (G) => (G.log.kills.reaper ?? 0) >= 3 },
   { id: 'nyxara', t: 'End the Eclipse', d: 'Forge the Eclipse Invitation and place it on an Ossuary altar. Nyxara, the Eclipse Queen, is waiting.', page: 'nyxara', track: 'ossuary', ok: (G) => boss(G, 'nyxara') },
+  // ---- 1.0
+  { id: 'effigy', ch: 'Chapter 6: Five Old Hearts', t: 'Bind a Crow Effigy', d: 'The Eclipse was only the last page of an older story. Bog Hags in the Mirefen carry the eyes you need for an effigy.', page: 'morrigane', track: 'hexring', ok: (G) => has(G, 'crow_effigy') || boss(G, 'morrigane') },
+  { id: 'morrigane', t: 'Silence Morrigane, the Crow Queen', d: 'Find a Crow Gibbet in the Verdant Realm and leave the effigy on its altar.', page: 'morrigane', track: 'crowmoor', ok: (G) => boss(G, 'morrigane') },
+  { id: 'captain', t: 'Sink Captain Morrow three times', d: 'He holds the last dry hall of every Sunken Temple. Each time he drops a bell.', page: 'dungeons3', track: 'sunken', ok: (G) => (G.log.kills.tide_captain ?? 0) >= 3 },
+  { id: 'thalassor', t: 'Drown Thalassor, the Drowned God', d: 'Three bells make a Tide Call. Place it on a Sunken Temple altar.', page: 'thalassor', track: 'sunken', ok: (G) => boss(G, 'thalassor') },
+  { id: 'bolg', t: 'Put out three Hearthwardens', d: 'Bolg keeps the First Forges of Emberdeep burning. Each time he drops an ember.', page: 'dungeons3', track: 'firstforge', ok: (G) => (G.log.kills.forge_keeper ?? 0) >= 3 },
+  { id: 'pyrrhaxis', t: 'Burn Pyrrhaxis, the Phoenix Empress', d: 'Light an Empress’ Pyre on a First Forge altar. She will not stay dead the first time.', page: 'pyrrhaxis', track: 'firstforge', ok: (G) => boss(G, 'pyrrhaxis') },
+  { id: 'caelum', t: 'Defeat Sir Caelum three times', d: 'He stands guard in the Stopped Observatories of Skyreach. Each time he drops a winding key.', page: 'dungeons3', track: 'clockspire', ok: (G) => (G.log.kills.star_knight ?? 0) >= 3 },
+  { id: 'orrery', t: 'Stop Orrery, the Clockwork Star', d: 'Three winding keys strike the Thirteenth Hour. Place it on an Observatory altar.', page: 'orrery', track: 'clockspire', ok: (G) => boss(G, 'orrery') },
+  { id: 'firstkey', t: 'Forge the First Key', d: 'Four old hearts and Nyxara’s own, set in umbrite.', page: 'unwritten', ok: (G) => has(G, 'first_key') },
+  { id: 'mythgate', t: 'Open a First Gate', d: 'The First Gates stand in the Hollow. Behind them lies the realm where every legend was made up.', page: 'unwritten', track: 'mythgate', ok: (G) => (G.log.stat.gate_myth ?? 0) > 0 },
+  { id: 'aeonite', dim: 4, ch: 'Chapter 7: The Unwritten', t: 'Forge aeonite', d: 'The tenth metal lies under height 34 in The Unwritten. You need an umbrite pickaxe. Forge any weapon from it.', page: 'ores', ok: (G) => arms(G, 'aeonite') },
+  { id: 'heroes', t: 'Give five Unsung Heroes their rest', d: 'They fight with your own moves: they block, they parry and they drink. Halls of Lost Heroes are full of them.', page: 'dungeons3', track: 'mythhall', ok: (G) => (G.log.kills.unsung_hero ?? 0) >= 5 },
+  { id: 'scribes', t: 'Close three Blank Libraries', d: 'An Inkbound Scribe sits at the end of each and is still writing. Take the page.', page: 'dungeons3', track: 'library', ok: (G) => (G.log.kills.inkbound ?? 0) >= 3 },
+  { id: 'seraphel', t: 'Judge Seraphel, the Fallen Seraph', d: 'Three blank pages hold a Petition to Heaven. Place it on a library altar.', page: 'seraphel', track: 'library', ok: (G) => boss(G, 'seraphel') },
+  { id: 'shards', t: 'Break three Titan’s Shards', d: 'Go down into the Dreaming Vaults. Each shard was one thought of the thing asleep below.', page: 'dungeons3', track: 'dreamvault', ok: (G) => (G.log.kills.titan_shard ?? 0) >= 3 },
+  { id: 'velkaroth', t: 'Wake Velkaroth, the Dream Eater', d: 'Sing the Last Lullaby at a Dreaming Vault altar. Then stay awake.', page: 'velkaroth', track: 'dreamvault', ok: (G) => boss(G, 'velkaroth') },
+  { id: 'lastpage', t: 'Bind the Last Page', d: 'A dream’s heart, a seraph’s feather, twelve lost pages and eight aeonite ingots. There is one name left to write on it.', page: 'aeonyx', ok: (G) => has(G, 'last_page') || boss(G, 'aeonyx') },
+  { id: 'aeonyx', t: 'End the First Myth', d: 'Carry the Last Page to the First Page, the oldest place there is. Everything you have beaten, he remembers.', page: 'aeonyx', track: 'firstpage', ok: (G) => boss(G, 'aeonyx') },
+  { id: 'hunter', ch: 'The Hunt: Terrors', t: 'Fell your first Terror', d: 'Twelve named horrors walk the realms. A skull on your compass means one is close. Come back when you are ready.', page: 'terrors', ok: (G) => terrors(G) >= 1 },
+  { id: 'hollowhorn', t: 'Hunt Hollowhorn', d: 'He walks the woods of the Verdant Realm at the edge of your sight. His antlers make the first piece of a king’s armour.', page: 'terrors', ok: (G) => boss(G, 'hollowhorn') },
+  { id: 'hunter4', t: 'Fell four different Terrors', d: 'Five roam the Verdant Realm, two Emberdeep, two Skyreach, two the Hollow and one The Unwritten.', page: 'terrors', ok: (G) => terrors(G) >= 4 },
+  { id: 'hunter12', t: 'Fell all twelve Terrors', d: 'After five days a Terror returns, so you can hunt each as often as you like.', page: 'terrors', ok: (G) => terrors(G) >= 12 },
+  { id: 'fort', t: 'Break the raiders', d: 'Raiders hold forts across the Verdant Realm. Defeat 20 of them.', page: 'dungeons3', track: 'fort', ok: (G) => (G.log.kills.raider ?? 0) + (G.log.kills.raider_archer ?? 0) >= 20 },
+  { id: 'pirates', t: 'Raid a Skyship Wreck', d: 'The crews never left. Defeat 10 Sky Pirates.', page: 'dungeons3', track: 'skywreck', ok: (G) => (G.log.kills.sky_pirate ?? 0) >= 10 },
+  { id: 'mimic', t: 'Open the wrong chest', d: 'Some ancient chests have teeth. Kill a Mimic to take what it guards.', page: 'mobs1', ok: (G) => (G.log.kills.mimic ?? 0) >= 1 },
+  { id: 'beasts100', t: 'Fill the bestiary', d: 'Defeat 100 different kinds of creature.', page: 'mobs1', ok: (G) => Object.keys(G.log.kills).length >= 100 },
+  { id: 'arms5', ch: 'The Arsenal', t: 'Collect five legendary weapons', d: 'Bosses and Terrors carry them, and a few are forged. Charge a heavy blow to see what each one really does.', page: 'arsenal', ok: (G) => relics(G) >= 5 },
+  { id: 'arms20', t: 'Collect twenty legendary weapons', d: 'The Arsenal page of this guide says where each one comes from.', page: 'arsenal', ok: (G) => relics(G) >= 20 },
+  { id: 'armsall', t: 'Collect every legendary weapon', d: 'All ' + ARMS.length + ' of them.', page: 'arsenal', ok: (G) => relics(G) >= ARMS.length },
+  { id: 'suit', t: 'Wear a lost suit', d: 'Five suits of armour were made for kings and gods. Put on all four pieces of one.', page: 'suits', ok: (G) => Object.keys(SUITS).some((k) => ['helm', 'chest', 'legs', 'boots'].every((s) => G.inv.armor[s] === k + '_' + s)) },
+  { id: 'suits5', t: 'Own all five lost suits', d: 'The Wild King, the Drowned King, the Phoenix, Astral, and the First Myth.', page: 'suits', ok: (G) => Object.keys(SUITS).every((k) => ['helm', 'chest', 'legs', 'boots'].every((s) => has(G, k + '_' + s))) },
   { id: 'trial', ch: 'Epilogue: Myths', t: 'Clear 10 waves of a Trial Ring', d: 'Tap the stone in the middle of a Trial Ring, in any realm.', page: 'trials', track: 'trial', ok: (G) => Object.values(G.log.best ?? {}).some((n) => n >= 10) },
   { id: 'plus20', t: 'Raise a weapon to +20', d: 'From +10 on, upgrades need myth essence. Trials, Myth bosses and champions of the deep realms give it.', page: 'upgrades', ok: (G) => G.inv.slots.some((s) => s?.lv >= 20) },
   { id: 'myth3', t: 'Beat Nyxara on Myth 3', d: 'Choose a Myth at a waystone. Win on each one to unlock the next.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 4 },
-  { id: 'myth7', t: 'Reach Myth 7', d: 'The highest there is.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 7 },
-  { id: 'legend', t: 'Fell every legend', d: 'Thirteen bosses, thirteen names in your bestiary.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).length >= 13 },
+  { id: 'myth7', t: 'Reach Myth 7', d: 'Nyxara unlocks the first five. After that, only Aeonyx can take you higher.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 7 },
+  { id: 'myth10', t: 'Reach Myth 10', d: 'The highest there is. Nobody will believe you.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 10 },
+  { id: 'legend', t: 'Fell every legend', d: 'Twenty bosses, twenty names in your bestiary.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.boss && !MOBS[k].terror).length >= 20 },
 ];
