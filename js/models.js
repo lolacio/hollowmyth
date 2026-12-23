@@ -4,12 +4,17 @@ import * as S from './shaders.js';
 import { hex } from './textures.js';
 import { BLOCKS } from './blocks.js';
 import { ITEMS } from './items.js';
-import { iconPixels } from './itemart.js';
+import { iconPixels, art } from './itemart.js';
 import { addModels } from './bestiary.js';
+import { addBeasts } from './beasts.js';
+import { addTerrors } from './terrors.js';
+import { addWilds } from './wilds.js';
+import { addEmbers } from './embers.js';
+import { armModel, isArm } from './arsenal.js';
 
 // pattern numbers match shaders.js
 export const PAT = { flat: 0, fur: 1, plate: 2, bark: 3, crack: 4, band: 5, live: 6, scale: 7 };
-class Build {
+export class Build {
   constructor() { this.bones = []; this.ix = {}; this.v = { p: [], n: [], l: [], a: [], b: [], m: [] }; this.idx = []; this.seed = 1; }
   bone(name, parent, pivot) { this.ix[name] = this.bones.length; this.bones.push({ name, parent: parent == null ? -1 : this.ix[parent], pivot }); return this; }
   // box in absolute model pixels; o: c2 second colour, p pattern, e glow, r rotation, o rotation origin
@@ -17,7 +22,7 @@ class Build {
     const bi = this.ix[bone]; if (bi === undefined) throw Error('bone ' + bone);
     const pv = this.bones[bi].pivot, a = hex('#' + col), b = o.c2 ? hex('#' + o.c2) : a.map((v) => v * 0.78), pat = PAT[o.p ?? 'flat'], em = Math.round((o.e ?? 0) * 255), sd = this.seed++ % 250;
     let R = null; const org = o.o ?? [at[0] + size[0] / 2, at[1] + size[1] / 2, at[2] + size[2] / 2];
-    if (o.r) R = new T.Matrix4().makeRotationFromEuler(new T.Euler(o.r[0], o.r[1], o.r[2], 'YXZ'));
+    if (o.q) R = new T.Matrix4().makeRotationFromQuaternion(o.q); else if (o.r) R = new T.Matrix4().makeRotationFromEuler(new T.Euler(o.r[0], o.r[1], o.r[2], 'YXZ'));
     const F = [[[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]], [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]]];
     const q = new T.Vector3(), tp = o.t ?? 1; // t tapers the top
     for (const [n, cs] of F) {
@@ -32,11 +37,38 @@ class Build {
     }
     return this;
   }
+  // a loose part that turns, sways or bobs by itself
+  part(n, pivot, m, parent = this.ix.root === undefined ? null : 'root') { this.bone(n, parent, pivot); this.motion.push({ i: this.ix[n], ...m }); return this; }
+  // boxes strung along a curve: tusks, tails, roots, tentacles. w(t) is the width
+  tube(bone, P, w, col, o = {}) {
+    const n = o.n ?? (P.length - 1) * 2, m = P.length - 1, at = (q) => { q = Math.max(0, Math.min(m, q * m)); const k = Math.min(m - 1, q | 0), t = q - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(m, k + 2)]; return [0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)); }, up = new T.Vector3(0, 1, 0), d = new T.Vector3(), q = new T.Quaternion();
+    for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + 1) / n), t = (i + 0.5) / n, s = typeof w === 'number' ? w : w(t), [sx, sz] = Array.isArray(s) ? s : [s, s]; d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = d.length() + (o.lap ?? 0.5); if (l < 0.02) continue; q.setFromUnitVectors(up, d.normalize()); const c = [0, 1, 2].map((j) => (a[j] + b[j]) / 2), k = i / n; this.box(o.bones ? o.bones[Math.min(o.bones.length - 1, Math.floor(k * o.bones.length))] : bone, [c[0] - sx / 2, c[1] - l / 2, c[2] - sz / 2], [sx, l, sz], Array.isArray(col) ? col[i % col.length] : col, { ...o, q: q.clone(), e: typeof o.e === 'function' ? o.e(t) : o.e }); }
+    return this;
+  }
+  tubes(bone, P, w, col, o = {}) { this.tube(bone, P, w, col, o); return this.tube(bone.endsWith('R') ? bone.slice(0, -1) + 'L' : bone, P.map((p) => [-p[0], p[1], p[2]]), w, col, { ...o, bones: o.bones?.map((b) => (b.endsWith('R') ? b.slice(0, -1) + 'L' : b)) }); }
+  // strands hanging from a line: fur, moss, rags. from/to are the ends of the line
+  fringe(bone, a, b, n, len, col, o = {}) { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, k = Math.sin(i * 12.9 + a[0] * 3 + a[2]) * 43758.5, r = k - Math.floor(k), l = len * (0.6 + r * 0.7), w = o.w ?? Math.max(1, (Math.hypot(b[0] - a[0], b[2] - a[2]) / n) * 1.1), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, al = Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]); this.box(bone, [x - (al ? w : 0.8) / 2, y - l, z - (al ? 0.8 : w) / 2], [al ? w : 0.8, l, al ? 0.8 : w], Array.isArray(col) ? col[i % col.length] : col, { p: 'bark', ...o, r: o.lean ? [al ? o.lean : 0, 0, al ? 0 : o.lean] : undefined, o: [x, y, z] }); } return this; }
+  // stretch a finished creature: lanky, squat, broad
+  shape(x, y, z) { const p = this.v.p; for (let i = 0; i < p.length; i += 3) { p[i] *= x; p[i + 1] *= y; p[i + 2] *= z; } for (const b of this.bones) b.pivot = [b.pivot[0] * x, b.pivot[1] * y, b.pivot[2] * z]; return this; }
+  // rows of teeth or spikes: list of [x, y, z], pointing along r
+  spikes(bone, list, s, col, o = {}) { list.forEach(([x, y, z], i) => this.box(bone, [x - s[0] / 2, y, z - s[2] / 2], s, col, { t: 0.2, ...o, o: [x, y, z] })); return this; }
   // mirrored pair: bone name ending in R gets an L twin
   sym(bone, at, size, col, o = {}) {
     this.box(bone, at, size, col, o); const m = bone.endsWith('R') ? bone.slice(0, -1) + 'L' : bone;
     const r = o.r ? [o.r[0], -o.r[1], -o.r[2]] : undefined, oo = o.o ? [-o.o[0], o.o[1], o.o[2]] : undefined;
     return this.box(m, [-at[0] - size[0], at[1], at[2]], size, col, { ...o, r, o: oo });
+  }
+  // a carved piece from carve.js, turned by r and moved to at (pixels)
+  carve(bone, C, o = {}) {
+    const bi = this.ix[bone], pv = this.bones[bi].pivot, m = new T.Matrix4(), q = new T.Vector3(), v = this.v; if (o.r) m.makeRotationFromEuler(new T.Euler(...o.r, 'YXZ')); if (o.s) m.scale(new T.Vector3(o.s, o.s, o.s)); if (o.at) m.setPosition(...o.at); const L = o.l;
+    C.mesh((P, n, c, e) => { const s = v.p.length / 3; q.set(...n).transformDirection(m); const N = [q.x, q.y, q.z]; for (const p of P) { q.set(...p).applyMatrix4(m); v.p.push((q.x - pv[0]) / 16, (q.y - pv[1]) / 16, (q.z - pv[2]) / 16); v.n.push(...N); v.l.push(64.5, 64.5, 64.5); v.a.push(...c, Math.round(e * 255)); v.b.push(170, 0, 0, 0); v.m.push(bi, 8, 0, 0); } this.idx.push(s, s + 1, s + 2, s, s + 2, s + 3); });
+    return this;
+  }
+  // put a finished weapon into a creature's hand
+  wield(bone, key, o = {}) {
+    const a = armModel(Build, ITEMS[key]).geo.attributes, idx = armModel(Build, ITEMS[key]).geo.index.array, bs = armModel(Build, ITEMS[key]).bones, bi = this.ix[bone], pv = this.bones[bi].pivot, v = this.v, m = new T.Matrix4().makeRotationFromEuler(new T.Euler(...(o.r ?? [-Math.PI / 2, 0, 0]), 'YXZ')), q = new T.Vector3(), s = (o.s ?? 1) * 16, base = v.p.length / 3, at = o.at ?? [pv[0], pv[1] - 1, pv[2]], P = a.position, N = a.normal;
+    for (let i = 0; i < P.count; i++) { const b = bs[a.mt.getX(i)].pivot; q.set(P.getX(i) * s + (b[0] * s) / 16, P.getY(i) * s + (b[1] * s) / 16, P.getZ(i) * s + (b[2] * s) / 16).applyMatrix4(m); v.p.push((q.x + at[0] - pv[0]) / 16, (q.y + at[1] - pv[1]) / 16, (q.z + at[2] - pv[2]) / 16); q.set(N.getX(i), N.getY(i), N.getZ(i)).transformDirection(m); v.n.push(q.x, q.y, q.z); v.l.push(a.lp.getX(i), a.lp.getY(i), a.lp.getZ(i)); for (let k = 0; k < 4; k++) { v.a.push(a.cA.array[i * 4 + k]); v.b.push(a.cB.array[i * 4 + k]); } v.m.push(bi, a.mt.getY(i), a.mt.getZ(i), 0); }
+    for (const i of idx) this.idx.push(base + i); return this;
   }
   geo() {
     const g = new T.BufferGeometry(), f = (n, a, s, A = Float32Array, norm = false) => g.setAttribute(n, new T.BufferAttribute(new A(a), s, norm)), v = this.v;
@@ -44,7 +76,7 @@ class Build {
     return g;
   }
 }
-const build = (f) => { const b = new Build(); f(b); return { bones: b.bones, ix: b.ix, geo: b.geo(), n: b.idx.length / 36 }; };
+const build = (f) => { const b = new Build(); b.motion = []; f(b); return { bones: b.bones, ix: b.ix, geo: b.geo(), n: b.idx.length / 36, motion: b.motion.length ? b.motion : null }; };
 
 // ---- rigs
 function hBones(b, w = 5.5) {
@@ -98,7 +130,7 @@ M.hrodvar = (b) => { man(b, { skin: ['a4b8b4', '80948f'], sp: 'bark', cloth: ['2
 M.rimegrim = (b) => { const s = '8ab4cc', d = '6a94b0'; man(b, { skin: [s, d], sp: 'fur', cloth: ['5a4a3e', '4a3c32'], tp: 'fur', pants: ['4a3c32', '3c3028'], boots: ['5a4a3e', '4a3c32'], sleeve: [s, d], eye: 'e8ffff', eyeGlow: 1 }, { w: 7.4, brow: -0.4 }); b.box('chest', [-6.6, 16.4, -4], [13.2, 8.4, 8], s, { c2: d, p: 'fur' }); b.box('hips', [-5.4, 10, -3.4], [10.8, 5, 6.8], '6a5646', { c2: '4a3c32', p: 'fur' }); b.sym('armR', [5.2, 16.6, -2.8], [5.4, 7.4, 5.6], s, { c2: d, p: 'fur' }); b.sym('foreR', [5.6, 10.6, -2.4], [4.8, 7.4, 4.8], s, { c2: d, p: 'fur' }); b.sym('foreR', [5.2, 12, -2.8], [5.6, 3, 5.6], '4a5a68', { c2: '8aa4b8', p: 'plate' }); b.sym('handR', [5.4, 7.6, -2.8], [5.2, 4, 5.6], s, { c2: d }); b.sym('armR', [4.8, 21.8, -4], [7.4, 4, 8], 'e4eef4', { c2: 'b0c4d4', p: 'fur' }); for (const [x, z, h, r] of [[6, -2, 7, -0.3], [8.4, 0, 9, -0.6], [5, 2, 6, -0.1]]) b.sym('armR', [x, 24, z], [2, h, 2], 'c8f0ff', { c2: '7ac8f0', e: 0.4, r: [0, 0, r], t: 0.2 }); b.box('head', [-4.4, 24, -5], [8.8, 8, 8.6], s, { c2: d, p: 'fur' }); b.box('head', [-1.4, 25.8, -6.6], [2.8, 2.8, 2], d); b.sym('head', [1.3, 28.4, -5.4], [2, 1.4, 0.6], 'e8ffff', { e: 1 }); b.box('head', [-4.6, 29.8, -5.6], [9.2, 1.6, 1.6], 'e8f4fa', { p: 'bark' }); b.box('head', [-4.6, 15, -6], [9.2, 11, 3], 'e8f4fa', { c2: 'b8d0e0', p: 'bark' }); b.box('head', [-2.6, 11, -5.6], [5.2, 5, 2.2], 'd0e4f0', { p: 'bark' }); b.box('head', [-4.8, 27, 1], [9.6, 6, 3.4], 'e8f4fa', { p: 'bark' }); for (let i = -2; i <= 2; i++) b.box('head', [i * 2 - 0.8, 31.6, -4], [1.6, 6 - Math.abs(i) * 1.3, 1.6], 'c8f0ff', { c2: '7ac8f0', e: 0.5, t: 0.2 }); b.sym('legR', [-0.2, 5, -3], [5.2, 7.4, 6], '5a4a3e', { c2: '4a3c32', p: 'fur' }); b.sym('shinR', [-0.4, 0, -3.8], [5.4, 6, 7], 'dce8f0', { c2: 'b0c4d4', p: 'fur' }); b.box('handR', [6.8, 8.4, -14], [2, 2, 20], '5a4636', { p: 'bark' }); b.box('handR', [3.8, 5.4, -25], [8, 8, 12], '9adcfa', { c2: 'e4faff', p: 'live', e: 0.3 }); for (const [x, y, z] of [[2, 8, -20], [11, 8, -17], [6.6, 13, -22], [6.6, 2, -18]]) b.box('handR', [x, y, z], [2.4, 2.4, 2.4], 'd8f6ff', { e: 0.5, r: [0.6, 0.6, 0] }); };
 M.surtrak = (b) => { const s = '2a2022', d = '3a2a2a'; man(b, { skin: [s, 'ff7a1c'], sp: 'crack', cloth: [s, d], pants: [s, d], boots: [d, s], eye: 'fff0a0', eyeGlow: 1 }, { w: 7.2 }); plateBody(b, '3f3234', 'c8782c', { }); b.box('chest', [-6.6, 16.6, -4.2], [13.2, 8, 8.4], '3f3234', { c2: 'ff8420', p: 'crack', e: 1 }); b.box('chest', [-3, 17.4, -4.8], [6, 5.4, 1], 'ffc050', { c2: 'ff5a08', p: 'live', e: 1 }); b.sym('armR', [5, 20.6, -4.4], [8, 5, 8.8], '4a3a3a', { c2: 'd88430', p: 'plate' }); for (const [x, z, h, r] of [[7, -2.6, 8, -0.4], [9, 0.4, 10, -0.7], [6, 2.4, 7, -0.2]]) b.sym('armR', [x, 24.6, z], [2.2, h, 2.2], '2a2022', { c2: 'ff8420', p: 'crack', e: 1, r: [0, 0, r], t: 0.2 }); b.sym('armR', [5.6, 16, -2.8], [5, 6, 5.6], s, { c2: 'ff7a1c', p: 'crack', e: 1 }); b.sym('foreR', [5.4, 10.6, -2.8], [5.4, 7, 5.6], '4a3a3a', { c2: 'd88430', p: 'plate' }); b.sym('handR', [5.6, 7.8, -2.8], [5, 3.8, 5.6], s, { c2: 'ff7a1c', p: 'crack', e: 1 }); b.box('head', [-4.2, 24, -4.8], [8.4, 7.4, 8.6], '3f3234', { c2: 'd88430', p: 'plate' }); b.box('head', [-3.4, 27.8, -5.3], [6.8, 1.5, 0.9], 'fff0a0', { e: 1 }); b.box('head', [-0.8, 24, -5.7], [1.6, 8.4, 1.2], 'd88430', { p: 'plate' }); horns(b, 'head', 29, '1f1818', 5, 1.1, 4.2, { curl: 0.42, c2: '3a2a2a', e: 1 }); for (let i = 0; i < 5; i++) b.box('head', [-3.6 + i * 1.5, 15.6 + Math.abs(i - 2) * 1.6, -5], [1.4, 9 - Math.abs(i - 2) * 1.2, 1.6], i & 1 ? 'ff9a30' : 'ffd060', { c2: 'ff5a08', p: 'live', e: 1 }); for (let i = 0; i < 4; i++) b.box('head', [-2.8 + i * 1.5, 31, -1 + (i % 2) * 2], [1.4, 4 + (i % 2) * 3, 1.4], 'ffb040', { c2: 'ff5a08', p: 'live', e: 1, t: 0.2 }); cape(b, '5a1810', '3f100c', 13, 21); b.sym('legR', [-0.2, 5, -3.2], [5.2, 7.6, 6.4], '3f3234', { c2: 'c8782c', p: 'plate' }); b.sym('shinR', [-0.4, 0, -4], [5.6, 6.4, 7.6], '4a3a3a', { c2: 'd88430', p: 'plate' }); b.box('handR', [7, 8.6, -22], [1.8, 1.8, 32], '3a2a24', { c2: 'd88430', p: 'band' }); b.box('handR', [3, 5, -29], [10, 9, 9], '3f3638', { c2: 'ff8420', p: 'crack', e: 1 }); b.box('handR', [2.2, 6, -28], [11.6, 7, 7], '5a4a48', { c2: 'd88430', p: 'plate' }); b.box('handR', [5.6, 7.4, -30], [4.6, 4.2, 1.6], 'ffc050', { c2: 'ff5a08', p: 'live', e: 1 }); };
 
-addModels(M, { man, hBones, qBones, plateBody, pauldrons, horns, cape, blade, wolfish, deer, spiderish });
+{ const K = { man, hBones, qBones, plateBody, pauldrons, horns, cape, blade, wolfish, deer, spiderish }; addModels(M, K); Object.assign(K, M.$); delete M.$; addBeasts(M, K); addTerrors(M, K); addWilds(M, K); addEmbers(M, K); }
 
 // the open glider: a feathered wing over a wooden frame, hanging above the hands
 M.glider = (b) => {
@@ -124,10 +156,24 @@ export function heroModel(armor) {
   built.set(key, m); return m;
 }
 
+// a 48x48 icon drawn from the model itself, laid corner to corner
+art.arm = (key) => {
+  if (!isArm(ITEMS[key])) return null; const m = armModel(Build, ITEMS[key]), A = m.geo.attributes, I = m.geo.index.array, n = A.position.count, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), h = Math.SQRT1_2; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) { const b = m.bones[A.mt.getX(i)].pivot, x = A.position.getX(i) + b[0] / 16, y = A.position.getY(i) + b[1] / 16, z = -(A.position.getZ(i) + b[2] / 16); X[i] = (z + y) * h + x * 0.4; Y[i] = (y - z) * h + x * 0.25; Z[i] = x; x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); }
+  const N = 48, Q = 3, W = N * Q, k = (W - 2 * Q - 2) / Math.max(x1 - x0, y1 - y0), ox = (W - (x1 - x0) * k) / 2 - x0 * k, oy = (W - (y1 - y0) * k) / 2 - y0 * k, D = new Float32Array(W * W).fill(-1e9), C = new Uint32Array(W * W);
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], ax = X[a] * k + ox, ay = Y[a] * k + oy, bx = X[b] * k + ox, by = Y[b] * k + oy, cx = X[c] * k + ox, cy = Y[c] * k + oy, ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (ar <= 0.0001) continue; const nx = A.normal.getX(a), ny = A.normal.getY(a), e = A.cA.array[a * 4 + 3] / 255, sh = e > 0.5 ? 1.05 : 0.62 + 0.42 * Math.max(0, nx * 0.9 + ny * 0.45), r = Math.min(255, A.cA.array[a * 4] * sh) | 0, g = Math.min(255, A.cA.array[a * 4 + 1] * sh) | 0, l = Math.min(255, A.cA.array[a * 4 + 2] * sh) | 0, col = (255 << 24) | (l << 16) | (g << 8) | r;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(W - 1, Math.max(ay, by, cy)); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.max(ax, bx, cx)); x++) { const px = x + 0.5, py = y + 0.5, w0 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / ar, w1 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / ar, w2 = 1 - w0 - w1; if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue; const d = Z[a] * w0 + Z[b] * w1 + Z[c] * w2, i = y * W + x; if (d > D[i]) { D[i] = d; C[i] = col; } } }
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N), o = im.data, on = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let r = 0, G = 0, b = 0, c = 0; for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) { const q = C[(y * Q + j) * W + x * Q + i]; if (q) { r += q & 255; G += (q >> 8) & 255; b += (q >> 16) & 255; c++; } } if (c > 3) { const i = (N - 1 - y) * N + x; on[i] = 1; o[i * 4] = r / c; o[i * 4 + 1] = G / c; o[i * 4 + 2] = b / c; o[i * 4 + 3] = 255; } }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (!on[i] && ((x && on[i - 1]) || (x < N - 1 && on[i + 1]) || (y && on[i - N]) || (y < N - 1 && on[i + N]))) { o[i * 4] = 14; o[i * 4 + 1] = 10; o[i * 4 + 2] = 16; o[i * 4 + 3] = 210; } }
+  g.putImageData(im, 0, 0); return cv.toDataURL();
+};
+
 // ---- items held in the hand or lying on the ground
 const itemGeo = new Map();
 export function getItemGeo(key) {
   if (itemGeo.has(key)) return itemGeo.get(key);
+  if (isArm(ITEMS[key])) { const m = armModel(Build, ITEMS[key]); itemGeo.set(key, m); return m; }
   const it = ITEMS[key], v = { p: [], n: [], l: [], a: [], b: [], m: [] }, idx = [], bl = it.kind === 'block' ? BLOCKS[it.block] : null;
   const quad = (pts, n, l, a, b, pat) => { const s = v.p.length / 3; pts.forEach((p, i) => { v.p.push(...p); v.n.push(...n); v.l.push(...l[i]); v.a.push(...a); v.b.push(...b); v.m.push(0, pat, 0, 0); }); idx.push(s, s + 1, s + 2, s, s + 2, s + 3); };
   let flat = !(bl && bl.shape !== 'cross' && bl.key !== 'torch');
@@ -158,9 +204,9 @@ export class Rig {
     this.u = { uBones: { value: this.bones }, uModel: { value: new T.Matrix4() }, uLt: { value: new T.Vector4(0, 0, 0, 1) }, uTint: { value: new T.Vector4(0, 0, 0, 0) }, uFade: { value: 0 }, uRim: { value: 0.35 } };
     this.mat = R.mat(S.ENT_VS, S.ENT_FS, this.u); this.mesh = new T.Mesh(model.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     if (shadow) this.mesh.userData.shadow = R.mat(S.ENT_VS, S.ENT_SH_FS, this.u, { colorWrite: false, side: T.DoubleSide });
-    (scene ?? R.scene).add(this.mesh); this.parent = scene ?? R.scene; this.pose = new Float32Array((model.bones?.length ?? 1) * 3); this.off = new Float32Array(3);
+    (scene ?? R.scene).add(this.mesh); this.parent = scene ?? R.scene; this.off = new Float32Array(3); this.setModel(model);
   }
-  setModel(m) { this.model = m; this.mesh.geometry = m.geo; }
+  setModel(m) { this.model = m; this.mesh.geometry = m.geo; const n = m.bones?.length ?? 1; this.pose = new Float32Array(n * 3); this.lift = new Float32Array(n); if (m.bones) this.apply(); else this.bones.set(ID, 0); }
   // pose: 3 angles per bone
   apply() {
     const B = this.bones, bs = this.model.bones, P = this.pose; if (!bs) return;
@@ -169,7 +215,7 @@ export class Rig {
       const r = [cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz, -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz, sy * cx, -sx, cy * cx];
       const o = i * 16; let tx = b.pivot[0] / 16, ty = b.pivot[1] / 16, tz = b.pivot[2] / 16;
       if (b.parent < 0) { tx += this.off[0]; ty += this.off[1]; tz += this.off[2]; B[o] = r[0]; B[o + 1] = r[1]; B[o + 2] = r[2]; B[o + 4] = r[3]; B[o + 5] = r[4]; B[o + 6] = r[5]; B[o + 8] = r[6]; B[o + 9] = r[7]; B[o + 10] = r[8]; B[o + 12] = tx; B[o + 13] = ty; B[o + 14] = tz; continue; }
-      const p = b.parent * 16, q = bs[b.parent].pivot; tx -= q[0] / 16; ty -= q[1] / 16; tz -= q[2] / 16;
+      const p = b.parent * 16, q = bs[b.parent].pivot; tx -= q[0] / 16; ty -= q[1] / 16 - this.lift[i]; tz -= q[2] / 16;
       for (let c = 0; c < 3; c++) { const a = r[c * 3], e = r[c * 3 + 1], f = r[c * 3 + 2]; for (let k = 0; k < 3; k++) B[o + c * 4 + k] = B[p + k] * a + B[p + 4 + k] * e + B[p + 8 + k] * f; }
       for (let k = 0; k < 3; k++) B[o + 12 + k] = B[p + k] * tx + B[p + 4 + k] * ty + B[p + 8 + k] * tz + B[p + 12 + k];
     }

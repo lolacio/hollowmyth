@@ -35,7 +35,7 @@ export const CLASSES = {
 // spells: focus cost, cast time, power against the staff's own damage
 export const SPELLS = {
   firebolt: { n: 'Firebolt', cost: 9, t: 0.42, d: 1.25, desc: 'A bolt that bursts into flame.' }, frostfan: { n: 'Frost Fan', cost: 12, t: 0.5, d: 0.5, desc: 'Seven shards of ice that slow.' }, mend: { n: 'Mend', cost: 26, t: 0.8, d: 0, desc: 'Closes your wounds.' },
-  chain: { n: 'Chain Lightning', cost: 15, t: 0.46, d: 1.1, desc: 'Leaps between up to five foes.' }, souls: { n: 'Soul Swarm', cost: 16, t: 0.55, d: 0.55, desc: 'Five spirits that hunt on their own.' }, collapse: { n: 'Collapse', cost: 30, t: 0.8, d: 2.6, desc: 'Drags foes into a dying star.' }, sunfall: { n: 'Sunfall', cost: 24, t: 0.7, d: 1.5, desc: 'Calls down three pillars of light.' },
+  chain: { n: 'Chain Lightning', cost: 15, t: 0.46, d: 1.1, desc: 'Leaps between up to five foes.' }, souls: { n: 'Soul Swarm', cost: 16, t: 0.55, d: 0.55, desc: 'Five spirits that hunt on their own.' }, lanterns: { n: 'Lanterns of the Lost', cost: 20, t: 0.5, d: 0.9, desc: 'Lights three wandering lanterns that burn every foe they pass.' }, bloom: { n: 'World Bloom', cost: 34, t: 0.8, d: 1.7, desc: 'Roots and blossom burst up around you, wounding foes and healing you.' }, collapse: { n: 'Collapse', cost: 30, t: 0.8, d: 2.6, desc: 'Drags foes into a dying star.' }, sunfall: { n: 'Sunfall', cost: 24, t: 0.7, d: 1.5, desc: 'Calls down three pillars of light.' },
 };
 for (const b of BLOCKS) if (!b.hidden) add(b.key, b.name, 'block', { block: b.id });
 add('stick', 'Stick', 'mat'); add('fiber', 'Plant Fiber', 'mat'); add('coal', 'Coal', 'mat'); add('charcoal', 'Charcoal', 'mat');
@@ -102,6 +102,38 @@ relic('ninefold', 'Ninefold Fangs', 'twinblades', 25, '1a5a3a 2f9a5a 7ae08a e0ff
 relic('wyrmcleaver', 'Wyrmcleaver', 'greatsword', 34, '2a3a5a 4a6a9a 8ab8e8 f0f8ff', 'storm', 'Lightning leaps from every wound.');
 relic('worldbone', 'Worldbone Maul', 'hammer', 78, '8a8270 b8b098 e0dac4 ffffff', 'quake', 'A knuckle of the first titan. The ground gives way to it.');
 relic('nightfall', 'Nightfall', 'scythe', 88, '1a0a24 4a1a5a b03ac8 ffb0ff', 'void', 'The Eclipse Queen’s scythe. Its charged blow swallows the light and heals you.');
+// ---- the last chapter: spoils of the Terrors, the new lords, their keepers, and rare forgings. sp is the special of a charged blow (specials.js)
+const legend = (k, n, cls, dmg, pal, sp, desc, o = {}) => add(k, n, 'weapon', { cls, dmg, pal, sp, glow: 0.8, stack: 1, relic: true, tier: 6, desc: CLASSES[cls].desc + ' ' + desc, ...o });
+legend('hillbreaker', 'Hillbreaker', 'hammer', 46, '565c50 7e8478 b0a080 f4ecd4', 'rockfall', 'Grimtusk’s own tusks on a piece of its hill. Its charged blow brings boulders down in a line.');
+legend('gravewarden', 'Gravewarden', 'greatsword', 40, '3a3e42 60666a 8c9494 8affd0', 'graves', 'A giant’s headstone. Its charged blow calls the buried to strike with you.');
+legend('dunemaw', 'Dunemaw', 'twinblades', 38, '6a4a22 a87c3c d8ac60 fff0c0', 'buzzsaw', 'Two rings of worm teeth that never stop turning. Its charged blow sends both spinning out and back.');
+legend('rotbloom', 'Rotbloom', 'scythe', 44, '2a3018 4e5a28 8a9a44 d4e07a', 'spores', 'Mother Rot still grows on it. Its charged blow leaves a cloud of killing spores.', { perk: 'venom' });
+legend('winterantler', 'Winterantler', 'spear', 48, '7a6c52 b0a080 b4ecff ffffff', 'blizzard', 'The Hollowhorn’s crown, frozen hard. Its charged thrust looses a blizzard.', { perk: 'frost' });
+legend('magmaw_jaw', 'Jaw of Magmaw', 'greatsword', 62, '1c1210 5e4034 ff8a20 fff0a0', 'lavaline', 'It still bites. Its charged blow tears a burning seam through the ground.', { perk: 'fire' });
+legend('last_word', 'The Last Word', 'greatsword', 66, '2a2c34 868c9a c81828 ff4a50', 'execute', 'The Headsman’s axe. Its charged blow kills outright when a foe is nearly dead, and hits the rest far harder.');
+legend('tempest_talon', 'Tempest Talon', 'dagger', 80, '141a2c 5a78b0 7aa8f0 c0e4ff', 'flash', 'One claw of the Thunder Roc. Its charged thrust carries you through your foe in a flash.', { perk: 'storm' });
+legend('starfall', 'Starfall', 'sword', 84, '1c1450 5038b8 b0a0ff fff6c8', 'meteors', 'Five pieces of a fallen star that refuse to part. Its charged blow calls down more.');
+legend('wyrmspine', 'Wyrmspine', 'sword', 98, '7a6c52 d8caa8 5ae0b8 e0fff4', 'lashout', 'A dragon’s backbone that bends like a whip. Its charged blow lashes out in a great circle.', { perk: 'undead' });
+legend('nameless_edge', 'The Nameless Edge', 'sword', 102, '050508 2a2a38 6a6a88 e8e8ff', 'unseen', 'Parts of the blade are missing. They still cut. Its charged blow lands seven times at once.');
+legend('unmaking', 'The Unmaking', 'hammer', 128, '14121e ff5a8a 5affd0 ffe05a', 'unmake', 'It takes the world apart into cubes. Its charged blow pulls foes in and undoes them.', { perk: 'void' });
+legend('murder', 'Murder of Crows', 'twinblades', 26, '08080e 3a3a58 8a86c0 c0b0ff', 'crows', 'Made of feathers that cut. Its charged blow sets six crows on your foes.');
+legend('tidecaller', 'Tidecaller', 'spear', 28, '0c4a50 1f8a8a 6adcd0 e8fff8', 'tidewave', 'The Drowned King’s trident. Its charged thrust sends a wall of water.');
+legend('dawnash', 'Ashes of Dawn', 'sword', 52, 'b8300a ff7a18 ffc040 fff8c8', 'rebirth', 'A living flame. Its charged blow burns a ring round you and heals you for each foe it catches.', { perk: 'fire' });
+legend('orrery', 'Hand of Hours', 'greatsword', 72, '6a4210 b07a24 e8b850 a0e0ff', 'stillness', 'The hour hand of a clock that kept the stars. Its charged blow slows time for everyone but you.');
+legend('dreameater', 'Dreameater', 'scythe', 108, '2a0a24 5a1a48 a03a78 f090c0', 'devour', 'It is watching. Its charged blow drags foes in and feeds you their life.', { perk: 'leech' });
+legend('verdict', 'Seraph’s Verdict', 'greatsword', 116, 'b0a890 fbf8ee d8a030 fff2b0', 'judgement', 'Six wings and no mercy. Its charged blow calls pillars of light onto every foe near you.');
+legend('first_word', 'The First Word', 'greatsword', 150, '1a1238 4a3aa8 b8a8ff fff0a0', 'firstword', 'The word that began every legend, still ringing. Its charged blow does what all the others do.');
+legend('reckoning', 'Captain’s Reckoning', 'sword', 20, '3a5a5e 6a9294 e05a6a f0fffa', 'broadside', 'A drowned captain’s cutlass. Its charged blow fires a ghostly broadside.');
+legend('cinderkiss', 'Cinderkiss', 'dagger', 40, '1a0c0c 6a302a ff8a30 ffe080', 'cinders', 'Still hot from the first forge. Its charged thrust bursts into embers that seek your foes.', { perk: 'fire' });
+legend('zenith', 'Zenith', 'spear', 64, '3a50c0 7a9af8 e8b850 ffffff', 'starlance', 'Three small worlds circle its point. Its charged thrust throws a lance of starlight through everything.');
+legend('red_quill', 'The Red Quill', 'dagger', 94, '6a0c18 b01c2c ee4450 ffc0b8', 'erasure', 'What it writes comes true. Its charged thrust writes a foe’s wounds a second time.');
+legend('mountainheart', 'Mountainheart', 'hammer', 104, '564e6a 766e62 b070ff ffd0ff', 'crystals', 'A geode with a heartbeat. Its charged blow raises crystals under every foe nearby.', { perk: 'quake' });
+legend('moonsorrow', 'Moonsorrow', 'sword', 22, '4a5a8a 8aa0d0 d0e0ff ffffff', 'crescent', 'Folded a hundred times under a full moon. Its charged blow throws two crossed crescents.', { perk: 'frost' });
+legend('wolfsong', 'Wolfsong', 'twinblades', 24, '3a3e4a 6e7686 b0bccc ffd040', 'frenzy', 'Six claws and an old howl. Its charged blow sends you into a frenzy: faster and stronger for eight seconds.');
+legend('dragontooth', 'Dragontooth Lance', 'spear', 46, '4a0e10 8a2018 d04a28 f4ecd4', 'dragonfire', 'The tooth remembers the fire. Its charged thrust breathes it.', { perk: 'fire' });
+add('stormcoil', 'Stormcoil', 'bow', { stack: 1, dmg: 62, pal: '16285a 3a60c8 90c0ff ffffff', glow: 0.8, relic: true, sp: 'chainshot', desc: 'Copper, crystal and bad weather. A full draw leaps from foe to foe.' });
+add('heartseeker', 'Heartseeker', 'bow', { stack: 1, dmg: 104, pal: '3a0410 8a0c24 e02a48 ffb0b8', glow: 0.8, relic: true, sp: 'seeker', desc: 'Its arrows know where to go. A full draw bends towards the nearest foe.' });
+staff('lost_lantern', 'Lantern of the Lost', 'lanterns', 9, 106, '1a5a6a 3aa8b8 90f0f0 ffffff', { relic: true }); staff('worldbranch', 'Branch of the World Tree', 'bloom', 10, 126, 'b8901c ffd040 fff0a0 ffa8cc', { relic: true });
 // charms, two may be worn
 const charm = (k, n, desc, fx, pal) => add(k, n, 'charm', { desc, fx, pal, stack: 1, glow: 0.5 });
 charm('ring_vigor', 'Ring of the Oak', '+25 health.', { hp: 25 }, '3f7a34 6cb653'); charm('ring_wind', 'Windrunner Band', 'Move 10% faster and take half fall damage.', { speed: 0.1, fall: 0.5 }, '7fb8d8 d6f4ff'); charm('ring_might', 'Band of the Bear', '+12% melee damage.', { dmg: 0.12 }, '8a4a24 d08a4a');

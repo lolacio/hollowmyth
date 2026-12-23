@@ -1,5 +1,6 @@
 // Procedural animation. Each function writes joint angles into rig.pose.
 import { clamp, lerp } from './noise.js';
+import { sway } from './arsenal.js';
 const set = (r, b, x, y = 0, z = 0) => { const i = r.model.ix[b]; if (i === undefined) return; const p = r.pose; p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; };
 const add = (r, b, x, y = 0, z = 0) => { const i = r.model.ix[b]; if (i === undefined) return; const p = r.pose; p[i * 3] += x; p[i * 3 + 1] += y; p[i * 3 + 2] += z; };
 // attack poses: w = end of wind-up, s = end of strike
@@ -26,6 +27,11 @@ export const POSES = {
   breath: { w: { neck: [0.7], neck2: [0.5], head: [-0.5], jaw: [-0.1], chest: [0.2], wingR: [0, 0, 0.7], wingL: [0, 0, -0.7] }, s: { neck: [-0.4], neck2: [-0.3], head: [0.35], jaw: [-0.75], chest: [-0.1], wingR: [0, 0, 0.3], wingL: [0, 0, -0.3] } },
   tailsweep: { w: { body: [0, 0.7], tail: [0, -0.9], tail2: [0, -0.6], tail3: [0, -0.5] }, s: { body: [0, -0.6], tail: [0, 1], tail2: [0, 0.8], tail3: [0, 0.7] } },
   gust: { w: { body: [0.5], wingR: [0, 0.3, 1.2], wingL: [0, -0.3, -1.2], wing2R: [0, 0, 0.5], wing2L: [0, 0, -0.5], neck: [0.3] }, s: { body: [0.2], wingR: [0, -0.5, -0.6], wingL: [0, 0.5, 0.6], wing2R: [0, 0, -0.4], wing2L: [0, 0, 0.4], neck: [-0.3] } },
+  chomp: { w: { jaw: [0.9], body: [0.3], t1: [0.3], armR: [0, 0, 0.6], armL: [0, 0, -0.6] }, s: { jaw: [0], body: [-0.35], armR: [0, 0.7, -0.2], armL: [0, -0.7, 0.2] } },
+  rstab: { w: { armR: [1.9, 0, 0.3], foreR: [0.7], rider: [0.15, -0.4], neck: [0.25], body: [0.06] }, s: { armR: [0.9, 0, 0], foreR: [0.05], rider: [-0.25, 0.4], neck: [-0.2], body: [-0.05] } },
+  // worm: rears back, then hammers down
+  wbite: { w: { s1: [0.12], s2: [0.2], s3: [0.26], s4: [0.26], s5: [0.2], s6: [0.1] }, s: { s1: [-0.3], s2: [-0.42], s3: [-0.46], s4: [-0.4], s5: [-0.3], s6: [-0.2] } },
+  wspit: { w: { s2: [0.16], s3: [0.2], s4: [0.2], s5: [0.1], s6: [-0.5] }, s: { s2: [0.02], s3: [-0.05], s4: [-0.2], s5: [-0.35], s6: [-0.6] } },
   // hydra: heads take turns
   nbite: { w: { n0: [0.6], m0: [0.5], h0: [-0.7], j0: [0.6], n1: [0.3], n2: [0.3] }, s: { n0: [-1.0], m0: [-0.8], h0: [0.9], j0: [0], n1: [-0.2], n2: [-0.2] } },
   nmaul: { w: { n1: [0.6], n2: [0.6], n3: [0.6], n4: [0.6], m1: [0.4], m2: [0.4], m3: [0.4], m4: [0.4], j1: [0.6], j2: [0.6], j3: [0.6], j4: [0.6] }, s: { n1: [-0.9], n2: [-0.9], n3: [-0.8], n4: [-0.8], m1: [-0.7], m2: [-0.7], m3: [-0.6], m4: [-0.6], h1: [0.8], h2: [0.8], h3: [0.7], h4: [0.7] } },
@@ -33,7 +39,7 @@ export const POSES = {
   gaze: { w: { body: [0.25] }, s: { body: [-0.15] } },
   guard: { w: { armL: [1.2, 0.5, 0], foreL: [1.1], chest: [0.1, -0.2] }, s: { armL: [1.2, 0.5, 0], foreL: [1.1], chest: [0.1, -0.2] } },
 };
-const E = (t) => 1 - Math.pow(1 - t, 3);
+const TAU5 = Math.PI * 2, E = (t) => 1 - Math.pow(1 - t, 3);
 // a: {pose, phase:'wind'|'act'|'rec', t:0..1}
 function attack(r, a) {
   const P = POSES[a.pose]; if (!P) return; const w = a.phase === 'wind' ? E(Math.min(1, a.t * 1.35)) : 1, k = a.phase === 'act' ? E(a.t) : a.phase === 'rec' ? 1 : 0, out = a.phase === 'rec' ? 1 - Math.pow(a.t, 2) * (3 - 2 * a.t) : w;
@@ -70,11 +76,28 @@ export function animate(r, kind, s) {
     r.off[1] = Math.sin(t * 2) * 0.12; set(r, 'body', -0.25 * sp, 0, Math.sin(t * 1.4) * 0.08); set(r, 'tail', 0.2 + Math.sin(t * 3) * 0.2 + sp * 0.4); set(r, 'tail2', Math.sin(t * 3 - 1) * 0.3); set(r, 'armR', Math.sin(t * 2.2) * 0.25, 0, 0.3); set(r, 'armL', Math.sin(t * 2.2 + 1) * 0.25, 0, -0.3); set(r, 'head', 0, t * 0.8);
   } else if (kind === 'fly') { r.off[1] = Math.sin(t * 5) * 0.1; const f = Math.sin(t * 16); set(r, 'cape', 0, f * 0.35, 0); set(r, 'legR', -0.3 + Math.sin(t * 2) * 0.1); set(r, 'legL', -0.2 - Math.sin(t * 2) * 0.1); set(r, 'shinR', -0.6); set(r, 'shinL', -0.7); set(r, 'chest', -0.25 * sp); set(r, 'armR', 0.3, 0, 0.35); set(r, 'armL', 0.3, 0, -0.35); set(r, 'foreR', 0.8); set(r, 'foreL', 0.8); const g = Math.sin(t * 8), h = Math.sin(t * 8 - 0.9); for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'wing' + q, 0, 0.25 * k, (0.2 + g * 0.75) * k); set(r, 'wing2' + q, 0, 0, h * 0.6 * k); }
   } else if (kind === 'bird') { set(r, 'legR', S * 0.8 * sp); set(r, 'legL', -S * 0.8 * sp); set(r, 'head', Math.sin(w * 2) * 0.15 * sp - (s.graze ?? 0) * 1.3); if (s.air) { set(r, 'armR', 0, 0, 1 + Math.sin(t * 30) * 0.7); set(r, 'armL', 0, 0, -1 - Math.sin(t * 30) * 0.7); } }
+  if (kind === 'centaur') { const A = 0.75 * sp; for (const [n, p] of [['flegR', 0], ['blegL', 0.5], ['flegL', Math.PI], ['blegR', Math.PI + 0.5]]) { set(r, n, Math.sin(w + p) * A); set(r, n.replace('leg', 'shin'), (n[0] === 'f' ? -1 : 1) * Math.max(0, Math.cos(w + p)) * A * 0.9); } r.off[1] = Math.abs(C) * 0.06 * sp; set(r, 'body', S * 0.03 * sp); set(r, 'tail', 0.2 + Math.sin(t * 2) * 0.08, Math.sin(t * 2.6) * 0.25); set(r, 'chest', -0.08 - 0.1 * sp + Math.sin(t * 1.6) * 0.015); set(r, 'armR', 0.2 - S * 0.2 * sp, 0, 0.12); set(r, 'armL', 0.3 + S * 0.2 * sp, 0, -0.14); set(r, 'foreR', 0.5); set(r, 'foreL', 0.8); }
+  if (kind === 'hop') { // hares, frogs, chests with teeth: gather, spring, land
+    const p = (w * 0.55) % 1, up = sp > 0.08 ? Math.sin(p * Math.PI) : 0, g = up * Math.min(1, sp * 1.6); r.off[1] = g * 0.3; set(r, 'body', (sp > 0.08 ? Math.cos(p * Math.PI) * 0.28 : 0) * Math.min(1, sp * 1.6)); for (const q of ['R', 'L']) { set(r, 'fleg' + q, -0.7 * g); set(r, 'bleg' + q, 0.9 * g); set(r, 'bshin' + q, -0.8 * g); set(r, 'arm' + q, Math.sin(t * 2.2) * 0.12, 0, Math.sin(t * 1.7) * 0.14); set(r, 'fore' + q, 0.2 + Math.sin(t * 2.6) * 0.15); } set(r, 'neck', -(s.graze ?? 0) * 0.7 + Math.sin(t * 1.4) * 0.03); set(r, 'jaw', r.model.ix.t0 !== undefined ? 0.3 + Math.sin(t * 3) * 0.08 + g * 0.3 : -0.04 - Math.max(0, Math.sin(t * 5)) * 0.03); set(r, 't0', Math.sin(t * 2) * 0.06); set(r, 't1', -0.1 + Math.sin(t * 2 - 0.6) * 0.14, Math.sin(t * 1.3) * 0.2); set(r, 't2', -0.2 + Math.sin(t * 2 - 1.2) * 0.2); set(r, 'tail', Math.sin(t * 3) * 0.1);
+  }
+  if (kind === 'ghost') { // legless: hangs in the air, arms like the living
+    r.off[1] = 0.18 + Math.sin(t * 1.8) * 0.09; set(r, 'chest', -0.12 - 0.35 * sp, Math.sin(t * 0.9) * 0.08, Math.sin(t * 1.2) * 0.05); set(r, 'hips', -0.1 * sp); set(r, 'head', 0.1 + Math.sin(t * 1.1) * 0.05); set(r, 'cape', -0.2 - sp * 0.6 - Math.sin(t * 2.4) * 0.08); for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'arm' + q, 0.45 + Math.sin(t * 1.5 + k) * 0.14 + sp * 0.3, 0, (0.22 + Math.sin(t * 1.2 + k) * 0.08) * k); set(r, 'fore' + q, 0.7 + Math.sin(t * 1.5 + k * 2) * 0.12); } for (let i = 0; i < 4; i++) set(r, 'c' + i, -0.08 - sp * 0.18 - Math.sin(t * 2.2 - i * 0.7) * 0.1, 0, Math.sin(t * 1.6 - i * 0.6) * 0.08);
+  }
+  if (kind === 'naga') { // a warrior above, a snake below
+    set(r, 'armR', 0.15 - S * 0.1 * sp, 0, 0.12 + Math.sin(t * 1.3) * 0.03); set(r, 'armL', 0.15 + S * 0.1 * sp, 0, -0.12 - Math.sin(t * 1.3) * 0.03); set(r, 'foreR', 0.5); set(r, 'foreL', 0.5); set(r, 'chest', -0.08 - 0.12 * sp + Math.sin(t * 1.5) * 0.02, -Math.sin(w * 0.8) * 0.16 * sp); set(r, 'hips', 0, Math.sin(w * 0.8) * 0.14 * sp); for (let i = 0; i < 6; i++) set(r, 't' + i, 0, Math.sin(t * 1.2 - i * 0.8) * 0.1 + Math.sin(w * 0.8 - 0.6 - i * 0.9) * 0.42 * sp);
+  }
+  if (kind === 'slug') { const g = Math.sin(t * 2.2 + w); r.off[1] = 0; set(r, 'head', Math.sin(t * 1.3) * 0.08); set(r, 'body', g * 0.03, Math.sin(w * 0.7) * 0.06 * sp); for (let i = 0; i < 4; i++) set(r, 't' + i, 0, Math.sin(t * 0.9 - i) * 0.08 + Math.sin(w * 0.7 - 0.8 - i * 0.9) * 0.22 * sp); }
+  if (kind === 'worm') { // rears out of the ground; petals open when it bites
+    const n = 7, a = s.atk, k = a ? (a.phase === 'wind' ? a.t : a.phase === 'act' ? 1 : 1 - a.t) : 0, bite = a && a.pose !== 'wdive', lean = 0.06 + 0.1 * sp; for (let i = 0; i < n; i++) set(r, 's' + i, (i > 0 ? -(i < 3 ? lean * 0.6 : lean * 1.9) : 0) + Math.sin(t * 1.3 - i * 0.7) * 0.045, 0, Math.sin(t * 0.9 - i * 0.6) * 0.06);
+    const open = 0.22 + Math.sin(t * 1.7) * 0.08 + (bite ? (a.phase === 'act' ? 0.95 - a.t * 0.9 : 0.75 * k) : 0); for (let j = 0; j < 5; j++) { const q = (j / 5) * TAU5 - Math.PI / 2; set(r, 'p' + j, Math.sin(q) * open, 0, -Math.cos(q) * open); }
+    if (a && a.pose === 'wdive') r.off[1] = -4.6 * (a.phase === 'wind' ? Math.pow(a.t, 3) : a.phase === 'act' ? 1 - Math.pow(a.t, 0.4) : 0); set(r, 'hole', 0, 0, 0); if (r.lift) r.lift[r.model.ix.hole] = -r.off[1];
+  }
   if (kind === 'human' && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'wing' + q, 0, (0.7 + Math.sin(t * 1.4) * 0.06) * k, (0.55 + Math.sin(t * 1.4) * 0.08 + (s.air ? Math.sin(t * 9) * 0.6 : 0)) * k); set(r, 'wing2' + q, 0, 0.5 * k, -0.9 * k); }
   if (s.look && r.model.ix.head !== undefined && kind !== 'float') add(r, 'head', clamp(s.look[1], -0.7, 0.7), clamp(s.look[0], -0.9, 0.9));
   if (s.guard) attack(r, { pose: 'guard', phase: 'wind', t: 1 });
   if (s.atk) attack(r, s.atk);
   if (s.stagger) { const k = Math.min(1, s.stagger); add(r, 'chest', 0.55 * k); add(r, 'head', -0.5 * k, Math.sin(t * 3) * 0.1 * k); add(r, 'legR', 0.5 * k); add(r, 'shinR', -1.1 * k); add(r, 'legL', -0.1 * k); add(r, 'shinL', -0.9 * k); add(r, 'neck', -0.7 * k); if (kind === 'human') r.off[1] -= 0.18 * k; else r.off[1] -= 0.1 * k; }
   if (s.roll !== undefined && s.roll >= 0) { const k = s.roll; set(r, 'hips', -k * Math.PI * 2); set(r, 'chest', -0.9); set(r, 'head', -0.6); set(r, 'legR', 1.7); set(r, 'legL', 1.7); set(r, 'shinR', -2); set(r, 'shinL', -2); set(r, 'armR', 1.4); set(r, 'armL', 1.4); r.off[1] -= 0.35 * Math.sin(k * Math.PI); }
+  if (r.model.motion) sway(r, t);
   r.apply();
 }

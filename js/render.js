@@ -114,6 +114,11 @@ export class Renderer {
     g.setAttribute('iP', this.iP); g.setAttribute('iC', this.iC); g.instanceCount = 0;
     this.pMesh = new T.Mesh(g, this.mat(S.PART_VS, S.PART_FS)); this.pMesh.frustumCulled = false; this.scene.add(this.pMesh);
   }
+  // the streak a blade leaves in the air
+  trail(n = 72) {
+    const g = new T.BufferGeometry(), p = new T.BufferAttribute(new Float32Array(n * 6), 3), k = new T.BufferAttribute(new Float32Array(n * 4), 2), ix = []; p.usage = k.usage = T.DynamicDrawUsage; g.setAttribute('position', p); g.setAttribute('k', k); for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setIndex(ix);
+    const u = { uCol: { value: new T.Vector4(1, 1, 1, 1) }, uFp: { value: 0 } }, m = new T.Mesh(g, this.mat(S.TRAIL_VS, S.TRAIL_FS, u, { transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 7; m.visible = false; this.water.add(m); return { m, u, p, k, n };
+  }
   ring(x, y, z, r, col = [1, 0.25, 0.1], mode = 0) {
     this.ringGeo ??= (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 0, -1, -1, 0, 1, 1, 0, 1]), 3)); return g; })();
     const u = { uCol: { value: new T.Vector4(...col, 1) }, uT: { value: 0 }, uR: { value: r }, uMode: { value: mode }, uModel: { value: new T.Matrix4() } };

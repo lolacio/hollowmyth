@@ -92,9 +92,11 @@ export function iconPixels(key) {      // -> array of 256 {c:[r,g,b], e} or null
   cache.set(key, out); return out;
 }
 const urls = new Map();
+export const art = { arm: null }; // models.js draws weapon icons from the real model
 export function iconURL(key) {
   if (urls.has(key)) return urls.get(key);
-  const it = ITEMS[key], c = document.createElement('canvas'); let u;
+  let u = art.arm?.(key); if (u) { urls.set(key, u); return u; }
+  const it = ITEMS[key], c = document.createElement('canvas');
   const b = it.kind === 'block' ? BLOCKS[it.block] : null;
   if (b && b.shape !== 'cross' && b.key !== 'torch') { // little isometric block
     c.width = c.height = 64; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;

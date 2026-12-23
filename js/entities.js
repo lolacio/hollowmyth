@@ -3,6 +3,7 @@ import { MOBS } from './mobs.js';
 import { ITEMS } from './items.js';
 import { getModel, getItemGeo, Rig } from './models.js';
 import { animate } from './anim.js';
+import { stir } from './arsenal.js';
 import { BLOCKS, B } from './blocks.js';
 import { T } from './render.js';
 import { clamp, lerp } from './noise.js';
@@ -157,7 +158,7 @@ export class Drop {
     const G = this.G, P = G.player; this.age += dt; const dx = P.x - this.x, dy = P.y + 0.8 - this.y, dz = P.z - this.z, d = Math.hypot(dx, dy, dz);
     if (this.age > this.wait && d < 2.6 && !P.dead && G.inv.room(this.key, this.lv)) { this.vx = dx / d * 9; this.vy = dy / d * 9; this.vz = dz / d * 9; this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt; if (d < 0.7) { const left = G.inv.add(this.key, this.n, this.lv); G.sfx('pickup', null, 0.4, 0.9 + Math.random() * 0.4); G.ui.got(this.key, this.n - left); if (left) this.n = left; else this.gone = true; } }
     else { this.vy -= 18 * dt; if (G.world.block(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z)).liquid) this.vy = 1.2; if (G.world.ready(Math.floor(this.x), Math.floor(this.z))) G.world.move(this, dt, 0); if (this.ground) { this.vx *= 0.8; this.vz *= 0.8; } }
-    if (this.age > 420 || this.y < -5) this.gone = true; const s = this.flat ? 0.5 : 0.28; this.rig.place(this.x, this.y + 0.08 + Math.sin(this.age * 2.4 + this.ph) * 0.05, this.z, this.age * 1.6, s); this.rig.mesh.visible = d < 40; G.world.light(this.x, this.y + 0.4, this.z, this.rig.u.uLt.value);
+    if (this.age > 420 || this.y < -5) this.gone = true; const s = this.flat ? 0.5 : 0.28; if (this.rig.model.motion) stir(this.rig, this.age); this.rig.place(this.x, this.y + (this.rig.model.arm ? 0.42 : 0.08) + Math.sin(this.age * 2.4 + this.ph) * 0.05, this.z, this.age * 1.6, s); this.rig.mesh.visible = d < 40; G.world.light(this.x, this.y + 0.4, this.z, this.rig.u.uLt.value);
   }
   free() { this.rig.free(); }
 }

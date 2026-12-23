@@ -241,6 +241,11 @@ void main(){ float a=iP.x*3.+uTime*2.; float c=cos(a),s=sin(a); vec3 p=position;
 export const PART_FS = COMMON + `in vec3 vN; in vec4 vC; in vec3 vW; out vec4 oC;
 void main(){ vec3 a=pow(vC.rgb,vec3(2.2)); vec3 c=vC.a>.5?a*(2.+vC.a*3.):a*(uAmb*(1.-uCave)+uSunCol*.5*max(dot(vN,uLightDir),0.)*(1.-uCave)+.12+vC.a*2.); oC=vec4(applyFog(c,vW),1.); }`;
 
+// weapon trails: k.x along the streak (0 old, 1 fresh), k.y across the blade (0 hilt, 1 tip)
+export const TRAIL_VS = COMMON + `in vec3 position; in vec2 k; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec2 vK; out vec3 vW; void main(){ vK=k; vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
+export const TRAIL_FS = COMMON + `uniform vec4 uCol; uniform float uFp; uniform sampler2D uDepth; in vec2 vK; in vec3 vW; out vec4 oC;
+void main(){ if(uFp<.5){ float z=texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r; if(gl_FragCoord.z>z+.00002) discard; } vec2 q=floor(vK*vec2(26.,14.))/vec2(26.,14.); float n=hash12(q*91.+floor(uTime*24.)); float a=pow(q.x,1.6)*(.12+.88*smoothstep(.1,1.,q.y))*(.65+.35*n); a+=smoothstep(.86,.97,q.y)*q.x*.9; oC=vec4(uCol.rgb*(1.+q.x*1.6),a*uCol.a); }`;
+
 // telegraph rings and shockwaves on the ground
 export const RING_VS = COMMON + `in vec3 position; uniform mat4 uModel; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec2 vP; out vec3 vW; void main(){ vP=position.xz; vec4 w=uModel*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const RING_FS = COMMON + `uniform vec4 uCol; uniform float uT; uniform float uR; uniform float uMode; uniform sampler2D uDepth; in vec2 vP; in vec3 vW; out vec4 oC;
