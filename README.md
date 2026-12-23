@@ -8,7 +8,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 
 ![A meadow at the start of a new world](img/start.jpg)
 
-## What is in version 1.1
+## What is in version 1.2
 
 - Five realms: the Verdant Realm, Emberdeep, Skyreach, the Hollow and The Unwritten, with 28 lands, caves, ores and farming
 - 157 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
@@ -17,12 +17,15 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - 41 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
 - A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 856 things you can discover
+- An enemy card with a live 3D portrait, health and stance of whoever you are fighting
+- Buttons and screen parts you can move, resize or hide, and items you drag between slots or out of the bag
+- View distance up to 32 chunks
 - 78 quests, two endings, and ten Myth tiers after the story
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
 - Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block, item and creature
 - 638 items, crafting, and weapon upgrades to +20
-- A 64-page illustrated guide inside the game
+- An 87-page illustrated guide inside the game, sorted into sections, with a 25-part walkthrough from the first log to the last boss
 
 | | |
 | --- | --- |
@@ -62,7 +65,9 @@ Worlds are saved in the browser you play in, so clearing that site's data delete
 | `js/firstborn.js`, `js/bestiary.js`, `js/beasts.js`, `js/wilds.js`, `js/embers.js`, `js/skies.js`, `js/hollows.js`, `js/myths.js`, `js/gods.js`, `js/terrors.js` | Creature models |
 | `js/arsenal.js`, `js/legends.js`, `js/carve.js`, `js/suits.js`, `js/specials.js` | Weapon and armour models, special blows |
 | `js/wild.js` | The living world and the Terrors |
-| `js/ui.js`, `js/guide.js`, `js/quests.js` | Menus, guide, quests |
+| `js/ui.js`, `js/quests.js` | Menus, quests |
+| `js/guide.js`, `js/tale.js` | The guide and the walkthrough |
+| `js/foe.js`, `js/hands.js` | Enemy card; dragging items and moving buttons |
 
 Block numbers are saved inside worlds, so only add new blocks at the end of the list in `js/blocks.js`.
 

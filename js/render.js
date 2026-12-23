@@ -98,11 +98,12 @@ export class Renderer {
 
   chunkMesh(data, cx, cz, kind) {
     const n = data.length / 12; if (!n) return null;
-    const g = new T.BufferGeometry(); g.setAttribute('d', new T.BufferAttribute(data, 3)); g.setIndex(this.quadIx); g.setDrawRange(0, Math.min(n, MAXQ) * 6);
+    const g = new T.BufferGeometry(); const at = new T.BufferAttribute(data, 3); g.setAttribute('d', at); g.setIndex(this.quadIx); g.setDrawRange(0, Math.min(n, MAXQ) * 6);
     let lo = 4095, hi = 0; for (let i = 0; i < data.length; i += 12) { const y = (data[i] >>> 9) & 4095; if (y < lo) lo = y; if (y > hi) hi = y; }
     lo /= 16; hi /= 16; g.boundingSphere = new T.Sphere(c3(8, (lo + hi) / 2, 8), Math.hypot(12, (hi - lo) / 2 + 1.5));
     const m = new T.Mesh(g, kind === 'water' ? this.mWater : this.mTerrain); m.position.set(cx * 16, 0, cz * 16); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
-    m.userData.shadow = kind === 'lit' ? this.mTerrainSh : null;
+    at.onUpload(function () { this.array = null; });   // the graphics chip has its own copy now
+    m.userData.shadow = kind === 'lit' ? this.mTerrainSh : null; m.userData.cx = cx * 16 + 8; m.userData.cz = cz * 16 + 8;
     (kind === 'water' ? this.water : this.scene).add(m);
     return m;
   }
@@ -141,12 +142,12 @@ export class Renderer {
     this.caveAmt = lerp(this.caveAmt, env.cave, Math.min(1, dt * 2.2)); U.uCave.value = this.caveAmt;
     if (dim === 1) {
       const s = c3(0.35, 0.62, -0.5).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
-      U.uSunCol.value.set(2.1, 0.95, 0.5); U.uAmb.value.set(0.5, 0.27, 0.26); U.uZen.value.set(0.07, 0.022, 0.03); U.uHor.value.set(0.72, 0.2, 0.07); U.uGlow.value.set(1.3, 0.45, 0.1); U.uNight.value = 0; U.uCloud.value = 0.55; U.uAurora.value = 0; U.uFogD.value = 0.0098; U.uRayAmt.value = 0.55;
+      U.uSunCol.value.set(2.1, 0.95, 0.5); U.uAmb.value.set(0.5, 0.27, 0.26); U.uZen.value.set(0.07, 0.022, 0.03); U.uHor.value.set(0.72, 0.2, 0.07); U.uGlow.value.set(1.3, 0.45, 0.1); U.uNight.value = 0; U.uCloud.value = 0.55; U.uAurora.value = 0; U.uFogD.value = 0.0098 * Math.min(1, 10 / (env.view ?? 10)); U.uRayAmt.value = 0.55;
       this.exposure = lerp(this.exposure, 1.05 + this.caveAmt * 0.4, Math.min(1, dt)); return;
     }
     if (dim === 3) {
       const s = c3(-0.3, 0.52, -0.62).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
-      U.uSunCol.value.set(1.25, 0.72, 1.5); U.uAmb.value.set(0.3, 0.34, 0.5); U.uZen.value.set(0.016, 0.010, 0.036); U.uHor.value.set(0.13, 0.10, 0.23); U.uGlow.value.set(0.7, 0.2, 0.75); U.uNight.value = 0; U.uCloud.value = 0; U.uAurora.value = 0; U.uFogD.value = 0.0085; U.uRayAmt.value = 0.8;
+      U.uSunCol.value.set(1.25, 0.72, 1.5); U.uAmb.value.set(0.3, 0.34, 0.5); U.uZen.value.set(0.016, 0.010, 0.036); U.uHor.value.set(0.13, 0.10, 0.23); U.uGlow.value.set(0.7, 0.2, 0.75); U.uNight.value = 0; U.uCloud.value = 0; U.uAurora.value = 0; U.uFogD.value = 0.0085 * Math.min(1, 10 / (env.view ?? 10)); U.uRayAmt.value = 0.8;
       this.exposure = lerp(this.exposure, 1.35 + this.caveAmt * 0.35, Math.min(1, dt)); return;
     }
     if (dim === 4) { // it is always the first morning here
@@ -174,8 +175,8 @@ export class Renderer {
     const U = this.U, g = this.gl, L = U.uLightDir.value, on = this.q.shadow > 0 && Math.max(U.uSunCol.value.x, U.uSunCol.value.z) > 0.02 && this.caveAmt < 0.98;
     U.uShOn.value = on ? 1 : 0; if (!on) return;
     U.uShadowPass.value = 1;
-    const list = this.scene.children, saved = [];
-    for (const o of list) { saved.push([o, o.material, o.visible]); if (o.userData.shadow) { o.material = o.userData.shadow; if (o.userData.shadowOnly) o.visible = true; } else o.visible = false; }
+    const list = this.scene.children, saved = this.saved ??= []; let ns = 0;
+    for (const o of list) { const s = saved[ns] ?? (saved[ns] = [null, null, false]); ns++; s[0] = o; s[1] = o.material; s[2] = o.visible; const D = o.userData; if (D.shadow && (D.cx === undefined || Math.abs(D.cx - center.x) + Math.abs(D.cz - center.z) < 330)) { o.material = o.userData.shadow; if (o.userData.shadowOnly) o.visible = true; } else o.visible = false; }
     this.frame = (this.frame ?? 0) + 1;
     const ext = [26, 112], m = [U.uSM0, U.uSM1], c = this.lightCam, n = this.q.shadow;
     for (let i = 0; i < 2; i++) {
@@ -189,7 +190,7 @@ export class Renderer {
       g.setRenderTarget(this.sh[i]); g.clear(false, true, false); g.render(this.scene, c);
     }
     this.smReady = true;
-    for (const [o, mt, v] of saved) { o.material = mt; o.visible = v; }
+    for (let i = 0; i < ns; i++) { const s = saved[i]; s[0].material = s[1]; s[0].visible = s[2]; s[0] = s[1] = null; }
     U.uShadowPass.value = 0;
   }
 
@@ -206,7 +207,7 @@ export class Renderer {
     const P = this.pUp.uniforms; let up = this.bl[this.bl.length - 1];
     for (let i = this.blu.length - 1; i >= 0; i--) { P.uA.value = up.texture; P.uB.value = this.bl[i].texture; P.uPx.value.set(1 / up.width, 1 / up.height); P.uK.value = 0.82; this.pass(this.pUp, this.blu[i]); up = this.blu[i]; }
     const F = this.pFinal.uniforms; F.uA.value = this.rtB.texture; F.uBloom.value = up.texture; F.uRays.value = this.rtR.texture; F.uExp.value = this.exposure; F.uWob.value = U.uUnder.value > 0.5 ? 1 : 0;
-    this.pass(this.pFinal, this.rtL); this.pFxaa.uniforms.uA.value = this.rtL.texture; this.pFxaa.uniforms.uPx.value.set(1 / this.W, 1 / this.H); this.pass(this.pFxaa, null);
+    this.pass(this.pFinal, this.rtL); this.pFxaa.uniforms.uA.value = this.rtL.texture; this.pFxaa.uniforms.uPx.value.set(1 / this.W, 1 / this.H); this.pass(this.pFxaa, null); if (this.portrait) this.portrait(dt);
   }
 }
 export { T };

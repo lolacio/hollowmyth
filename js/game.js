@@ -144,7 +144,7 @@ export class Game {
 
   // ---- damage to the hero
   hitPlayer(dmg, mob, o = {}) {
-    const P = this.player; if (P.dead || this.creative) return false; if (P.iframe > 0) { if (P.roll >= 0 && !P.dodged) { P.dodged = true; setTimeout(() => (P.dodged = false), 400); } return false; } const dx = mob.x - P.x, dz = mob.z - P.z, l = Math.hypot(dx, dz) || 1, front = Math.cos(wrap(Math.atan2(-dx, -dz) - P.yaw)) > 0.1; P.combat = 9;
+    const P = this.player; if (P.dead || this.creative) return false; if (mob?.rig && (!this.fought || this.fought.t < 5)) this.fought = { m: mob, t: 6 }; if (P.iframe > 0) { if (P.roll >= 0 && !P.dodged) { P.dodged = true; setTimeout(() => (P.dodged = false), 400); } return false; } const dx = mob.x - P.x, dz = mob.z - P.z, l = Math.hypot(dx, dz) || 1, front = Math.cos(wrap(Math.atan2(-dx, -dz) - P.yaw)) > 0.1; P.combat = 9;
     if (P.guard > 0 && front) {
       const win = this.diff.parry + P.fx('parry'); if (P.guard < win && !o.np) { this.sfx('parry', null, 0.9); this.stop = 0.12; this.shake(0.15); this.sparks(P.x + dx / l * 0.8, P.y + 1.3, P.z + dz / l * 0.8, [1, 0.9, 0.6], 26); P.st = Math.min(P.maxSt, P.st + 22); P.iframe = 0.35; this.log.stat.parries = (this.log.stat.parries ?? 0) + 1; if (o.shot) return 'parry'; if (mob.big) { mob.poise += (mob.D.poise ?? 60) * 0.38; if (mob.poise > mob.D.poise) mob.stagger(2.8, true); else { mob.clearMarks(); mob.atk = null; mob.cool = 0.9; } } else mob.stagger?.(1.9, true); return 'parry'; }
       const raw = dmg * this.diff.dmg * this.mythDmg; if (!this.creative) P.st -= (raw * 0.75 + 8) * this.diff.stam * (o.np ? 1.7 : 1); P.stWait = 0.9; this.sfx('block', null, 0.8); this.sparks(P.x + dx / l * 0.7, P.y + 1.2, P.z + dz / l * 0.7, [1, 0.8, 0.5], 8); this.knock(-dx, -dz, 3); if (P.st <= 0) { P.st = 0; P.stun = 0.9; P.guard = 0; this.sfx('stagger', null, 0.8); this.ui.pulse('st'); } this.applyHurt(raw * (o.np ? 0.55 : 0.18), mob.D?.name); P.iframe = 0.2; return true;
@@ -253,4 +253,4 @@ export class Game {
 const R3 = new T.Vector3(), itemKey = (b) => b.key, now5 = () => performance.now() / 190;
 const biomeIx = (v) => (typeof v === 'number' ? v : Math.max(0, BIOMES.findIndex((b) => b.key === v)));
 extend(Game); extendCodex(Game);
-Game.prototype.dropItem = function (s, d) { const P = this.player; this.drops.push(new Drop(this, s.k, s.n, P.x + d.x * 0.6, P.y + 1.2, P.z + d.z * 0.6, { lv: s.lv, vx: d.x * 5, vz: d.z * 5, vy: 2, wait: 1.8 })); };
+Game.prototype.dropItem = function (s, d) { const P = this.player; this.drops.push(new Drop(this, s.k, s.n, P.x + d.x * 0.6, P.y + 1.2, P.z + d.z * 0.6, { lv: s.lv, vx: d.x * 6.5, vz: d.z * 6.5, vy: 2.6, wait: 1, mine: true })); };

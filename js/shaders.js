@@ -5,12 +5,13 @@ uniform float uTime; uniform vec3 uCam; uniform vec3 uSunDir; uniform vec3 uLigh
 uniform vec3 uGlow; uniform float uNight; uniform float uFogD; uniform float uDim; uniform float uUnder; uniform float uCave; uniform sampler2D uNoise; uniform float uCloud; uniform float uAurora;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float hash13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+vec3 safe(vec3 c){ return min(max(vec3(0.),c),vec3(400.)); }
 float nz(vec2 p){ return texture(uNoise,p).r; }
 float fbmN(vec2 p){ return nz(p)*.5+nz(p*2.03+.17)*.25+nz(p*4.1+.41)*.15+nz(p*8.3)*.1; }
 // base sky without stars or clouds, also used for fog and reflections
 vec3 skyBase(vec3 d){
   float y=max(d.y,0.); float s=max(dot(d,uSunDir),0.);
-  float t=pow(1.-y,3.2);
+  float t=pow(max(1.-y,0.),3.2);
   vec3 c=mix(uZen,uHor,t);
   float low=exp(-abs(uSunDir.y)*4.5);
   c+=uGlow*pow(s,5.)*(.18+.9*low)*(.35+.65*t);
@@ -32,7 +33,7 @@ vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCam; float l=length(v); vec3 d=v/max(l,.001);
   if(uUnder>1.5){ return mix(vec3(1.6,.36,.04),c,exp(-l*1.1)); }
   if(uUnder>.5){ float a=exp(-l*.055); vec3 w=vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4+.1*min(uDim,1.)); return mix(w,c*vec3(.62,.88,1.),a); }
-  float hgt=exp(-max(wp.y-58.,0.)*.03); float f=1.-exp(-pow(l*uFogD*(.72+.75*hgt),1.7));
+  l=max(l,.001); float hgt=exp(-max(wp.y-58.,0.)*.03); float f=1.-exp(-pow(l*uFogD*(.72+.75*hgt),1.7));
   return mix(c,fogCol(d),clamp(f,0.,1.));
 }`;
 
@@ -95,7 +96,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 G, vec3 wp, vec4 lt, float ao, float em, float g
   c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:2.)*a;
   c+=vec3(.16,.13,.1)*uHeld*exp(-distance(wp,uCam)*.32)*a*6.*max(dot(N,V)*.6+.4,0.);
   vec3 o=alb*c;
-  if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(1.-max(dot(N,V),0.),4.);
+  if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(clamp(1.-dot(N,V),0.,1.),4.);
     o+=uSunCol*sp*gloss*sh*.9; vec3 rf=skyBase(reflect(-V,N)); o+=rf*gloss*skyv*(.05+.45*fr)*a; o+=blk*gloss*.08; }
   return o+alb*em*(2.7+.25*sin(uTime*2.+wp.x+wp.z));
 }`;
@@ -122,10 +123,10 @@ void main(){
   float sss=((vF&8)!=0?.75:0.)+((vF&16)!=0?.9:0.);
   vec3 c=lit(alb,N,G,vW,vLt,vAO,m.z,m.w,sss);
   if(kind==1){ c=alb*(2.3+1.4*fbmN(vW.xz*.03+uTime*.006)); }
-  if(kind==2){ c=alb*2.2+vec3(.35,.1,.8)*pow(1.-abs(sin(uTime+vW.y*3.)),6.); }
+  if(kind==2){ c=alb*2.2+vec3(.35,.1,.8)*pow(max(1.-abs(sin(uTime+vW.y*3.)),0.),6.); }
   // caustics
   if(uUnder>.5&&uUnder<1.5&&vLt.a>.1){ float k=nz(vW.xz*.06+uTime*.015)*nz(vW.xz*.07-uTime*.012); c+=alb*uSunCol*smoothstep(.26,.42,k)*.9*max(G.y,0.)*vLt.a; }
-  oC=vec4(applyFog(c,vW),1.);
+  oC=vec4(safe(applyFog(c,vW)),1.);
 }`;
 
 export const TERRAIN_SH_VS = COMMON + UNPACK + `
@@ -158,7 +159,7 @@ void main(){
   bool ink=uDim>3.5; if(ink) deep=vec3(.006,.006,.022)*lightCol+vLt.rgb*vLt.rgb*vec3(.03,.03,.09);
   vec3 ab=exp(-thick*(ink?vec3(1.7,1.6,1.15):vec3(.42,.13,.085))); vec3 c=refr*ab+deep*(1.-ab.g);
   if(uUnder<.5){
-    float nv=max(dot(N,V),0.); float fr=.03+.97*pow(1.-nv,5.);
+    float nv=clamp(dot(N,V),0.,1.); float fr=.03+.97*pow(1.-nv,5.);
     vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 rc=skyBase(R); vec4 cl=clouds(R); rc=mix(rc,cl.rgb,cl.a*.8); rc*=sky;
     if(uSSR>.5&&vN==2){ // march the depth buffer
       vec3 p=vW; float st=.35; bool hit=false; vec2 hu=vec2(0.);
@@ -170,7 +171,7 @@ void main(){
     c=mix(c,rc,clamp(fr,0.,1.)); c+=uSunCol*pow(max(dot(N,Hh),0.),340.)*5.*sh*sky;
     float foam=vN==2?smoothstep(.55,.05,thick)*smoothstep(.35,.75,nz(floor(vW.xz*16.)/16.*.09+uTime*.012)+.25):0.; c=mix(c,(uSunCol*.5*sh+uAmb)*sky*.9,foam*.6);
   }
-  oC=vec4(applyFog(c,vW),1.);
+  oC=vec4(safe(applyFog(c,vW)),1.);
 }`;
 
 export const SKY_FS = COMMON + `
@@ -208,7 +209,7 @@ void main(){
   vec4 k=clouds(d); c=mix(c,k.rgb,k.a);
   if(uUnder>.5) c=uUnder>1.5?vec3(1.6,.36,.04):vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4);
   else c=mix(c,vec3(.012,.014,.02),uCave);
-  oC=vec4(c,1.);
+  oC=vec4(safe(c),1.);
 }`;
 
 // creatures, items, particles: boxes with procedural pixel patterns
@@ -238,8 +239,8 @@ void main(){
   c=pow(c,vec3(2.2)); c=mix(c,uTint.rgb,uTint.a); vec3 N=normalize(vN);
   if(vPat<8){ N=normalize(N+(vec3(r,r2,hash13(g+3.))-.5)*.28); }
   vec3 o=lit(c,N,normalize(vN),vW,uLt,1.,em,gl,0.);
-  vec3 V=normalize(uCam-vW); o+=uTint.rgb*uTint.a*.7; o+=(uAmb*.5*uLt.a+vec3(.04))*pow(1.-max(dot(N,V),0.),3.)*uRim; if(vPat<8) o+=c*(uAmb*uNight*1.1*uLt.a+vec3(.016,.019,.026)*(uCave+uNight*.6))*(.7+.3*dot(N,V));
-  oC=vec4(applyFog(o,vW),1.);
+  vec3 V=normalize(uCam-vW); o+=uTint.rgb*uTint.a*.7; o+=(uAmb*.5*uLt.a+vec3(.04))*pow(clamp(1.-dot(N,V),0.,1.),3.)*uRim; if(vPat<8) o+=c*(uAmb*uNight*1.1*uLt.a+vec3(.016,.019,.026)*(uCave+uNight*.6))*(.7+.3*dot(N,V));
+  oC=vec4(safe(applyFog(o,vW)),1.);
 }`;
 export const ENT_SH_FS = `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uTex; in vec3 vP; flat in int vPat; out vec4 o; void main(){ if(vPat==9&&textureLod(uTex,vP,0.).a<.4) discard; o=vec4(1.); }`;
 
@@ -247,7 +248,7 @@ export const PART_VS = COMMON + `
 in vec3 position; in vec3 normal; in vec4 iP; in vec4 iC; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec3 vN; out vec4 vC; out vec3 vW;
 void main(){ float a=iP.x*3.+uTime*2.; float c=cos(a),s=sin(a); vec3 p=position; p.xz=mat2(c,s,-s,c)*p.xz; vN=normal; vC=iC; vW=iP.xyz+p*iP.w; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 export const PART_FS = COMMON + `in vec3 vN; in vec4 vC; in vec3 vW; out vec4 oC;
-void main(){ vec3 a=pow(vC.rgb,vec3(2.2)); vec3 c=vC.a>.5?a*(2.+vC.a*3.):a*(uAmb*(1.-uCave)+uSunCol*.5*max(dot(vN,uLightDir),0.)*(1.-uCave)+.12+vC.a*2.); oC=vec4(applyFog(c,vW),1.); }`;
+void main(){ vec3 a=pow(vC.rgb,vec3(2.2)); vec3 c=vC.a>.5?a*(2.+vC.a*3.):a*(uAmb*(1.-uCave)+uSunCol*.5*max(dot(vN,uLightDir),0.)*(1.-uCave)+.12+vC.a*2.); oC=vec4(safe(applyFog(c,vW)),1.); }`;
 
 // weapon trails: k.x along the streak (0 old, 1 fresh), k.y across the blade (0 hilt, 1 tip)
 export const TRAIL_VS = COMMON + `in vec3 position; in vec2 k; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; out vec2 vK; out vec3 vW; void main(){ vK=k; vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
@@ -267,15 +268,16 @@ export const COPY_FS = `precision highp float; uniform sampler2D uA; in vec2 vUV
 export const RAYS_FS = COMMON + SHADOW_FN + `
 in vec2 vUV; uniform sampler2D uDepth; uniform mat4 uInvVP; uniform float uRayAmt; out vec4 oC;
 void main(){
-  float z=texture(uDepth,vUV).r; vec4 p=uInvVP*vec4(vec3(vUV,z)*2.-1.,1.); vec3 w=p.xyz/p.w; vec3 v=w-uCam; float l=min(length(v),72.); vec3 d=normalize(v);
+  float z=texture(uDepth,vUV).r; vec4 p=uInvVP*vec4(vec3(vUV,z)*2.-1.,1.); vec3 w=p.xyz/p.w; vec3 v=w-uCam; float l=min(length(v),72.); vec3 d=v/max(length(v),.0001);
   float j=hash12(gl_FragCoord.xy+fract(uTime)*61.); float acc=0.; const int N=14;
   for(int i=0;i<N;i++){ vec3 q=uCam+d*l*(float(i)+j)/float(N); vec4 a=uSM1*vec4(q,1.); vec3 s=a.xyz*.5+.5; float sh=max(abs(a.x),abs(a.y))<.98?texture(uSh1,vec3(s.xy,s.z-.001)):1.; acc+=sh*exp(-max(q.y-60.,0.)*.03); }
   float g=max(dot(d,uLightDir),0.); float ph=.10+.9*pow(g,7.);
-  oC=vec4(uSunCol*acc/float(N)*ph*l/72.*uRayAmt,1.);
+  oC=vec4(safe(uSunCol*acc/float(N)*ph*l/72.*uRayAmt),1.);
 }`;
 
 export const DOWN_FS = `precision highp float; uniform sampler2D uA; uniform vec2 uPx; uniform float uTh; in vec2 vUV; out vec4 o;
-void main(){ vec3 c=texture(uA,vUV).rgb*.25; c+=(texture(uA,vUV+uPx*vec2(1,1)).rgb+texture(uA,vUV+uPx*vec2(-1,1)).rgb+texture(uA,vUV+uPx*vec2(1,-1)).rgb+texture(uA,vUV+uPx*vec2(-1,-1)).rgb)*.1875;
+vec3 S(vec2 u){ return min(max(vec3(0.),texture(uA,u).rgb),vec3(400.)); }
+void main(){ vec3 c=S(vUV)*.25; c+=(S(vUV+uPx*vec2(1,1))+S(vUV+uPx*vec2(-1,1))+S(vUV+uPx*vec2(1,-1))+S(vUV+uPx*vec2(-1,-1)))*.1875;
   if(uTh>0.){ c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=max(l-uTh,0.)/max(l,.001); } o=vec4(c,1.); }`;
 export const UP_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uB; uniform vec2 uPx; uniform float uK; in vec2 vUV; out vec4 o;
 void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=texture(uA,vUV+uPx*vec2(i,j)).rgb*(i==0?2.:1.)*(j==0?2.:1.); o=vec4(texture(uB,vUV).rgb+c/16.*uK,1.); }`;
@@ -283,7 +285,7 @@ void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=t
 export const FINAL_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uExp; uniform vec3 uFlash; uniform float uHurt; uniform float uDesat; uniform float uTime; uniform vec2 uRes; uniform float uWob; in vec2 vUV; out vec4 o;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){ vec2 uv=vUV; if(uWob>0.) uv+=vec2(sin(uv.y*22.+uTime*2.),cos(uv.x*18.+uTime*1.7))*.0025*uWob;
-  vec3 c=texture(uA,uv).rgb; vec2 p=1.5/uRes; vec3 r=(texture(uRays,uv+p*vec2(2,1)).rgb+texture(uRays,uv+p*vec2(-1,2)).rgb+texture(uRays,uv+p*vec2(-2,-1)).rgb+texture(uRays,uv+p*vec2(1,-2)).rgb)*.25;
+  vec3 c=max(vec3(0.),texture(uA,uv).rgb); vec2 p=1.5/uRes; vec3 r=(texture(uRays,uv+p*vec2(2,1)).rgb+texture(uRays,uv+p*vec2(-1,2)).rgb+texture(uRays,uv+p*vec2(-2,-1)).rgb+texture(uRays,uv+p*vec2(1,-2)).rgb)*.25;
   c+=r; c=mix(c,texture(uBloom,uv).rgb*.27,.13); c*=uExp;
   c=aces(c*.52); c=pow(c,vec3(1./2.2));
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.06*(1.-uDesat)); c=mix(c,c*c*(3.-2.*c),.35);
