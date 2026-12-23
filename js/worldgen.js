@@ -1,0 +1,324 @@
+// Terrain for every realm. Pure functions of the world seed, so it runs in workers and on the page.
+import { Noise, hash2, rng, smooth, clamp, lerp } from './noise.js';
+import { B, H, SEA, cidx } from './blocks.js';
+import { Structures } from './structures.js';
+
+export const BIOMES = [
+  { key: 'ocean', name: 'Sunken Coast' }, { key: 'beach', name: 'Pale Shore' }, { key: 'meadow', name: 'Verdant Meadow' },
+  { key: 'elderwood', name: 'The Elderwood' }, { key: 'silvergrove', name: 'Silver Grove' }, { key: 'amberwood', name: 'Amberwood' },
+  { key: 'desert', name: 'Sunscour Desert' }, { key: 'frostfell', name: 'Frostfell' }, { key: 'mirefen', name: 'The Mirefen' },
+  { key: 'peaks', name: 'Titan Peaks' }, { key: 'glimmerglade', name: 'Glimmerglade' },
+  { key: 'ashlands', name: 'The Ashlands' }, { key: 'cinderwood', name: 'Cinderwood' }, { key: 'spires', name: 'Basalt Spires' }, { key: 'magmafields', name: 'Magma Fields' },
+];
+const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA] = BIOMES.map((_, i) => i);
+export const DIMS = [
+  { key: 'verdance', name: 'The Verdant Realm' },
+  { key: 'emberdeep', name: 'Emberdeep, Realm of the Forge' },
+];
+export const LAVA_SEA = 34;
+
+// ore table: block, tries per chunk, vein size, minY, maxY
+const ORES = [
+  [['coal_ore', 14, 9, 8, 150], ['copper_ore', 11, 7, 20, 110], ['iron_ore', 9, 6, 6, 70], ['iron_ore', 6, 6, 90, 170],
+   ['moonsilver_ore', 4, 5, 6, 34], ['sunstone_ore', 2.2, 4, 6, 40], ['runegold_ore', 1.3, 4, 5, 20]],
+  [['emberite_ore', 6, 5, 6, 60], ['ruby_ore', 3, 4, 6, 50], ['giantsteel_ore', 1.8, 4, 5, 26], ['runegold_ore', 3, 5, 6, 60], ['coal_ore', 8, 9, 10, 120]],
+];
+
+export class WorldGen {
+  constructor(seed, dim = 0) {
+    this.seed = seed; this.dim = dim;
+    const s = (k) => new Noise(hash2(seed, k, dim * 991 + 5));
+    this.nC = s(1); this.nH = s(2); this.nM = s(3); this.nR = s(4); this.nT = s(5); this.nW = s(6); this.nA = s(7);
+    this.n1 = s(8); this.n2 = s(9); this.n3 = s(10); this.nD = s(11);
+    this.cols = new Map();
+    this.structs = new Structures(this);
+  }
+  // terrain height and biome for one column
+  raw(x, z) {
+    if (this.dim === 1) return this.rawEmber(x, z);
+    const c = this.nC.fbm2(x / 760, z / 760, 4) + 0.13;
+    const hill = this.nH.fbm2(x / 190, z / 190, 4);
+    const mMask = smooth(0.06, 0.34, this.nM.fbm2(x / 620 + 40, z / 620, 3)) * smooth(-0.02, 0.15, c);
+    const rid = 1 - Math.abs(this.nR.fbm2(x / 230, z / 230, 5)) * 2.1;
+    const t = this.nT.fbm2(x / 700, z / 700, 3), w = this.nW.fbm2(x / 560, z / 560, 3), a = this.nA.fbm2(x / 420, z / 420, 2);
+    const mire = smooth(0.16, 0.26, w) * smooth(-0.1, 0.02, t) * (1 - mMask);
+    let h = c < 0 ? SEA + 2 + c * 95 : SEA + 2 + Math.min(c, 0.35) * 46;
+    h += hill * 17 * smooth(-0.1, 0.1, c) * (1 - mire * 0.9) + this.nD.n2(x / 34, z / 34) * 1.6 * (1 - mire);
+    h += mMask * (Math.pow(Math.max(rid, 0), 2.1) * 92 + 12);
+    const rv = Math.abs(this.nR.fbm2(x / 480 + 90, z / 480 - 30, 3));
+    const river = (1 - smooth(0.012, 0.055, rv)) * smooth(0, 0.05, c) * (1 - smooth(0.2, 0.7, mMask));
+    h = lerp(h, SEA - 4, river * 0.92);
+    if (mire > 0) h = lerp(h, SEA + 1.2 + hill * 5 + this.nD.n2(x / 12, z / 12) * 1.6, mire * 0.9);
+    h = clamp(Math.round(h), 12, H - 24);
+    let b;
+    if (h < SEA - 1) b = OCEAN;
+    else if (c < 0.03 && h <= SEA + 2) b = BEACH;
+    else if (mMask > 0.35 && h > 96) b = PEAKS;
+    else if (t < -0.16) b = FROST;
+    else if (mire > 0.5) b = MIRE;
+    else if (t > 0.17 && w < 0.06) b = DESERT;
+    else if (a > 0.27) b = GLIM;
+    else if (a < -0.2) b = AMBER;
+    else if (w > 0.03) b = ELDER;
+    else if (w < -0.17) b = SILVER;
+    else b = MEADOW;
+    return [h, b];
+  }
+  rawEmber(x, z) {
+    const c = this.nC.fbm2(x / 330, z / 330, 4), hill = this.nH.fbm2(x / 90, z / 90, 4);
+    const m = smooth(0.08, 0.3, this.nM.fbm2(x / 260, z / 260, 3));
+    const a = this.nA.fbm2(x / 300, z / 300, 3);
+    let h = 47 + c * 70 + hill * 16;
+    // stepped basalt columns
+    const cellx = Math.floor((x + (Math.floor(z / 3) & 1)) / 3), cellz = Math.floor(z / 3);
+    const spike = (hash2(cellx, cellz, this.seed) & 255) / 255;
+    h += m * (26 + spike * 26 + hill * 40);
+    h = clamp(Math.round(h), 14, H - 30);
+    const b = m > 0.4 ? SPIRES : h < LAVA_SEA + 5 ? MAGMA : a > 0.08 ? CINDER : ASHL;
+    return [h, b];
+  }
+  chunkCols(cx, cz) {
+    const k = cx * 100003 + cz; let c = this.cols.get(k);
+    if (c) return c;
+    c = { h: new Int16Array(256), b: new Uint8Array(256) };
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const r = this.raw(cx * 16 + x, cz * 16 + z); c.h[z + 16 * x] = r[0]; c.b[z + 16 * x] = r[1]; }
+    if (this.cols.size > 900) this.cols.delete(this.cols.keys().next().value);
+    this.cols.set(k, c);
+    return c;
+  }
+  height(x, z) { return this.chunkCols(x >> 4, z >> 4).h[(z & 15) + 16 * (x & 15)]; }
+  biome(x, z) { return this.chunkCols(x >> 4, z >> 4).b[(z & 15) + 16 * (x & 15)]; }
+  caveMouth(x, z) { return this.nD.n2(x / 70 + 300, z / 70) > 0.28; }
+
+  spawnPoint() {
+    if (this.dim === 1) { for (let r = 0; r < 500; r += 16) for (let a = 0; a < 10; a++) { const x = Math.round(Math.cos(a * 0.628) * r), z = Math.round(Math.sin(a * 0.628) * r), h = this.height(x, z); if (h > 42 && h < 80 && Math.abs(this.height(x + 5, z) - h) < 3 && Math.abs(this.height(x, z + 5) - h) < 3) return [x, h + 1, z]; } return [0, Math.max(45, this.height(0, 0)) + 1, 0]; }
+    for (let r = 0; r < 900; r += 12) for (let a = 0; a < 16; a++) {
+      const x = Math.round(Math.cos(a * 0.3927) * r), z = Math.round(Math.sin(a * 0.3927) * r);
+      const b = this.biome(x, z), h = this.height(x, z);
+      if ((b === MEADOW || b === ELDER || b === SILVER || b === AMBER) && h > SEA + 1 && h < 90 && !this.caveMouth(x, z)
+        && Math.abs(this.height(x + 6, z) - h) < 3 && Math.abs(this.height(x, z + 6) - h) < 3) return [x, h + 1, z];
+    }
+    return [0, this.height(0, 0) + 1, 0];
+  }
+
+  generate(cx, cz) {
+    const out = new Uint16Array(16 * 16 * H), col = this.chunkCols(cx, cz);
+    const X0 = cx * 16, Z0 = cz * 16;
+    this.fillBase(out, col, X0, Z0);
+    this.carve(out, col, X0, Z0);
+    this.ores(out, cx, cz);
+    this.plants(out, col, cx, cz);
+    // trees from the neighbourhood, clipped to this chunk
+    const set = (x, y, z, id, soft) => {
+      x -= X0; z -= Z0;
+      if (x < 0 || z < 0 || x > 15 || z > 15 || y < 1 || y >= H) return;
+      const i = cidx(x, y, z);
+      if (soft) { const o = out[i]; if (o !== 0 && !SOFT.has(o)) return; }
+      out[i] = id;
+    };
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.trees(cx + dx, cz + dz, set);
+    const specials = this.structs.apply(cx, cz, out);
+    return { blocks: out, specials };
+  }
+
+  fillBase(out, col, X0, Z0) {
+    const ember = this.dim === 1;
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const h = col.h[z + 16 * x], b = col.b[z + 16 * x], base = H * (z + 16 * x);
+      const jit = hash2(X0 + x, Z0 + z, this.seed) & 3;
+      if (ember) {
+        const top = b === SPIRES ? B.basalt : b === CINDER ? B.ember_grass : b === MAGMA ? (jit ? B.emberrock : B.magma) : B.ash;
+        const sub = b === SPIRES ? B.basalt : b === ASHL ? B.ash : B.emberrock;
+        for (let y = 0; y <= h; y++) out[base + y] = y < 2 ? B.bedrock : y === h ? top : y > h - 4 ? sub : b === SPIRES && y > 30 ? B.basalt : y < 24 + jit ? B.basalt : B.emberrock;
+        for (let y = h + 1; y <= LAVA_SEA; y++) out[base + y] = B.lava;
+        continue;
+      }
+      let top = B.grass, sub = B.dirt, depth = 3 + (jit & 1);
+      switch (b) {
+        case OCEAN: top = sub = h < SEA - 12 ? (jit === 0 ? B.clay : B.gravel) : B.sand; break;
+        case BEACH: top = sub = B.sand; break;
+        case DESERT: top = B.sand; sub = B.sand; depth = 5; break;
+        case FROST: top = B.snow_grass; break;
+        case MIRE: top = B.mire_grass; sub = B.mud; break;
+        case AMBER: top = B.amber_grass; break;
+        case GLIM: top = B.glim_grass; break;
+        case PEAKS: { const line = 122 + jit * 2 + this.nD.n2((X0 + x) / 20, (Z0 + z) / 20) * 12; top = h > line ? B.snow : h > 104 + jit ? B.stone : B.grass; sub = h > line ? B.snow : B.stone; depth = 2; break; }
+      }
+      if (h < SEA && top !== B.sand && b !== OCEAN) top = sub = jit ? B.sand : B.clay;
+      const deep = 30 + jit;
+      for (let y = 0; y <= h; y++) {
+        out[base + y] = y < 2 || (y < 4 && jit > y - 2) ? B.bedrock : y === h ? top : y > h - depth ? sub : b === DESERT && y > h - 12 ? B.sandstone : y < deep ? B.deepstone : B.stone;
+      }
+      for (let y = h + 1; y <= SEA; y++) out[base + y] = B.water;
+      if (b === FROST && h < SEA) out[base + SEA] = B.ice;
+    }
+  }
+
+  // caves: noise sampled on a coarse grid then interpolated
+  carve(out, col, X0, Z0) {
+    const NY = H / 8 + 1, g = [new Float32Array(25 * NY), new Float32Array(25 * NY), new Float32Array(25 * NY)];
+    const top = Math.min(NY - 1, 19);
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) for (let j = 0; j <= top; j++) {
+      const x = X0 + i * 4, y = j * 8, z = Z0 + k * 4, q = j + NY * (k + 5 * i);
+      g[0][q] = this.n1.n3(x / 46, y / 32, z / 46);
+      g[1][q] = this.n2.n3(x / 46, y / 32, z / 46);
+      g[2][q] = this.n3.n3(x / 74, y / 38, z / 74);
+    }
+    const lavaY = this.dim === 1 ? 12 : 9, S = (a, x, y, z) => {
+      const i = x >> 2, k = z >> 2, j = y >> 3, fx = (x & 3) / 4, fz = (z & 3) / 4, fy = (y & 7) / 8;
+      const q = j + NY * (k + 5 * i), qx = q + NY * 5, qz = q + NY, qxz = qx + NY;
+      const e = (p) => a[p] + (a[p + 1] - a[p]) * fy;
+      const l0 = e(q) + (e(qx) - e(q)) * fx, l1 = e(qz) + (e(qxz) - e(qz)) * fx;
+      return l0 + (l1 - l0) * fz;
+    };
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const h = col.h[z + 16 * x], base = H * (z + 16 * x);
+      const wet = this.dim === 1 ? h < LAVA_SEA + 6 : h < SEA + 3;
+      const mouth = this.caveMouth(X0 + x, Z0 + z);
+      const lim = wet ? h - 9 : mouth ? h : h - 5;
+      for (let y = 4; y <= lim && y < 150; y++) {
+        const a = S(g[0], x, y, z), b = S(g[1], x, y, z);
+        const r = 0.0042 + (y < 45 ? 0.0032 : 0);
+        let c = a * a + b * b < r;
+        if (!c && y < 50) { const d = S(g[2], x, y, z); c = d > 0.3 + Math.max(0, y - 36) * 0.012; }
+        if (c) out[base + y] = y <= lavaY ? B.lava : 0;
+      }
+    }
+  }
+
+  ores(out, cx, cz) {
+    const r = rng(hash2(cx, cz, this.seed + 77)), host = this.dim === 1 ? [B.emberrock, B.basalt] : [B.stone, B.deepstone];
+    const vein = (id, size, y0, y1) => {
+      let x = r() * 16, y = lerp(y0, y1, r()), z = r() * 16;
+      for (let i = 0; i < size; i++) {
+        const xi = x | 0, yi = y | 0, zi = z | 0;
+        if (xi >= 0 && zi >= 0 && xi < 16 && zi < 16 && yi > 2 && yi < H) { const q = cidx(xi, yi, zi); if (host.includes(out[q])) out[q] = id; }
+        x += (r() - 0.5) * 2.4; y += (r() - 0.5) * 2; z += (r() - 0.5) * 2.4;
+      }
+    };
+    for (const [k, n, size, y0, y1] of ORES[this.dim]) { let c = Math.floor(n + r()); while (c-- > 0) vein(B[k], size, y0, y1); }
+    if (this.dim === 0) {
+      for (let i = 0; i < 3; i++) vein(B.gravel, 22, 10, 80);
+      if (this.chunkCols(cx, cz).b[136] === FROST || this.chunkCols(cx, cz).b[136] === PEAKS) for (let i = 0; i < 5; i++) vein(B.frost_ore, 5, 12, 100);
+    } else for (let i = 0; i < 5; i++) vein(B.magma, 14, 12, 90);
+    // crystals and glowcaps on cave floors
+    for (let i = 0; i < 26; i++) {
+      const x = r.int(0, 15), z = r.int(0, 15), base = H * (z + 16 * x); let y = r.int(8, 52);
+      if (out[base + y]) continue;
+      while (y > 4 && !out[base + y - 1]) y--;
+      const f = out[base + y - 1];
+      if (y > 10 && host.includes(f)) out[base + y] = r() < 0.22 ? B.crystal : this.dim === 1 ? B.ember_shoot : r() < 0.75 ? B.glowcap : B.redcap;
+    }
+  }
+
+  plants(out, col, cx, cz) {
+    const r = rng(hash2(cx, cz, this.seed + 131));
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const h = col.h[z + 16 * x], b = col.b[z + 16 * x], i = H * (z + 16 * x) + h, p = r(), q = r();
+      if (!out[i] || out[i + 1]) continue;
+      let id = 0;
+      switch (b) {
+        case MEADOW: id = p < 0.3 ? B.tall_grass : p < 0.325 ? B.bluebell : p < 0.35 ? B.sunpetal : p < 0.354 ? B.berry_bush : 0; break;
+        case ELDER: id = p < 0.2 ? B.tall_grass : p < 0.32 ? B.fern : p < 0.33 ? B.redcap : p < 0.34 ? B.berry_bush : p < 0.35 ? B.bluebell : 0; break;
+        case SILVER: id = p < 0.24 ? B.tall_grass : p < 0.3 ? B.bluebell : p < 0.306 ? B.berry_bush : 0; break;
+        case AMBER: id = p < 0.26 ? B.amber_tuft : p < 0.28 ? B.sunpetal : p < 0.29 ? B.redcap : 0; break;
+        case GLIM: id = p < 0.12 ? B.glowcap : p < 0.2 ? B.fern : p < 0.23 ? B.bluebell : p < 0.236 ? B.crystal : 0; break;
+        case FROST: id = p < 0.03 ? B.frostbloom : p < 0.05 ? B.fern : 0; break;
+        case MIRE: id = p < 0.2 ? B.reeds : p < 0.32 ? B.tall_grass : p < 0.35 ? B.redcap : p < 0.36 ? B.glowcap : 0; break;
+        case DESERT: id = p < 0.012 ? B.deadbush : p < 0.018 ? B.cactus : 0;
+          if (id === B.cactus) { const n = 2 + (q * 2 | 0); for (let k = 1; k <= n; k++) out[i + k] = id; continue; } break;
+        case PEAKS: id = out[i] === B.grass && p < 0.15 ? B.tall_grass : 0; break;
+        case ASHL: id = p < 0.05 ? B.ashweed : 0; break;
+        case CINDER: id = p < 0.16 ? B.ember_shoot : p < 0.26 ? B.ashweed : 0; break;
+      }
+      if (id) out[i + 1] = id;
+    }
+  }
+
+  trees(cx, cz, set) {
+    const r = rng(hash2(cx, cz, this.seed + 303)), mid = this.chunkCols(cx, cz).b[136];
+    const n = { [ELDER]: 8, [SILVER]: 7, [AMBER]: 6, [MEADOW]: r() < 0.35 ? 1 : 0, [FROST]: 4, [MIRE]: 4, [GLIM]: 5, [PEAKS]: 2, [CINDER]: 6 }[mid] ?? 0;
+    for (let i = 0; i < n; i++) {
+      const x = cx * 16 + r.int(0, 15), z = cz * 16 + r.int(0, 15), s = rng(hash2(x, z, this.seed));
+      const b = this.biome(x, z), h = this.height(x, z);
+      if (this.caveMouth(x, z) || (this.dim === 0 ? h < SEA : h < LAVA_SEA + 2) || this.structs.blocked(x, z)) continue;
+      if (b === ELDER || b === MEADOW) (s() < 0.14 ? bigOak : oak)(set, s, x, h, z, 'oak');
+      else if (b === SILVER) tall(set, s, x, h, z, 'silver');
+      else if (b === AMBER) (s() < 0.1 ? bigOak : oak)(set, s, x, h, z, 'amber');
+      else if (b === FROST || (b === PEAKS && h < 112)) pine(set, s, x, h, z);
+      else if (b === MIRE) mireTree(set, s, x, h, z);
+      else if (b === GLIM) glimTree(set, s, x, h, z);
+      else if (b === CINDER) charTree(set, s, x, h, z);
+    }
+  }
+}
+const SOFT = new Set([B.tall_grass, B.fern, B.amber_tuft, B.bluebell, B.sunpetal, B.redcap, B.reeds, B.ember_shoot, B.ashweed, B.berry_bush, B.glowcap, B.frostbloom]);
+
+function blob(set, s, x, y, z, rx, ry, id, hole = 0.12) {
+  const R = Math.ceil(rx), Y = Math.ceil(ry);
+  for (let i = -R; i <= R; i++) for (let j = -Y; j <= Y; j++) for (let k = -R; k <= R; k++) {
+    const d = (i * i + k * k) / (rx * rx) + (j * j) / (ry * ry);
+    if (d < 1 && !(d > 0.62 && s() < hole * 3)) set(x + i, y + j, z + k, id, true);
+  }
+}
+function line(set, x0, y0, z0, x1, y1, z1, id) {
+  const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0))) || 1;
+  for (let i = 0; i <= n; i++) set(Math.round(lerp(x0, x1, i / n)), Math.round(lerp(y0, y1, i / n)), Math.round(lerp(z0, z1, i / n)), id);
+}
+function oak(set, s, x, h, z, w) {
+  const t = 5 + s.int(0, 3), L = B[w + '_leaves'], G = B[w + '_log'];
+  blob(set, s, x, h + t, z, 2.9, 2.1, L);
+  blob(set, s, x + s.int(-1, 1), h + t + 1, z + s.int(-1, 1), 2.1, 1.9, L);
+  for (let y = 1; y <= t; y++) set(x, h + y, z, G);
+}
+function bigOak(set, s, x, h, z, w) {
+  const t = 14 + s.int(0, 6), L = B[w + '_leaves'], G = B[w + '_log'];
+  const tips = [];
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + s(), l = 4 + s() * 2.4; tips.push([x + Math.cos(a) * l, h + t - 5 + s() * 5, z + Math.sin(a) * l]); }
+  for (const p of tips) blob(set, s, Math.round(p[0]), Math.round(p[1]) + 1, Math.round(p[2]), 3.3, 2.3, L);
+  blob(set, s, x, h + t + 2, z, 4.6, 3.1, L);
+  for (let y = 0; y <= t; y++) for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) set(x + i, h + y, z + k, G);
+  for (const p of tips) line(set, x, h + t - 7, z, p[0], p[1], p[2], G);
+  for (const [i, k] of [[-1, 0], [2, 1], [0, 2], [1, -1]]) { const n = s.int(1, 3); for (let y = -2; y <= n; y++) set(x + i, h + y, z + k, G); }
+}
+function tall(set, s, x, h, z, w) {
+  const t = 8 + s.int(0, 5), L = B[w + '_leaves'];
+  for (let y = 3; y <= t + 2; y += 2) blob(set, s, x, h + y + 1, z, 1.4 + 1.3 * Math.sin((y / (t + 2)) * 3.0), 1.7, L);
+  for (let y = 1; y <= t; y++) set(x, h + y, z, B[w + '_log']);
+}
+function pine(set, s, x, h, z) {
+  const t = 9 + s.int(0, 7);
+  for (let y = 3; y <= t; y++) {
+    const f = 1 - (y - 3) / (t - 2), r = (y % 3 === 0 ? 3.6 : y % 3 === 1 ? 2.6 : 1.7) * f + 0.5;
+    for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) if (i * i + k * k <= r * r) {
+      set(x + i, h + y, z + k, B.pine_leaves, true);
+      if (y % 3 === 0 && s() < 0.7 && i * i + k * k > (r - 1.4) * (r - 1.4)) set(x + i, h + y + 1, z + k, B.snow, true);
+    }
+  }
+  set(x, h + t + 1, z, B.pine_leaves, true); set(x, h + t + 2, z, B.snow, true);
+  for (let y = 1; y <= t; y++) set(x, h + y, z, B.pine_log);
+}
+function mireTree(set, s, x, h, z) {
+  const t = 7 + s.int(0, 4), G = B.mire_log, L = B.mire_leaves;
+  blob(set, s, x, h + t + 1, z, 4.2, 1.9, L, 0.2);
+  for (let i = 0; i < 16; i++) { const a = s() * 6.28, r = 2 + s() * 2.2, X = Math.round(x + Math.cos(a) * r), Z = Math.round(z + Math.sin(a) * r), n = s.int(1, 4); for (let y = 0; y < n; y++) set(X, h + t - y, Z, L, true); }
+  for (let y = 1; y <= t; y++) set(x, h + y, z, G);
+  for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (s() < 0.8) for (let y = -2; y <= s.int(0, 2); y++) set(x + i, h + y, z + k, G);
+}
+function glimTree(set, s, x, h, z) {
+  const t = 9 + s.int(0, 6), c = s() * 6.28, dx = Math.cos(c) * 2.4, dz = Math.sin(c) * 2.4;
+  const X = Math.round(x + dx), Z = Math.round(z + dz);
+  blob(set, s, X, h + t + 1, Z, 4.3, 1.8, B.glim_leaves, 0.06);
+  blob(set, s, X, h + t + 3, Z, 2.7, 1.5, B.glim_leaves, 0.06);
+  for (let i = 0; i < 9; i++) { const a = s() * 6.28, n = s.int(1, 4); for (let y = 0; y < n; y++) set(Math.round(X + Math.cos(a) * 3.6), h + t - y, Math.round(Z + Math.sin(a) * 3.6), B.glim_leaves, true); }
+  line(set, x, h + 1, z, x, h + (t >> 1), z, B.glim_log); line(set, x, h + (t >> 1), z, X, h + t + 1, Z, B.glim_log);
+}
+function charTree(set, s, x, h, z) {
+  const t = 6 + s.int(0, 6);
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.57 + s() * 1.2, l = 2 + s() * 2.6, X = Math.round(x + Math.cos(a) * l), Y = h + t - 2 + s.int(0, 4), Z = Math.round(z + Math.sin(a) * l);
+    if (s() < 0.75) blob(set, s, X, Y + 1, Z, 1.9, 1.4, B.ember_leaves, 0.25);
+    line(set, x, h + t - 3, z, X, Y, Z, B.char_log);
+  }
+  for (let y = 0; y <= t; y++) set(x, h + y, z, B.char_log);
+}
