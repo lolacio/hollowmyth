@@ -249,6 +249,11 @@ export class Game {
   }
   leafDrop(x, y, z) { const r = Math.random(), k = r < 0.05 ? 'stick' : r < 0.075 ? 'berries' : null; if (k) this.drops.push(new Drop(this, k, 1, x + 0.5, y + 0.3, z + 0.5)); }
   fell(x, y, z, b) { const W = this.world, q = [[x, y, z]], seen = new Set([x + ',' + y + ',' + z]), logs = []; while (q.length && logs.length < 60) { const [a, c, d] = q.shift(); for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) for (let j = 0; j < 2; j++) { const X = a + i, Y = c + j, Z = d + k, s = X + ',' + Y + ',' + Z; if (seen.has(s)) continue; seen.add(s); if (W.get(X, Y, Z) === b.id) { logs.push([X, Y, Z]); q.push([X, Y, Z]); } } } logs.forEach(([a, c, d], i) => { W.set(a, c, d, 0); if (i % 3 === 0) this.parts.burst(a + 0.5, c + 0.5, d + 0.5, blockColor(b, texPx), 6, 2, 0.1); }); if (logs.length) { this.log.stat.logs += logs.length; this.drops.push(new Drop(this, itemKey(b), logs.length, x + 0.5, y + 0.8, z + 0.5)); this.shake(0.15); } const top = logs.reduce((m, l) => (l[1] > m[1] ? l : m), [x, y, z]); this.rot(...top); }
+  // a tree knocked over by something huge comes down whole: nothing is left hanging in the air
+  topple(cut) {
+    const W = this.world, q = cut.slice(), seen = new Set(cut.map(String)), logs = []; while (q.length && logs.length < 80) { const [a, c, d] = q.shift(); for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) for (let j = 0; j < 2; j++) { const p = [a + i, c + j, d + k], s = String(p); if (seen.has(s)) continue; seen.add(s); if (W.block(...p).key.endsWith('_log') && !W.touched(...p)) { logs.push(p); q.push(p); } } }
+    for (const [a, c, d] of logs) W.set(a, c, d, 0); const top = logs.reduce((m, l) => (l[1] > m[1] ? l : m), cut[0]); this.rot(...top);
+  }
   rot(x, y, z) { const W = this.world, R = 5, logs = []; for (let i = -R - 3; i <= R + 3; i++) for (let j = -R - 3; j <= R + 3; j++) for (let k = -R - 3; k <= R + 3; k++) if (W.block(x + i, y + j, z + k).key.endsWith('_log')) logs.push([x + i, y + j, z + k]); for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (let k = -R; k <= R; k++) if (W.block(x + i, y + j, z + k).key.endsWith('_leaves') && !logs.some((l) => Math.abs(l[0] - x - i) + Math.abs(l[1] - y - j) + Math.abs(l[2] - z - k) < 6)) this.decay.push([x + i, y + j, z + k]); if (this.decay.length > 900) this.decay.length = 900; }
 
   // ---- crafting

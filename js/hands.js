@@ -4,7 +4,7 @@ import { icon } from './ui.js';
 import { clamp } from './noise.js';
 const $ = (id) => document.getElementById(id);
 // what can be moved. `keep`: may not be hidden, because it leads to this very menu
-const PARTS = [...[['attack', 'Attack'], ['dodge', 'Dodge'], ['jump', 'Jump'], ['guard', 'Guard'], ['use', 'Use'], ['flask', 'Flask'], ['lock', 'Lock on'], ['view', 'View'], ['scope', 'Scope'], ['run', 'Auto-run']].map(([k, n]) => [k, n, `#pads [data-act=${k}]`]), ...[['map', 'Map'], ['bag', 'Bag'], ['journal', 'Quests'], ['world', 'Create'], ['guide', 'Guide'], ['pause', 'Pause']].map(([k, n]) => ['t_' + k, n, `#tools [data-open=${k}]`, k === 'pause']), ['hot', 'Hotbar', '#hot'], ['compass', 'Compass', '#compass'], ['where', 'Place name', '#where'], ['vitals', 'Your health', '#vitals'], ['foe', 'Enemy health', '#foe'], ['tracker', 'Quest list', '#tracker']];
+const PARTS = [...[['attack', 'Attack'], ['dodge', 'Dodge'], ['jump', 'Jump'], ['guard', 'Guard'], ['use', 'Use'], ['flask', 'Flask'], ['lock', 'Lock on'], ['view', 'View'], ['scope', 'Scope'], ['run', 'Auto-run'], ['crouch', 'Crouch']].map(([k, n]) => [k, n, `#pads [data-act=${k}]`]), ...[['map', 'Map'], ['bag', 'Bag'], ['journal', 'Quests'], ['world', 'Create'], ['guide', 'Guide'], ['pause', 'Pause']].map(([k, n]) => ['t_' + k, n, `#tools [data-open=${k}]`, k === 'pause']), ['hot', 'Hotbar', '#hot'], ['compass', 'Compass', '#compass'], ['where', 'Place name', '#where'], ['vitals', 'Your health', '#vitals'], ['foe', 'Enemy health', '#foe'], ['tracker', 'Quest list', '#tracker']];
 const els = PARTS.map(([id, name, q, keep]) => ({ id, name, el: document.querySelector(q), keep })), side = () => (innerWidth > innerHeight ? 'l' : 'p');
 
 export const extendHands = (UI) => Object.assign(UI.prototype, {
@@ -56,7 +56,7 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
   // ---- moving the buttons. Saved apart for a screen held sideways and upright, in shares of the screen, so it fits any device
   layOf() { const o = (this.G.opts.lay ??= {}); return (o[side()] ??= {}); },
   layApply() {
-    const L = this.layOf(); for (const p of els) { const s = p.el.style, q = L[p.id]; s.translate = s.scale = ''; p.el.classList.toggle('off', !!q?.h && !p.keep); if (!q) continue; if (q.s && q.s !== 1) { const base = parseFloat(getComputedStyle(p.el).scale) || 1; s.scale = String(+(base * q.s).toFixed(3)); } if (q.x || q.y) s.translate = `${(q.x * innerWidth).toFixed(1)}px ${(q.y * innerHeight).toFixed(1)}px`; }
+    const L = this.layOf(); for (const p of els) { const s = p.el.style, q = L[p.id]; s.translate = s.scale = ''; s.zIndex = q?.x || q?.y ? 1 : ''; /* a moved button is never covered by one that stayed */ p.el.classList.toggle('off', !!q?.h && !p.keep); if (!q) continue; if (q.s && q.s !== 1) { const base = parseFloat(getComputedStyle(p.el).scale) || 1; s.scale = String(+(base * q.s).toFixed(3)); } if (q.x || q.y) s.translate = `${(q.x * innerWidth).toFixed(1)}px ${(q.y * innerHeight).toFixed(1)}px`; }
     for (const p of els) if (L[p.id]) this.layFit(p, L[p.id]);
   },
   // never let a part leave the screen

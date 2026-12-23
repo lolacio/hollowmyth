@@ -67,7 +67,7 @@ export class World {
     if (a.light || b.light || a.opaque !== b.opaque) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) this.mark(cx + i, cz + j, 1);
     return true;
   }
-  mark(cx, cz, pr) { const k = chunkKey(cx, cz), c = this.chunks.get(k); if (!c || !c.meshed) return; const p = this.dirty.get(k); if (p === undefined || pr < p) this.dirty.set(k, pr); }
+  mark(cx, cz, pr) { const k = chunkKey(cx, cz), c = this.chunks.get(k); if (!c || (!c.meshed && !c.pending)) return; const p = this.dirty.get(k); if (p === undefined || pr < p) this.dirty.set(k, pr); }
   neighbours(cx, cz) { const a = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = this.chunks.get(chunkKey(cx + i, cz + j)); if (!c?.has) return null; } for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) a.push(this.chunks.get(chunkKey(cx + i, cz + j)).blocks); return a; }
 
   update(px, pz) {

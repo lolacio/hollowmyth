@@ -19,6 +19,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 859 things you can discover
 - Beds: craft one from the wool of your sheep, sleep through the night, level up there, and wake up beside it when you die
 - A scope with 4x and 10x zoom that tells you how strong a creature far away is, compared to you
+- Crouching: slow and quiet, safe at every edge, and enemies notice you from half as far
 - Auto-run, an always-run setting and a brightness (gamma) slider
 - An enemy card with a live 3D portrait, health and stance of whoever you are fighting
 - Buttons and screen parts you can move, resize or hide, and items you drag between slots or out of the bag
