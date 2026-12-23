@@ -30,9 +30,11 @@ const W = {
         if (pas < (this.dim === 0 || this.dim === 2 ? 13 : 7) * c && Math.random() < (calm ? 0.62 : 0.3)) list = SPAWNS[PASSIVE[this.dim]]?.[bk];
         if (!list?.length) { if (calm) { if (foes >= 7 * c || Math.random() > (P.level < 4 ? 0.12 : 0.3)) continue; list = SPAWNS.dayFoe[bk]; } else { if (foes >= cap * (this.dim ? 0.85 : 1) || (this.dim && Math.random() < 0.4)) return; list = SPAWNS[FOES[this.dim]][bk]; if (!this.dim) { const l = W.light(x, y + 0.5, z, this.lv); if (Math.max(l.x, l.y, l.z) > 0.5) continue; } } }
       }
-      if (!list?.length) continue; const k = pick(list), D = MOBS[k]; if (P.level < 5 && this.clock < DAY * 0.9 && k === 'revenant') continue; if (!this.fits(x, y, z, D.h, D.w)) continue; if (!D.passive && this.safeAt(x, z)) continue; this.group(k, x, y, z); return;
+      if (!list?.length) continue; const k = this.variety(list), D = MOBS[k]; if (P.level < 5 && this.clock < DAY * 0.9 && k === 'revenant') continue; if (this.cave && D.passive && pas >= 6 * c) continue; if (!this.fits(x, y, z, D.h, D.w)) continue; if (!D.passive && this.safeAt(x, z)) continue; if (this.group(k, x, y, z).length) (this.lately = [k, ...(this.lately ?? [])]).length = Math.min(6, this.lately.length); return;
     }
   },
+  // the same face twice in a row is rare: whatever came lately, or is still around, waits its turn
+  variety(list) { const n = {}; for (const m of this.mobs) if (!m.dead && !m.gone) n[m.key] = 1; const L = this.lately ?? []; return pick(list.map(([k, w]) => { const i = L.indexOf(k); return [k, w * (n[k] ? 0.3 : 1) * (i < 0 ? 1 : 0.1 + i * 0.14)]; })); },
   // there is always a flock within a short walk: until you own a bed it comes quickly, later now and then
   flock() {
     const P = this.player, W = this.world; let n = 0; for (const m of this.mobs) if (m.key === 'sheep' && !m.dead && !m.gone) n++; if (n >= (this.log.bed ? 3 : 5) || this.clock < (this.flockAt ?? 0)) return false;

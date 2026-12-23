@@ -94,6 +94,7 @@ export function animate(r, kind, s) {
   }
   if (kind === 'quad' && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { const f = s.air ? Math.sin(t * 9) : 0; set(r, 'wing' + q, 0, -0.75 * k, (0.85 + Math.sin(t * 1.3) * 0.05 + f * 0.6) * k); set(r, 'wing2' + q, 0, -0.75 * k, (-0.55 + f * 0.4) * k); }
   if ((kind === 'human' || kind === 'ghost') && r.model.ix.wingR !== undefined) for (const [q, k] of [['R', 1], ['L', -1]]) { set(r, 'wing' + q, 0, (0.7 + Math.sin(t * 1.4) * 0.06) * k, (0.55 + Math.sin(t * 1.4) * 0.08 + (s.air ? Math.sin(t * 9) * 0.6 : 0)) * k); set(r, 'wing2' + q, 0, 0.5 * k, -0.9 * k); }
+  if (s.sleep && kind === 'human') { if (s.sleep === 'cross') { set(r, 'armR', 0, 0, 1.52); set(r, 'armL', 0, 0, -1.52); set(r, 'foreR', 0); set(r, 'foreL', 0); set(r, 'head', -0.45, 0, 0.2); } else { r.off[1] = -1.92; set(r, 'armR', 0); set(r, 'armL', 0); } } // on its pole, or in the ground up to its leaves
   if (s.low > 0.01 && kind === 'human') { const k = s.low; add(r, 'legR', 0.75 * k); add(r, 'legL', 0.75 * k); add(r, 'shinR', -1.25 * k); add(r, 'shinL', -1.25 * k); add(r, 'chest', -0.45 * k); add(r, 'head', 0.4 * k); r.off[1] -= 0.2 * k; }
   if (s.look && r.model.ix.head !== undefined && kind !== 'float') add(r, 'head', clamp(s.look[1], -0.7, 0.7), clamp(s.look[0], -0.9, 0.9));
   if (s.guard) attack(r, { pose: 'guard', phase: 'wind', t: 1 });

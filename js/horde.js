@@ -3,27 +3,27 @@
 import { FIRE, ICE, BONE, SPIT, SOUL, BOLT, GALE, SUN, VOID, LASH, BILE, HEX } from './shot.js';
 export const A = (p, k, r, t, d, o = {}) => ({ p, k, r, t, d, reach: 2.6, arc: 0.35, cd: 1, w: 1, ph: 1, ...o });
 // groups of attacks. A chain number points inside its own group and J puts the groups together
-const J = (...g) => { const out = []; for (const x of g) { const n = out.length; for (const a of x) out.push(a.chain !== undefined || a.then !== undefined ? { ...a, chain: a.chain === undefined ? undefined : a.chain + n, then: a.then === undefined ? undefined : a.then + (a.abs ? 0 : n) } : a); } return out; };
-const P = (col, sp, size, o = {}) => ({ col, sp, size, ...o });
+export const J = (...g) => { const out = []; for (const x of g) { const n = out.length; for (const a of x) out.push(a.chain !== undefined || a.then !== undefined ? { ...a, chain: a.chain === undefined ? undefined : a.chain + n, then: a.then === undefined ? undefined : a.then + (a.abs ? 0 : n) } : a); } return out; };
+export const P = (col, sp, size, o = {}) => ({ col, sp, size, ...o });
 const INK = P([0.35, 0.25, 0.8], 15, 0.32, { fx: 'void' }), STAR = P([1, 0.95, 0.65], 20, 0.26, { home: 1.1 }), PAGE = P([0.95, 0.9, 0.75], 17, 0.24), DREAM = P([0.85, 0.5, 1], 11, 0.36, { home: 2, fx: 'void' }), HOLY = P([1, 0.95, 0.7], 19, 0.34, { fx: 'sun' }), ROCK = P([0.55, 0.52, 0.5], 16, 0.42, { grav: 9, blast: 1.8 }), WATER = P([0.35, 0.85, 1], 15, 0.36, { fx: 'frost' }), CROW = P([0.3, 0.22, 0.4], 16, 0.24, { home: 1.5 }), GLASS = P([0.8, 0.95, 1], 21, 0.2), GOB = P([1, 0.55, 0.15], 13, 0.4, { grav: 7, fx: 'fire', blast: 1.8 }), SHOT = P([1, 0.85, 0.5], 28, 0.12, { fx: 'fire' }), STARROW = { ...BONE, col: [0.9, 0.9, 1], sp: 30, grav: 2 };
-const WAVE = (col, sp = 16, fx) => ({ col, sp, size: 0.8, wave: 1, fx });
-const two = (R, v = 1, d = 1) => [A('sweepR', 'melee', [0, R * 0.92], [0.52 / v, 0.15, 0.25], d, { reach: R, arc: -0.2, chain: 1 }), A('sweepL', 'melee', [0, R * 0.92], [0.36 / v, 0.15, 0.6], d, { reach: R, arc: -0.2 })];
-const duel = (R, v = 1, d = 1) => [A('sweepR', 'melee', [0, R * 0.92], [0.5 / v, 0.15, 0.2], d * 0.9, { reach: R, arc: -0.25, chain: 1 }), A('sweepL', 'melee', [0, R * 0.92], [0.36 / v, 0.15, 0.22], d * 0.9, { reach: R, arc: -0.25, chain: 2 }), A('overhead', 'melee', [0, R * 0.92], [0.52 / v, 0.14, 0.65], d * 1.3, { reach: R * 1.05 })];
-const smash = (rad, o = {}, p = 'overhead') => [A(p, 'slam', [0, rad + 1.4], [0.95, 0.14, 0.8], 1.35, { rad, np: 1, cd: 2, ...o })];
-const stab = (a, b, lunge = 9, o = {}) => [A('thrust', 'melee', [a, b], [0.5, 0.18, 0.7], 1.15, { reach: Math.max(3.2, b * 0.55), arc: 0.78, lunge, cd: 2.4, ...o })];
-const jump = (a, b, rad, o = {}, p = 'leap') => [A(p, 'leap', [a, b], [0.6, 0.6, 0.6], 1.4, { cd: 5, rad, ...o })];
-const cast = (proj, n = 1, spread = 0.18, cd = 3, o = {}, p = 'cast') => [A(p, 'shoot', [4, 24], [0.75, 0.2, 0.6], 0.8, { proj, n, spread, cd, ...o })];
-const erupt = (n, rad, fx, o = {}, p = 'cast') => [A(p, 'erupt', [2, 26], [0.95, 0.2, 0.6], 1, { n, rad, fx, cd: 7, ...o })];
-const breath = (reach, arc, fx, o = {}, p = 'roar') => [A(p, 'breath', [1, reach], [0.9, 1.7, 0.7], 0.4, { reach, arc, fx, cd: 8, ...o })];
-const rush = (lunge, a = 5, b = 14, o = {}, p = 'thrust') => [A(p, 'charge', [a, b], [0.75, 0.7, 0.8], 1.4, { lunge, cd: 5, ...o })];
-const spin = (reach, len = 1.1, o = {}, p = 'sweepR') => [A(p, 'spin', [0, reach], [0.7, len, 0.8], 0.8, { cd: 8, reach, np: 1, ...o })];
-const wave = (col, n = 1, o = {}, fx, p = 'overhead') => [A(p, 'wave', [4, 22], [0.65, 0.14, 0.45], 0.9, { cd: 4.5, proj: WAVE(col, 18, fx), n, spread: 0.45, ...o })];
-const call = (mob, n = 2, o = {}, p = 'roar') => [A(p, 'summon', [0, 34], [0.95, 0.3, 0.5], 0, { cd: 30, mob, n, ...o })];
-const blink = (o = {}, p = 'cast') => [A(p, 'blink', [5, 28], [0.45, 0.05, 0.08], 0, { cd: 5.5, ...o })];
-const pull = (reach, o = {}, p = 'roar') => [A(p, 'pull', [3, reach], [0.9, 1.5, 0.8], 1.3, { reach, rad: 4, cd: 10, np: 1, ...o })];
-const bite = (R = 2.4, v = 1) => [A('bite', 'melee', [0, R * 0.9], [0.34 / v, 0.12, 0.35], 1, { reach: R, chain: 0 })];
-const pounce = (a = 3, b = 9, rad = 1.8, o = {}) => [A('pounce', 'leap', [a, b], [0.42, 0.45, 0.55], 1.3, { cd: 3.6, rad, ...o })];
-const ram = (lunge = 13, o = {}) => [A('pounce', 'charge', [4, 13], [0.65, 0.7, 0.8], 1.5, { lunge, cd: 4.5, ...o })];
+export const WAVE = (col, sp = 16, fx) => ({ col, sp, size: 0.8, wave: 1, fx });
+export const two = (R, v = 1, d = 1) => [A('sweepR', 'melee', [0, R * 0.92], [0.52 / v, 0.15, 0.25], d, { reach: R, arc: -0.2, chain: 1 }), A('sweepL', 'melee', [0, R * 0.92], [0.36 / v, 0.15, 0.6], d, { reach: R, arc: -0.2 })];
+export const duel = (R, v = 1, d = 1) => [A('sweepR', 'melee', [0, R * 0.92], [0.5 / v, 0.15, 0.2], d * 0.9, { reach: R, arc: -0.25, chain: 1 }), A('sweepL', 'melee', [0, R * 0.92], [0.36 / v, 0.15, 0.22], d * 0.9, { reach: R, arc: -0.25, chain: 2 }), A('overhead', 'melee', [0, R * 0.92], [0.52 / v, 0.14, 0.65], d * 1.3, { reach: R * 1.05 })];
+export const smash = (rad, o = {}, p = 'overhead') => [A(p, 'slam', [0, rad + 1.4], [0.95, 0.14, 0.8], 1.35, { rad, np: 1, cd: 2, ...o })];
+export const stab = (a, b, lunge = 9, o = {}) => [A('thrust', 'melee', [a, b], [0.5, 0.18, 0.7], 1.15, { reach: Math.max(3.2, b * 0.55), arc: 0.78, lunge, cd: 2.4, ...o })];
+export const jump = (a, b, rad, o = {}, p = 'leap') => [A(p, 'leap', [a, b], [0.6, 0.6, 0.6], 1.4, { cd: 5, rad, ...o })];
+export const cast = (proj, n = 1, spread = 0.18, cd = 3, o = {}, p = 'cast') => [A(p, 'shoot', [4, 24], [0.75, 0.2, 0.6], 0.8, { proj, n, spread, cd, ...o })];
+export const erupt = (n, rad, fx, o = {}, p = 'cast') => [A(p, 'erupt', [2, 26], [0.95, 0.2, 0.6], 1, { n, rad, fx, cd: 7, ...o })];
+export const breath = (reach, arc, fx, o = {}, p = 'roar') => [A(p, 'breath', [1, reach], [0.9, 1.7, 0.7], 0.4, { reach, arc, fx, cd: 8, ...o })];
+export const rush = (lunge, a = 5, b = 14, o = {}, p = 'thrust') => [A(p, 'charge', [a, b], [0.75, 0.7, 0.8], 1.4, { lunge, cd: 5, ...o })];
+export const spin = (reach, len = 1.1, o = {}, p = 'sweepR') => [A(p, 'spin', [0, reach], [0.7, len, 0.8], 0.8, { cd: 8, reach, np: 1, ...o })];
+export const wave = (col, n = 1, o = {}, fx, p = 'overhead') => [A(p, 'wave', [4, 22], [0.65, 0.14, 0.45], 0.9, { cd: 4.5, proj: WAVE(col, 18, fx), n, spread: 0.45, ...o })];
+export const call = (mob, n = 2, o = {}, p = 'roar') => [A(p, 'summon', [0, 34], [0.95, 0.3, 0.5], 0, { cd: 30, mob, n, ...o })];
+export const blink = (o = {}, p = 'cast') => [A(p, 'blink', [5, 28], [0.45, 0.05, 0.08], 0, { cd: 5.5, ...o })];
+export const pull = (reach, o = {}, p = 'roar') => [A(p, 'pull', [3, reach], [0.9, 1.5, 0.8], 1.3, { reach, rad: 4, cd: 10, np: 1, ...o })];
+export const bite = (R = 2.4, v = 1) => [A('bite', 'melee', [0, R * 0.9], [0.34 / v, 0.12, 0.35], 1, { reach: R, chain: 0 })];
+export const pounce = (a = 3, b = 9, rad = 1.8, o = {}) => [A('pounce', 'leap', [a, b], [0.42, 0.45, 0.55], 1.3, { cd: 3.6, rad, ...o })];
+export const ram = (lunge = 13, o = {}) => [A('pounce', 'charge', [4, 13], [0.65, 0.7, 0.8], 1.5, { lunge, cd: 4.5, ...o })];
 
 // key: [name, anim, scale, width, height, hp, speed, damage, poise, echoes, options, drops, attacks]
 const N = {
@@ -153,7 +153,7 @@ const Bo = {
     // phase four
     [A('roar', 'breath', [0, 40], [1, 3, 0.6], 0.5, { cd: 9, reach: 34, arc: 0.93, fx: 'sun', ph: 4 }), A('sweepR', 'spin', [0, 9], [0.6, 1.8, 0.5], 0.8, { cd: 7, reach: 8.6, np: 1, ph: 4 }), A('cast', 'mirror', [0, 44], [0.8, 0.3, 0.4], 0, { cd: 30, n: 2, ph: 4 })])],
 };
-const put = (M, rows, o) => { for (const [k, r] of Object.entries(rows)) { const [name, anim, s, w, h, hp, speed, dmg, poise, echoes, opt, drops, atk] = r; M[k] = { name, anim, s, w, h, hp, speed, dmg, poise, echoes, ...o, ...opt, drops, atk: atk ?? [], key: k }; } };
+export const put = (M, rows, o) => { for (const [k, r] of Object.entries(rows)) { const [name, anim, s, w, h, hp, speed, dmg, poise, echoes, opt, drops, atk] = r; M[k] = { name, anim, s, w, h, hp, speed, dmg, poise, echoes, ...o, ...opt, drops, atk: atk ?? [], key: k }; } };
 export function addHorde(M, S) {
   put(M, N, {}); put(M, E, {}); put(M, T, { terror: 1 }); put(M, Bo, { boss: 1, music: 'boss' });
   for (const k in T) M[k].drops.push(['terror_trophy', 1, 1, 1], ['dewdrop', 1, 1, 0.5], ['echo_stone', 1, 3, 1]);
@@ -177,6 +177,6 @@ export function addHorde(M, S) {
   S.myth.goldenbough = S.myth.goldenbough.filter((l) => l[1]);
 }
 // who fights whom when they meet
-export const RIVALS = { raider: ['gnarl', 'dead', 'beast', 'giant'], gnarl: ['raider', 'dead', 'grove'], dead: ['raider', 'gnarl', 'beast', 'grove', 'flame', 'tribe'], beast: ['raider', 'dead', 'gnarl'], giant: ['raider', 'grove', 'legion'], grove: ['gnarl', 'dead', 'giant', 'raider'], hex: ['raider'], stone: ['raider'], flame: ['forge', 'dead'], tribe: ['fiend', 'forge', 'dead'], fiend: ['tribe', 'forge'], forge: ['flame', 'tribe', 'fiend'], legion: ['pirate', 'clock', 'giant', 'wild'], pirate: ['legion', 'clock', 'wild', 'djinn'], clock: ['legion', 'pirate', 'wild'], wild: ['pirate', 'clock', 'legion'], djinn: ['pirate'], bone: ['void', 'rot'], void: ['bone', 'rot'], rot: ['bone', 'void'], ink: ['gold', 'star', 'dream'], gold: ['ink', 'dream'], star: ['ink'], dream: ['gold', 'ink'] };
+export const RIVALS = { kobold: ['deep', 'dead', 'gnarl'], deep: ['kobold', 'dead', 'stone'], husk: ['raider', 'gnarl', 'beast'], marsh: ['dead', 'gnarl', 'beast'], raider: ['gnarl', 'dead', 'beast', 'giant', 'husk'], gnarl: ['raider', 'dead', 'grove'], dead: ['raider', 'gnarl', 'beast', 'grove', 'flame', 'tribe'], beast: ['raider', 'dead', 'gnarl'], giant: ['raider', 'grove', 'legion'], grove: ['gnarl', 'dead', 'giant', 'raider'], hex: ['raider'], stone: ['raider'], flame: ['forge', 'dead'], tribe: ['fiend', 'forge', 'dead'], fiend: ['tribe', 'forge'], forge: ['flame', 'tribe', 'fiend'], legion: ['pirate', 'clock', 'giant', 'wild'], pirate: ['legion', 'clock', 'wild', 'djinn'], clock: ['legion', 'pirate', 'wild'], wild: ['pirate', 'clock', 'legion'], djinn: ['pirate'], bone: ['void', 'rot'], void: ['bone', 'rot'], rot: ['bone', 'void'], ink: ['gold', 'star', 'dream'], gold: ['ink', 'dream'], star: ['ink'], dream: ['gold', 'ink'] };
 export const TERRORS = Object.keys(T), TERROR_DIM = { grimtusk: 0, skarn: 0, vorago: 0, mother_rot: 0, hollowhorn: 0, magmaw: 1, headsman: 1, tempestra: 2, falling_star: 2, charnel_wyrm: 3, faceless: 3, unmade: 4 };
 export const NEW_FOES = Object.keys(N).filter((k) => !N[k][10].passive), NEW_ANIMALS = Object.keys(N).filter((k) => N[k][10].passive), KEEPERS = Object.keys(E), NEW_BOSSES = Object.keys(Bo);

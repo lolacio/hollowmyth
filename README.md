@@ -11,12 +11,12 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 ## What is in version 1.3
 
 - Five realms: the Verdant Realm, Emberdeep, Skyreach, the Hollow and The Unwritten, with 28 lands, caves, ores and farming
-- 158 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
+- 207 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
 - 20 bosses, ending with Aeonyx, the First Myth, who fights with the moves of everyone you beat before him
 - 12 roaming Terrors that can kill a new hero in one blow, from the first day
 - 41 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
-- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 859 things you can discover
+- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 908 things you can discover
 - Beds: craft one from the wool of your sheep, sleep through the night, level up there, and wake up beside it when you die
 - A scope with 4x and 10x zoom that tells you how strong a creature far away is, compared to you
 - Crouching: slow and quiet, safe at every edge, and enemies notice you from half as far
@@ -65,8 +65,8 @@ Worlds are saved in the browser you play in, so clearing that site's data delete
 | `js/systems.js` | Gates, spells, gadgets, shops, bounties, trials, Creative tools |
 | `js/atlas.js`, `js/codex.js` | Map, compass, index; what lives where, discoveries and tracking |
 | `js/blocks.js`, `js/items.js` | Blocks and items |
-| `js/mobs.js`, `js/horde.js` | What every creature can do |
-| `js/firstborn.js`, `js/bestiary.js`, `js/beasts.js`, `js/wilds.js`, `js/embers.js`, `js/skies.js`, `js/hollows.js`, `js/myths.js`, `js/gods.js`, `js/terrors.js` | Creature models |
+| `js/mobs.js`, `js/horde.js`, `js/swarm.js` | What every creature can do |
+| `js/firstborn.js`, `js/bestiary.js`, `js/beasts.js`, `js/wilds.js`, `js/embers.js`, `js/skies.js`, `js/hollows.js`, `js/myths.js`, `js/gods.js`, `js/terrors.js`, `js/fauna.js`, `js/deeps.js` | Creature models |
 | `js/arsenal.js`, `js/legends.js`, `js/carve.js`, `js/suits.js`, `js/specials.js` | Weapon and armour models, special blows |
 | `js/wild.js` | The living world and the Terrors |
 | `js/ui.js`, `js/quests.js` | Menus, quests |
