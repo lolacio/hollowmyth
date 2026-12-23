@@ -1,4 +1,5 @@
 // Dungeons, arenas, ruins. Each is a pure function of the seed, so any chunk can build its slice.
+import { MONUMENTS } from './monuments.js';
 import { hash2, rng, lerp } from './noise.js';
 import { B, H, SEA, cidx, doorId } from './blocks.js';
 
@@ -28,15 +29,15 @@ export const STRUCTS = {
   trial: { name: 'Trial Ring', dims: [0, 1, 2, 3, 4], spacing: 27, r: 22, clear: 17 },
   // ---- 1.0
   crowmoor: { name: 'The Crow Gibbet', dims: [0], spacing: 30, r: 27, clear: 20, biomes: [3, 5, 7, 8, 2] },
-  sunken: { name: 'Sunken Temple', dims: [0], spacing: 20, r: 92, clear: 8, biomes: [1, 2, 4, 8, 10], deep: 1 },
+  sunken: { name: 'Sunken Temple', dims: [0], spacing: 20, r: 92, clear: 17, rough: 10, biomes: [1, 2, 4, 8, 10], deep: 1 },
   fort: { name: 'Raider Fort', dims: [0], spacing: 19, r: 21, clear: 18, biomes: [2, 3, 4, 5, 6, 7], rough: 13 },
   hexring: { name: 'Witches’ Hollow', dims: [0], spacing: 23, r: 16, clear: 13, biomes: [3, 5, 8, 10] },
-  firstforge: { name: 'The First Forge', dims: [1], spacing: 21, r: 92, clear: 8, biomes: [11, 12, 13], deep: 1 },
-  clockspire: { name: 'The Stopped Observatory', dims: [2], spacing: 20, r: 92, clear: 8, biomes: [15, 16, 17], deep: 1 },
+  firstforge: { name: 'The First Forge', dims: [1], spacing: 21, r: 92, clear: 17, rough: 10, biomes: [11, 12, 13], deep: 1 },
+  clockspire: { name: 'The Stopped Observatory', dims: [2], spacing: 20, r: 92, clear: 16, rough: 9, biomes: [15, 16, 17], deep: 1 },
   skywreck: { name: 'Skyship Wreck', dims: [2], spacing: 17, r: 24, clear: 13, biomes: [15, 16, 17] },
   mythgate: { name: 'The First Gate', dims: [3], spacing: 22, r: 12, clear: 10, biomes: [19, 20, 21, 22] },
-  library: { name: 'The Blank Library', dims: [4], spacing: 15, r: 92, clear: 8, biomes: [23, 25, 26, 27], deep: 1 },
-  dreamvault: { name: 'The Dreaming Vault', dims: [4], spacing: 18, r: 92, clear: 8, biomes: [23, 25, 26, 27], deep: 1 },
+  library: { name: 'The Blank Library', dims: [4], spacing: 15, r: 92, clear: 17, rough: 10, biomes: [23, 25, 26, 27], deep: 1 },
+  dreamvault: { name: 'The Dreaming Vault', dims: [4], spacing: 18, r: 92, clear: 18, rough: 10, biomes: [23, 25, 26, 27], deep: 1 },
   starcourt: { name: 'Court of Last Stars', dims: [4], spacing: 17, r: 22, clear: 17, biomes: [23, 25, 26, 27] },
   mythhall: { name: 'Hall of Lost Heroes', dims: [4], spacing: 19, r: 26, clear: 18, biomes: [23, 25, 26, 27] },
   firstpage: { name: 'The First Page', dims: [4], spacing: 25, r: 36, clear: 29, biomes: [23, 25, 26, 27], rough: 12 },
@@ -388,7 +389,8 @@ const BUILD = {
 };
 
 // Room-graph dungeon: spiral stair, a walk of rooms, elite hall with an altar at the end.
-function dungeon({ g, r, set, fill, spec }, s, P) {
+function dungeon(T, s, P) {
+  const { g, r, set, fill, spec } = T;
   const { x, z } = s, y0 = Math.max(16, s.y - P.depth), cell = 15;
   const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], rooms = new Map(), order = [], links = [];
   const add = (a, b, from) => { const o = { a, b, dist: from ? from.dist + 1 : 0, w: r.int(4, 5), d: r.int(4, 5), tall: r.int(5, 6) }; rooms.set(a + ',' + b, o); order.push(o); if (from) links.push([from, o]); return o; };
@@ -456,7 +458,7 @@ function dungeon({ g, r, set, fill, spec }, s, P) {
     for (const q of [-3, 3]) { const A = X + (hall.dx ? 0 : q), C = Z + (hall.dx ? q : 0); set(A, y0, C, B.loot_chest); spec('loot', A, y0, C, { table: P.tables + '_end' }); set(A + (hall.dx ? 0 : Math.sign(q)), y0, C + (hall.dx ? Math.sign(q) : 0), B.lantern); }
     spec('boss', cx, y0, cz, { mob: P.elite, range: 10, arena: 14, elite: 1 });
   }
-  stair({ g, r, set, fill }, s, P, y0, y0 + order[0].tall);
+  const M = MONUMENTS[s.type]; M?.site(T, s); stair({ g, r, set, fill }, s, P, y0, y0 + order[0].tall); M?.crown(T, s);
 }
 
 // spiral stair from a dungeon floor up to a small hut on the surface
@@ -485,6 +487,8 @@ function stair({ g, r, set, fill }, s, P, y0, ceil0) {
   }
   fill(x, top, z, x, top + 3, z, P.pillar ?? B.pillar);
   for (const [a, b] of [[4, 4], [-4, 4], [-4, -4], [4, -4]]) set(x + a, top, z + b, B.lantern);
+  // steps from the door to the ground, up or down
+  if (!MONUMENTS[s.type]) for (let i = 1, up = 0, Y = s.y; i <= 12; i++) { const Z = z - 5 - i, h = g.height(x, Z); if (i > 1) { if (h < Y) { if (up > 0) break; up = -1; Y--; } else if (h > Y) { if (up < 0) break; up = 1; Y++; } else break; } for (let a = -1; a <= 1; a++) { const q = g.height(x + a, Z); set(x + a, Y, Z, P.floor); for (let j = 1; j <= 14 && Y - j > q - 1; j++) set(x + a, Y - j, Z, B.cobble); if (q > Y || i === 1) fill(x + a, Y + 1, Z, x + a, Math.max(Y + 3, q + 1), Z, 0); } }
   for (const a of [-3, 3]) { set(x + a, top, z - 6, B.pillar); set(x + a, top + 1, z - 6, B.lantern); }
 }
 function realmGate({ r, set, fill, plate, spec }, s, to, frame, pil, lamp, tile, br, under) {
