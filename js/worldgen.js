@@ -11,17 +11,19 @@ export const BIOMES = [
   { key: 'ashlands', name: 'The Ashlands' }, { key: 'cinderwood', name: 'Cinderwood' }, { key: 'spires', name: 'Basalt Spires' }, { key: 'magmafields', name: 'Magma Fields' },
   { key: 'skymeadow', name: 'Gilded Meadows' }, { key: 'auricgrove', name: 'The Auric Grove' }, { key: 'stormcrags', name: 'Storm Crags' }, { key: 'cloudsea', name: 'The Cloudsea' },
   { key: 'bonewastes', name: 'The Bone Wastes' }, { key: 'gloomwood', name: 'The Gloomwood' }, { key: 'titangrave', name: "Titan's Grave" }, { key: 'shatterdark', name: 'The Shattered Dark' },
+  { key: 'goldenbough', name: 'The Goldenbough' }, { key: 'inksea', name: 'The Sea of Ink' }, { key: 'starfall', name: 'Starfall Steppe' }, { key: 'pantheon', name: 'The Shattered Pantheon' }, { key: 'everbloom', name: 'The Everbloom' },
 ];
-const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA, SKYM, AURIC, CRAGS, CSEA, WASTE, GLOOM, TITAN, SHATTER] = BIOMES.map((_, i) => i);
+const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA, SKYM, AURIC, CRAGS, CSEA, WASTE, GLOOM, TITAN, SHATTER, GOLD, INKS, STAR, PANTH, DREAM] = BIOMES.map((_, i) => i);
 export const DIMS = [
   { key: 'verdance', name: 'The Verdant Realm' },
   { key: 'emberdeep', name: 'Emberdeep, Realm of the Forge' },
   { key: 'skyreach', name: 'Skyreach, the Shattered Heights' },
   { key: 'hollow', name: 'The Hollow, Realm Beneath Death' },
+  { key: 'unwritten', name: 'The Unwritten, Where Myths Begin' },
 ];
 export const LAVA_SEA = 34, CLOUD_Y = 64;
 // liquid level of each realm, and the lowest ground a structure may stand on
-export const SEAS = [SEA, LAVA_SEA, 0, 46], MINY = [SEA + 2, 42, 66, 50];
+export const SEAS = [SEA, LAVA_SEA, 0, 46, 58], MINY = [SEA + 2, 42, 66, 50, 62];
 
 // ore table: block, tries per chunk, vein size, minY, maxY
 const ORES = [
@@ -30,12 +32,13 @@ const ORES = [
   [['emberite_ore', 6, 5, 6, 60], ['ruby_ore', 3, 4, 6, 50], ['giantsteel_ore', 1.8, 4, 5, 26], ['runegold_ore', 3, 5, 6, 60], ['coal_ore', 8, 9, 10, 120]],
   [['aether_ore', 7, 5, 50, 130], ['stormsteel_ore', 5, 4, 46, 120], ['coal_ore', 9, 8, 50, 140], ['copper_ore', 6, 6, 50, 140], ['runegold_ore', 4, 5, 46, 110]],
   [['soulglass_ore', 4.5, 4, 6, 60], ['umbrite_ore', 3, 4, 5, 34], ['giantsteel_ore', 3, 5, 6, 50], ['coal_ore', 9, 9, 10, 110], ['ruby_ore', 2.5, 4, 6, 50]],
+  [['star_ore', 5, 4, 6, 70], ['aeonite_ore', 2.6, 4, 5, 36], ['umbrite_ore', 2.5, 4, 5, 34], ['stormsteel_ore', 2.5, 4, 10, 60], ['soulglass_ore', 2, 4, 6, 60], ['myth_ore', 0.8, 3, 5, 24], ['coal_ore', 9, 9, 10, 110]],
 ];
-const HOST = [[B.stone, B.deepstone], [B.emberrock, B.basalt], [B.skystone], [B.voidstone]];
+const HOST = [[B.stone, B.deepstone], [B.emberrock, B.basalt], [B.skystone], [B.voidstone], [B.blankstone, B.ink_stone]];
 
 export class WorldGen {
   constructor(seed, dim = 0, avoid = '') {
-    this.seed = seed; this.dim = dim; this.avoid = new Set(avoid ? avoid.split(';') : []); this.sea = SEAS[dim]; this.minY = MINY[dim];
+    this.seed = seed; this.dim = dim; [this.avoid, this.avoid2] = [0, 1].map((i) => new Set((avoid || '').split('#')[i]?.split(';').filter(Boolean) ?? [])); this.sea = SEAS[dim]; this.minY = MINY[dim];
     const s = (k) => new Noise(hash2(seed, k, dim * 991 + 5));
     this.nC = s(1); this.nH = s(2); this.nM = s(3); this.nR = s(4); this.nT = s(5); this.nW = s(6); this.nA = s(7);
     this.n1 = s(8); this.n2 = s(9); this.n3 = s(10); this.nD = s(11);
@@ -44,7 +47,7 @@ export class WorldGen {
   }
   // terrain height and biome for one column
   raw(x, z) {
-    if (this.dim) return this.dim === 1 ? this.rawEmber(x, z) : this.dim === 2 ? this.rawSky(x, z) : this.rawHollow(x, z);
+    if (this.dim) return this.dim === 1 ? this.rawEmber(x, z) : this.dim === 2 ? this.rawSky(x, z) : this.dim === 3 ? this.rawHollow(x, z) : this.rawMyth(x, z);
     const c = this.nC.fbm2(x / 760, z / 760, 4) + 0.13;
     const hill = this.nH.fbm2(x / 190, z / 190, 4);
     const mMask = smooth(0.06, 0.34, this.nM.fbm2(x / 620 + 40, z / 620, 3)) * smooth(-0.02, 0.15, c);
@@ -104,6 +107,18 @@ export class WorldGen {
     h = clamp(Math.round(h), 14, H - 34);
     return [h, m > 0.5 ? SHATTER : a < -0.17 ? TITAN : t > -0.02 ? GLOOM : WASTE];
   }
+  rawMyth(x, z) {
+    const c = this.nC.fbm2(x / 420, z / 420, 4) + 0.05, hill = this.nH.fbm2(x / 120, z / 120, 4), a = this.nA.fbm2(x / 350, z / 350, 3), t = this.nT.fbm2(x / 330, z / 330, 3);
+    let h = 71 + c * 66 + hill * 15 * smooth(-0.12, 0.08, c); const land = smooth(-0.13, -0.02, c), pm = smooth(0.12, 0.2, a) * land, dm = smooth(0.13, 0.22, -a) * land;
+    if (pm > 0) h = lerp(h, 72 + Math.round((c + hill * 0.5 + 0.25) * 6) * 6, pm); // wide marble steps
+    if (dm > 0) { const w = Math.abs(this.nR.fbm2(x / 150, z / 150, 3)), rim = smooth(0.05, 0.17, w); h = lerp(h, 64 + this.nD.n2(x / 26, z / 26) * 2 + rim * (34 + hill * 26), dm); } // a chasm full of flowers
+    let b = h < 60 ? INKS : pm > 0.5 ? PANTH : dm > 0.5 ? DREAM : t > -0.01 ? GOLD : STAR;
+    if (b === STAR) { // craters
+      const gx = Math.floor(x / 56), gz = Math.floor(z / 56), q = hash2(gx, gz, this.seed + 909); if ((q & 3) < 2) { const R = 7 + ((q >> 3) & 7), X = gx * 56 + 18 + ((q >> 7) & 15), Z = gz * 56 + 18 + ((q >> 12) & 15), d = Math.hypot(x - X, z - Z) / R; if (d < 1.35) h += d < 1 ? (d * d - 1) * R * 0.55 + 2 : (1.35 - d) * 5.7; }
+    }
+    if (b === INKS && this.nD.n2(x / 40, z / 40) > 0.42) h = 60 + this.nD.n2(x / 9, z / 9) * 1.5;
+    return [clamp(Math.round(h), 40, H - 40), b];
+  }
   chunkCols(cx, cz) {
     const k = cx * 100003 + cz; let c = this.cols.get(k);
     if (c) return c;
@@ -150,7 +165,7 @@ export class WorldGen {
   }
 
   fillBase(out, col, X0, Z0) {
-    const ember = this.dim === 1; if (this.dim > 1) return this.dim === 2 ? this.fillSky(out, col, X0, Z0) : this.fillHollow(out, col, X0, Z0);
+    const ember = this.dim === 1; if (this.dim > 1) return this.dim === 2 ? this.fillSky(out, col, X0, Z0) : this.dim === 3 ? this.fillHollow(out, col, X0, Z0) : this.fillMyth(out, col, X0, Z0);
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
       const h = col.h[z + 16 * x], b = col.b[z + 16 * x], base = H * (z + 16 * x);
       const jit = hash2(X0 + x, Z0 + z, this.seed) & 3;
@@ -199,6 +214,15 @@ export class WorldGen {
     }
   }
 
+  fillMyth(out, col, X0, Z0) {
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const q = z + 16 * x, h = col.h[q], b = col.b[q], base = H * q, X = X0 + x, Z = Z0 + z, jit = hash2(X, Z, this.seed) & 3, tiled = b === PANTH && this.nD.n2(X / 22, Z / 22) + (jit - 1.5) * 0.06 > -0.05;
+      const top = h <= this.sea ? B.ink_sand : b === GOLD ? B.gilt_grass : b === STAR ? B.star_grass : b === DREAM ? B.dream_grass : b === INKS ? B.ink_sand : tiled ? B.myth_tile : B.gilt_grass, sub = b === INKS || h <= this.sea ? B.ink_sand : b === STAR ? B.blankstone : tiled ? B.myth_brick : B.gilt_soil;
+      for (let y = 0; y <= h; y++) out[base + y] = y < 2 ? B.bedrock : y === h ? top : y > h - 4 ? sub : y < 26 + jit || (b === INKS && y < 50) ? B.ink_stone : B.blankstone;
+      for (let y = h + 1; y <= this.sea; y++) out[base + y] = B.water;
+    }
+  }
+
   // caves: noise sampled on a coarse grid then interpolated
   carve(out, col, X0, Z0) {
     const NY = H / 8 + 1, g = [new Float32Array(25 * NY), new Float32Array(25 * NY), new Float32Array(25 * NY)];
@@ -209,7 +233,7 @@ export class WorldGen {
       g[1][q] = this.n2.n3(x / 46, y / 32, z / 46);
       g[2][q] = this.n3.n3(x / 74, y / 38, z / 74);
     }
-    const lavaY = [9, 12, 0, 8][this.dim], S = (a, x, y, z) => {
+    const lavaY = [9, 12, 0, 8, 7][this.dim], S = (a, x, y, z) => {
       const i = x >> 2, k = z >> 2, j = y >> 3, fx = (x & 3) / 4, fz = (z & 3) / 4, fy = (y & 7) / 8;
       const q = j + NY * (k + 5 * i), qx = q + NY * 5, qz = q + NY, qxz = qx + NY;
       const e = (p) => a[p] + (a[p + 1] - a[p]) * fy;
@@ -252,7 +276,7 @@ export class WorldGen {
       if (out[base + y] || (this.dim === 2 && !out[base + y + 1] && y > this.chunkCols(cx, cz).h[z + 16 * x])) continue;
       while (y > 4 && !out[base + y - 1]) y--;
       const f = out[base + y - 1];
-      if (y > 10 && host.includes(f)) out[base + y] = r() < 0.22 ? (this.dim === 2 ? B.sky_crystal : B.crystal) : this.dim === 1 ? B.ember_shoot : this.dim === 2 ? B.skybloom : this.dim === 3 ? (r() < 0.8 ? B.gloom_sprout : B.watcher) : r() < 0.75 ? B.glowcap : B.redcap;
+      if (y > 10 && host.includes(f)) out[base + y] = r() < 0.22 ? (this.dim === 2 ? B.sky_crystal : this.dim === 4 ? B.star_crystal : B.crystal) : this.dim === 1 ? B.ember_shoot : this.dim === 2 ? B.skybloom : this.dim === 3 ? (r() < 0.8 ? B.gloom_sprout : B.watcher) : this.dim === 4 ? (r() < 0.6 ? B.star_bloom : B.dream_lily) : r() < 0.75 ? B.glowcap : B.redcap;
     }
     // Mythcore sits at the very bottom of the Verdant Realm. It has its own dice so nothing older moves.
     if (this.dim === 0) { const q = rng(hash2(cx, cz, this.seed + 4242)); if (q() < 0.4) { const x = q.int(1, 14), y = q.int(5, 13), z = q.int(1, 14); for (let i = 0; i < 3; i++) { const j = cidx(x + (i === 1 ? 1 : 0), y + (i === 2 ? 1 : 0), z); if (host.includes(out[j])) out[j] = B.myth_ore; } } }
@@ -283,6 +307,11 @@ export class WorldGen {
         case WASTE: id = p < 0.06 ? B.dead_reed : p < 0.064 ? B.watcher : 0; break;
         case GLOOM: id = p < 0.2 ? B.gloom_sprout : p < 0.21 ? B.watcher : p < 0.218 ? B.nightshade : 0; break;
         case TITAN: id = p < 0.03 ? B.dead_reed : p < 0.034 ? B.bone_block : 0; break;
+        case GOLD: id = p < 0.24 ? B.gilt_tuft : p < 0.27 ? B.dawnbell : p < 0.275 ? B.berry_bush : p > 0.994 ? B.mint : 0; break;
+        case INKS: id = h > this.sea && p < 0.1 ? B.ink_reed : 0; break;
+        case STAR: id = p < 0.06 ? B.star_bloom : p < 0.12 ? B.gilt_tuft : p < 0.132 ? B.star_crystal : 0; break;
+        case PANTH: id = out[i] === B.gilt_grass ? (p < 0.3 ? B.gilt_tuft : p < 0.34 ? B.dawnbell : 0) : p < 0.01 ? B.dawnbell : 0; break;
+        case DREAM: id = p < 0.16 ? B.dream_lily : p < 0.2 ? B.fern : p < 0.215 ? B.star_bloom : p > 0.99 ? B.nightshade : 0; break;
         case SHATTER: id = p < 0.03 ? B.gloom_sprout : p < 0.036 ? B.crystal : 0; break;
       }
       if (id) out[i + 1] = id;
@@ -291,11 +320,11 @@ export class WorldGen {
 
   trees(cx, cz, set) {
     const r = rng(hash2(cx, cz, this.seed + 303)), mid = this.chunkCols(cx, cz).b[136];
-    const n = { [ELDER]: 8, [SILVER]: 7, [AMBER]: 6, [MEADOW]: r() < 0.35 ? 1 : 0, [FROST]: 4, [MIRE]: 4, [GLIM]: 5, [PEAKS]: 2, [CINDER]: 6, [SKYM]: 1, [AURIC]: 7, [CRAGS]: 1, [GLOOM]: 5, [TITAN]: this.dim === 3 && r() < 0.5 ? 1 : 0, [WASTE]: this.dim === 3 && r() < 0.12 ? 1 : 0 }[mid] ?? 0;
+    const n = { [ELDER]: 8, [SILVER]: 7, [AMBER]: 6, [MEADOW]: r() < 0.35 ? 1 : 0, [FROST]: 4, [MIRE]: 4, [GLIM]: 5, [PEAKS]: 2, [CINDER]: 6, [SKYM]: 1, [AURIC]: 7, [CRAGS]: 1, [GLOOM]: 5, [TITAN]: this.dim === 3 && r() < 0.5 ? 1 : 0, [WASTE]: this.dim === 3 && r() < 0.12 ? 1 : 0, [GOLD]: 5, [STAR]: this.dim === 4 && r() < 0.45 ? 1 : 0, [PANTH]: 2, [DREAM]: 4, [INKS]: this.dim === 4 && r() < 0.35 ? 1 : 0 }[mid] ?? 0;
     for (let i = 0; i < n; i++) {
       const x = cx * 16 + r.int(0, 15), z = cz * 16 + r.int(0, 15), s = rng(hash2(x, z, this.seed));
       const b = this.biome(x, z), h = this.height(x, z);
-      if (this.caveMouth(x, z) || (this.dim === 1 ? h < LAVA_SEA + 2 : h < this.sea || !h) || this.structs.blocked(x, z)) continue;
+      if (this.caveMouth(x, z) || (this.dim === 1 ? h < LAVA_SEA + 2 : (h < this.sea && b !== INKS) || !h) || this.structs.blocked(x, z)) continue;
       if (b === ELDER || b === MEADOW) (s() < 0.14 ? bigOak : oak)(set, s, x, h, z, 'oak');
       else if (b === SILVER) tall(set, s, x, h, z, 'silver');
       else if (b === AMBER) (s() < 0.1 ? bigOak : oak)(set, s, x, h, z, 'amber');
@@ -306,11 +335,16 @@ export class WorldGen {
       else if (b === SKYM || b === AURIC) (s() < 0.18 ? bigOak : s() < 0.4 ? oak : tall)(set, s, x, h, z, 'auric');
       else if (b === CRAGS) { const n = s.int(3, 8); for (let y = 0; y <= n; y++) for (const [i, k, f] of [[0, 0, 1], [1, 0, 0.6], [0, 1, 0.45], [-1, 0, 0.3]]) if (y <= n * f) set(x + i, h + y, z + k, y > n * f - 1 && f === 1 ? B.storm_glow : B.skystone); }
       else if (b === GLOOM) gloomTree(set, s, x, h, z);
+      else if (b === GOLD) (s() < 0.07 ? giantTree : s() < 0.4 ? bigOak : oak)(set, s, x, h, z, 'dawn');
+      else if (b === DREAM) (s() < 0.34 ? giantBloom : s() < 0.5 ? glimLike : tall)(set, s, x, h, z, 'dream');
+      else if (b === STAR) starShard(set, s, x, h, z);
+      else if (b === PANTH) ruin(set, s, x, h, z);
+      else if (b === INKS) inkSpire(set, s, x, h, z);
       else if (b === TITAN || b === WASTE) (b === WASTE && s() < 0.6 ? deadTree : ribs)(set, s, x, h, z);
     }
   }
 }
-const SOFT = new Set([B.tall_grass, B.fern, B.amber_tuft, B.bluebell, B.sunpetal, B.redcap, B.reeds, B.ember_shoot, B.ashweed, B.berry_bush, B.glowcap, B.frostbloom, B.mint, B.fire_lily, B.nightshade, B.skybloom, B.gold_tuft, B.gloom_sprout, B.watcher, B.dead_reed]);
+const SOFT = new Set([B.tall_grass, B.fern, B.amber_tuft, B.bluebell, B.sunpetal, B.redcap, B.reeds, B.ember_shoot, B.ashweed, B.berry_bush, B.glowcap, B.frostbloom, B.mint, B.fire_lily, B.nightshade, B.skybloom, B.gold_tuft, B.gloom_sprout, B.watcher, B.dead_reed, B.gilt_tuft, B.dawnbell, B.star_bloom, B.dream_lily, B.ink_reed]);
 
 function blob(set, s, x, y, z, rx, ry, id, hole = 0.12) {
   const R = Math.ceil(rx), Y = Math.ceil(ry);
@@ -396,4 +430,28 @@ function ribs(set, s, x, h, z) {
   for (const m of [-1, 1]) for (let i = 0; i <= 26; i++) { const u = (i / 26) * (m > 0 ? 1.42 : 1.2 + s() * 0.02), r = Math.cos(u) * R * m, y = h - 1 + Math.sin(u) * H2; for (let q = 0; q < (i < 12 ? 2 : 1); q++) set(Math.round(x + cx * r - cz * q), Math.round(y), Math.round(z + cz * r + cx * q), B.old_bone); }
   line(set, x - cz * 4, h, z + cx * 4, x + cz * 4, h, z - cx * 4, B.old_bone);
 }
+// a golden tree the size of a tower
+function giantTree(set, s, x, h, z) {
+  const t = 26 + s.int(0, 8), L = B.dawn_leaves, G = B.dawn_log, n = 7; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + s(), l = 5 + s() * 4, y = h + t - 9 + s() * 9, X = Math.round(x + Math.cos(a) * l), Z = Math.round(z + Math.sin(a) * l); blob(set, s, X, Math.round(y) + 1, Z, 4.6, 3, L, 0.08); line(set, x, h + t - 12, z, X, Math.round(y), Z, G); for (let k = 0; k < 5; k++) { const q = s() * 6.28, m = s.int(2, 6); for (let j = 0; j < m; j++) set(Math.round(X + Math.cos(q) * 3.6), Math.round(y) - 1 - j, Math.round(Z + Math.sin(q) * 3.6), j === m - 1 && k === 0 ? B.lamp_yellow : L, true); } }
+  blob(set, s, x, h + t + 1, z, 7, 4.2, L, 0.06);
+  for (let y = -1; y <= t; y++) { const w = y < 3 ? 2 : 1; for (let i = -w; i <= w; i++) for (let k = -w; k <= w; k++) if (Math.abs(i) + Math.abs(k) < w * 2) set(x + i, h + y, z + k, G); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + s() * 0.5; for (let q = 2; q < 7; q++) { const Y = Math.max(0, 3 - (q - 2)); for (let j = -2; j <= Y; j++) set(Math.round(x + Math.cos(a) * q), h + j, Math.round(z + Math.sin(a) * q), G); } }
+}
+// a flower you can stand under
+function giantBloom(set, s, x, h, z) {
+  const t = 10 + s.int(0, 9), a = s() * 6.28, X = Math.round(x + Math.cos(a) * 2), Z = Math.round(z + Math.sin(a) * 2), Y = h + t, R = 5 + s() * 2; line(set, x, h, z, x, h + (t >> 1), z, B.dream_log); line(set, x, h + (t >> 1), z, X, Y, Z, B.dream_log);
+  for (let i = -8; i <= 8; i++) for (let k = -8; k <= 8; k++) { const d = Math.hypot(i, k), q = Math.atan2(k, i), lobe = R * (0.62 + 0.38 * Math.abs(Math.cos(q * 2.5 + a))); if (d > lobe) continue; set(X + i, Y + 1 + Math.round((d * d) / (R * 1.9)), Z + k, d < 1.8 ? B.lamp_yellow : B.dream_leaves, d >= 1.8); }
+  for (const q of [0.33, 0.6]) { const b = a + q * 9; for (let i = 1; i < 4; i++) for (const w of [0, 1]) set(Math.round(x + Math.cos(b) * i + (w ? Math.sin(b) : 0)), h + Math.round(t * q) + (i > 2 ? 0 : 1), Math.round(z + Math.sin(b) * i - (w ? Math.cos(b) : 0)), B.dream_leaves, true); }
+}
+function glimLike(set, s, x, h, z) { const t = 8 + s.int(0, 5); blob(set, s, x, h + t + 1, z, 4.4, 2, B.dream_leaves, 0.1); for (let i = 0; i < 14; i++) { const a = s() * 6.28, r = 2 + s() * 2.2, n = s.int(2, 6); for (let y = 0; y < n; y++) set(Math.round(x + Math.cos(a) * r), h + t - y, Math.round(z + Math.sin(a) * r), B.dream_leaves, true); } for (let y = 1; y <= t; y++) set(x, h + y, z, B.dream_log); }
+// a splinter of a star, still leaning the way it fell
+function starShard(set, s, x, h, z) { const n = 5 + s.int(0, 9), a = s() * 6.28, q = 0.25 + s() * 0.35; for (let y = -2; y <= n; y++) { const r = 1.7 * (1 - y / (n + 1)) + 0.2, X = x + Math.cos(a) * y * q, Z = z + Math.sin(a) * y * q; for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) if (Math.abs(i) + Math.abs(k) <= r * 1.3) set(Math.round(X) + i, h + y, Math.round(Z) + k, B.star_rock); } for (let i = 0; i < 5; i++) { const b = s() * 6.28, d = 2 + s() * 3; set(Math.round(x + Math.cos(b) * d), h + 1, Math.round(z + Math.sin(b) * d), B.star_crystal, true); } }
+// columns, arches and steps of a temple nobody finished telling
+function ruin(set, s, x, h, z) {
+  const k = s(), C = (X, Z, n) => { set(X, h, Z, B.myth_brick); for (let y = 1; y <= n; y++) set(X, h + y, Z, B.myth_pillar); };
+  if (k < 0.45) { const n = 3 + s.int(0, 9); C(x, z, n); if (n > 8) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) set(x + i, h + n + 1, z + j, i || j ? B.myth_slab : B.myth_brick); }
+  else if (k < 0.75) { const n = 7 + s.int(0, 5), w = 5, d = s() < 0.5, whole = s() < 0.6; for (const m of [0, w]) C(x + (d ? m : 0), z + (d ? 0 : m), n); for (let i = -1; i <= w + 1; i++) if (whole || i < 3) { set(x + (d ? i : 0), h + n + 1, z + (d ? 0 : i), B.myth_brick); set(x + (d ? i : 0), h + n + 2, z + (d ? 0 : i), i % 2 ? B.myth_slab : B.gilded_marble); } }
+  else { const l = 5 + s.int(0, 5), a = s() < 0.5; for (let i = 0; i < l; i++) if (i % 4 !== 3) set(x + (a ? i : 0), h + 1, z + (a ? 0 : i), B.myth_pillar); set(x, h + 1, z + (a ? 1 : 0), B.myth_glow); }
+}
+function inkSpire(set, s, x, h, z) { const n = 14 + s.int(0, 16) + Math.max(0, 58 - h), a = s() * 6.28; for (let y = -2; y <= n; y++) { const u = y / n, r = 2.6 * (1 - u) + 0.3, X = Math.round(x + Math.cos(a) * u * u * 5), Z = Math.round(z + Math.sin(a) * u * u * 5); for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) if (i * i + k * k <= r * r) set(X + i, h + y, Z + k, y > n - 3 ? B.ink_glow : B.ink_stone); } }
 function deadTree(set, s, x, h, z) { const t = 4 + s.int(0, 4); for (let y = 0; y <= t; y++) set(x, h + y, z, B.old_bone); for (let i = 0; i < 3; i++) { const a = i * 2.1 + s(), l = 2 + s() * 2; line(set, x, h + t - 1, z, x + Math.cos(a) * l, h + t + s.int(0, 2), z + Math.sin(a) * l, B.old_bone); } }

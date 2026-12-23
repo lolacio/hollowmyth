@@ -4,7 +4,7 @@ import { B, H, SEA, cidx, doorId } from './blocks.js';
 
 // spacing in chunks, r = reach in blocks, clear = no trees within this many blocks
 export const STRUCTS = {
-  waystone: { name: 'Waystone', dims: [0, 1, 2, 3], spacing: 10, r: 6, clear: 5 },
+  waystone: { name: 'Waystone', dims: [0, 1, 2, 3, 4], spacing: 10, r: 6, clear: 5 },
   camp: { name: 'Gnarl Camp', dims: [0], spacing: 12, r: 12, clear: 11, biomes: [2, 3, 4, 5] },
   tower: { name: 'Ruined Watchtower', dims: [0], spacing: 15, r: 9, clear: 8, biomes: [2, 3, 4, 5, 6, 7, 10] },
   barrow: { name: 'Barrow Crypt', dims: [0], spacing: 17, r: 92, clear: 8, biomes: [2, 3, 4, 5, 6, 7, 10] },
@@ -25,9 +25,23 @@ export const STRUCTS = {
   voidgate: { name: 'Umbral Gate', dims: [2], spacing: 22, r: 12, clear: 10, biomes: [15, 16, 17] },
   ossuary: { name: 'Eclipse Ossuary', dims: [3], spacing: 16, r: 92, clear: 8, biomes: [19, 20, 21, 22], deep: 1 },
   titancourt: { name: "The Colossus' Court", dims: [3], spacing: 24, r: 30, clear: 24, biomes: [19, 21, 22] },
-  trial: { name: 'Trial Ring', dims: [0, 1, 2, 3], spacing: 27, r: 22, clear: 17 },
+  trial: { name: 'Trial Ring', dims: [0, 1, 2, 3, 4], spacing: 27, r: 22, clear: 17 },
+  // ---- 1.0
+  crowmoor: { name: 'The Crow Gibbet', dims: [0], spacing: 30, r: 27, clear: 20, biomes: [3, 5, 7, 8, 2] },
+  sunken: { name: 'Sunken Temple', dims: [0], spacing: 20, r: 92, clear: 8, biomes: [1, 2, 4, 8, 10], deep: 1 },
+  fort: { name: 'Raider Fort', dims: [0], spacing: 19, r: 21, clear: 18, biomes: [2, 3, 4, 5, 6, 7], rough: 13 },
+  hexring: { name: 'Witches’ Hollow', dims: [0], spacing: 23, r: 16, clear: 13, biomes: [3, 5, 8, 10] },
+  firstforge: { name: 'The First Forge', dims: [1], spacing: 21, r: 92, clear: 8, biomes: [11, 12, 13], deep: 1 },
+  clockspire: { name: 'The Stopped Observatory', dims: [2], spacing: 20, r: 92, clear: 8, biomes: [15, 16, 17], deep: 1 },
+  skywreck: { name: 'Skyship Wreck', dims: [2], spacing: 17, r: 24, clear: 13, biomes: [15, 16, 17] },
+  mythgate: { name: 'The First Gate', dims: [3], spacing: 22, r: 12, clear: 10, biomes: [19, 20, 21, 22] },
+  library: { name: 'The Blank Library', dims: [4], spacing: 15, r: 92, clear: 8, biomes: [23, 25, 26, 27], deep: 1 },
+  dreamvault: { name: 'The Dreaming Vault', dims: [4], spacing: 18, r: 92, clear: 8, biomes: [23, 25, 26, 27], deep: 1 },
+  starcourt: { name: 'Court of Last Stars', dims: [4], spacing: 17, r: 22, clear: 17, biomes: [23, 25, 26, 27] },
+  mythhall: { name: 'Hall of Lost Heroes', dims: [4], spacing: 19, r: 26, clear: 18, biomes: [23, 25, 26, 27] },
+  firstpage: { name: 'The First Page', dims: [4], spacing: 25, r: 36, clear: 29, biomes: [23, 25, 26, 27], rough: 12 },
 };
-const OLD = 9; // how many types existed before 0.2
+const OLD = 9, OLD2 = 21; // how many types existed before 0.2, and before 1.0
 const KEYS = Object.keys(STRUCTS);
 
 export class Structures {
@@ -56,7 +70,7 @@ export class Structures {
   // newer structures keep clear of older ones, and of land already built on when an older world was updated
   crowded(type, T, x, z) {
     const ix = KEYS.indexOf(type), g = this.gen; if (ix < OLD) return false;
-    if (g.dim < 2 && g.avoid.size) { const q = Math.ceil((T.r + 40) / 64); for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) if (g.avoid.has(g.dim + '|' + ((x >> 6) + a) + ',' + ((z >> 6) + b))) return true; }
+    const hit = (k) => g.avoid.has(k) || (ix >= OLD2 && g.avoid2.has(k)); if ((g.dim < 2 && g.avoid.size) || (ix >= OLD2 && g.avoid2.size)) { const q = Math.ceil((T.r + 40) / 64); for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) if (hit(g.dim + '|' + ((x >> 6) + a) + ',' + ((z >> 6) + b))) return true; }
     for (let i = 0; i < ix; i++) { const k = KEYS[i], O = STRUCTS[k]; if (!O.dims.includes(g.dim)) continue; const deep = T.deep && (O.deep || k === 'barrow' || k === 'bastion' || k === 'weaver'); if (this.around(x, z, deep ? T.r * 0.7 + O.r * 0.7 : T.clear + O.clear + 6, k).length) return true; }
     return false;
   }
@@ -141,7 +155,7 @@ const brick = (r) => () => { const v = r(); return v < 0.62 ? B.stone_brick : v 
 const BUILD = {
   waystone({ g, r, set, plate, spec }, s) {
     const { x, y, z } = s, br = brick(r);
-    plate(x, z, y, 3, (a, b) => (Math.abs(a) + Math.abs(b) < 2 ? B.rune_brick : g.dim ? [0, B.basalt, B.marble_tile, B.void_tile][g.dim] : br()), [B.stone, B.basalt, B.skystone, B.voidstone][g.dim]);
+    plate(x, z, y, 3, (a, b) => (Math.abs(a) + Math.abs(b) < 2 ? B.rune_brick : g.dim ? [0, B.basalt, B.marble_tile, B.void_tile, B.myth_tile][g.dim] : br()), [B.stone, B.basalt, B.skystone, B.voidstone, B.blankstone][g.dim]);
     set(x, y + 1, z, B.waystone); spec('waystone', x, y + 1, z);
     for (const [a, b] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) { const n = r.int(1, 3); for (let i = 1; i <= n; i++) set(x + a, y + i, z + b, B.pillar); if (n > 1) set(x + a, y + n + 1, z + b, B.lantern); }
   },
@@ -230,7 +244,7 @@ const BUILD = {
   skygate(T, s) { realmGate(T, s, 'sky', B.sky_frame, B.marble_pillar, B.lamp_blue, B.marble_tile, B.marble_brick, B.stone); },
   voidgate(T, s) { realmGate(T, s, 'void', B.void_frame, B.old_bone, B.lamp_purple, B.void_tile, B.void_brick, B.skystone); },
   trial({ g, r, set, fill, plate, spec }, s) {
-    const { x, y, z } = s, M = [[B.cobble, B.stone_brick, B.stone], [B.forge_tile, B.forge_brick, B.basalt], [B.marble_tile, B.marble_brick, B.skystone], [B.void_tile, B.void_brick, B.voidstone]][g.dim];
+    const { x, y, z } = s, M = [[B.cobble, B.stone_brick, B.stone], [B.forge_tile, B.forge_brick, B.basalt], [B.marble_tile, B.marble_brick, B.skystone], [B.void_tile, B.void_brick, B.voidstone], [B.myth_tile, B.myth_brick, B.blankstone]][g.dim];
     plate(x, z, y, 15, (a, b) => { const d = Math.hypot(a, b); return d < 2.5 || Math.abs(d - 12) < 0.7 ? M[1] : M[0]; }, M[2]);
     for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283, X = Math.round(x + Math.cos(a) * 14), Z = Math.round(z + Math.sin(a) * 14), h = i % 4 === 2 ? 0 : 2 + r.int(0, 3); fill(X, y + 1, Z, X, y + h, Z, M[1]); if (h) set(X, y + h + 1, Z, i % 2 ? B.lamp_orange : M[1]); }
     set(x, y + 1, z, B.trial_stone); spec('trial', x, y + 1, z, { arena: 14 });
@@ -306,6 +320,66 @@ const BUILD = {
     fill(x - 3, y0 - 1, z - 3, x + 3, y0 + 5, z + 3, P.wall); fill(x - 2, y0, z - 2, x + 2, y0 + 4, z + 2, 0); fill(x - 2, y0 - 1, z - 2, x + 2, y0 - 1, z + 2, P.floor);
     stair(T, s, P, y0, y0 + 5); fill(x - 2, y0 - 1, z + 3, x + 2, y0 + 4, oz + 1, (X, Y) => (Y === y0 - 1 ? P.floor : Math.abs(X - x) === 2 || Y === y0 + 4 ? P.wall : 0));
   },
+  mythgate(T, s) { realmGate(T, s, 'myth', B.myth_frame, B.myth_pillar, B.lamp_yellow, B.myth_tile, B.myth_brick, B.voidstone); },
+  sunken(T, s) { dungeon(T, s, { wall: B.tide_brick, floor: B.tide_tile, slab: B.tide_slab, accent: B.tide_glow, light: B.lamp_teal, junk: B.barrel, decor: B.coral, hazard: B.water, depth: 28, rooms: 12, tables: 'sunken', mobs: [['draugr', 'draugr', 'bone_archer'], ['mirelurk', 'draugr'], ['cave_bat', 'cave_bat', 'cave_bat'], ['crystalback'], ['gargoyle', 'draugr']], elite: 'tide_captain', boss: 'thalassor', hut: B.tide_brick, hut2: B.mossy_brick }); },
+  firstforge(T, s) { dungeon(T, s, { wall: B.basalt, floor: B.forge_tile, slab: B.forge_slab, accent: B.forge_glow, light: B.lamp_orange, junk: B.anvil, decor: B.ember_shoot, hazard: B.lava, depth: 24, rooms: 13, tables: 'firstforge', mobs: [['fire_elemental', 'fire_elemental'], ['furnace_knight'], ['charred', 'charred', 'ash_wraith'], ['magma_crab', 'lava_slug'], ['chain_devil', 'charred']], elite: 'forge_keeper', boss: 'pyrrhaxis', hut: B.forge_brick, hut2: B.basalt }); },
+  clockspire(T, s) { dungeon(T, s, { wall: B.clock_brick, floor: B.clock_tile, slab: B.clock_slab, accent: B.clock_glow, light: B.lamp_yellow, junk: B.bookshelf, decor: B.sky_crystal, hazard: B.water, depth: 24, rooms: 14, tables: 'clockspire', pillar: B.marble_pillar, mobs: [['clockwork_soldier', 'clockwork_soldier'], ['clockwork_hound', 'clockwork_hound', 'volt_orb'], ['rune_sentry', 'clockwork_soldier'], ['volt_orb', 'volt_orb', 'volt_orb']], elite: 'star_knight', boss: 'orrery', hut: B.clock_brick, hut2: B.marble_brick }); },
+  library(T, s) { dungeon(T, s, { wall: B.ink_brick, floor: B.ink_tile, slab: B.ink_slab, accent: B.ink_glow, light: B.lamp_white, junk: B.bookshelf, decor: B.bookshelf, hazard: B.water, depth: 26, rooms: 16, tables: 'library', pillar: B.myth_pillar, mobs: [['page_swarm', 'page_swarm'], ['ink_knight', 'ink_blot'], ['ink_blot', 'ink_blot', 'ink_blot'], ['ink_knight', 'page_swarm']], elite: 'inkbound', boss: 'seraphel', hut: B.myth_brick, hut2: B.ink_brick }); },
+  dreamvault(T, s) { dungeon(T, s, { wall: B.rib_brick, floor: B.void_tile, slab: B.void_slab, accent: B.geode, light: B.lamp_purple, junk: B.geode, decor: B.star_crystal, hazard: B.lava, depth: 26, rooms: 15, tables: 'dreamvault', pillar: B.old_bone, mobs: [['dream_moth', 'dream_moth'], ['paradox', 'dream_moth'], ['chimera'], ['star_scorpion', 'dream_moth'], ['paradox', 'paradox']], elite: 'titan_shard', boss: 'velkaroth', hut: B.rib_brick, hut2: B.geode }); },
+  // cages, dead trees and a great many crows
+  crowmoor({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s; plate(x, z, y, 19, (a, b) => { const d = Math.hypot(a, b); return d < 3 ? B.crypt_brick : Math.abs(d - 11) < 0.7 ? B.cracked_brick : r() < 0.16 ? B.gravel : r() < 0.3 ? B.mire_grass : B.mud; }, B.dirt);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.2, X = Math.round(x + Math.cos(a) * 16), Z = Math.round(z + Math.sin(a) * 16), h = 8 + r.int(0, 4), dx = -Math.sign(Math.round(Math.cos(a))), dz = dx ? 0 : -Math.sign(Math.sin(a)); fill(X, y + 1, Z, X, y + h, Z, B.char_log); for (let q = 1; q < 5; q++) set(X + dx * q, y + h - (q === 1 ? 1 : 0), Z + dz * q, B.char_log); const cx = X + dx * 4, cz = Z + dz * 4, cy = y + h - 5; fill(cx, cy + 3, cz, cx, y + h - 1, cz, B.old_bone); for (let j = 0; j < 3; j++) for (const [p, q] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) set(cx + p, cy + j, cz + q, B.char_log); for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { set(cx + p, cy + 3, cz + q, B.char_log); if (!p || !q) set(cx + p, cy - 1, cz + q, B.char_log); } set(cx, cy, cz, i % 2 ? B.bone_block : B.lamp_purple); }
+    for (let i = 0; i < 44; i++) { const a = r() * 6.28, d = 5 + r() * 13; set(Math.round(x + Math.cos(a) * d), y + 1, Math.round(z + Math.sin(a) * d), r.pick([B.crow_nest, B.crow_nest, B.deadbush, B.nightshade, B.redcap])); }
+    for (const [a, b] of [[7, 0], [-7, 0], [0, 7], [0, -7]]) { fill(x + a, y + 1, z + b, x + a, y + 2, z + b, B.crypt_brick); set(x + a, y + 3, z + b, B.lamp_purple); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'morrigane', arena: 19 });
+  },
+  // a square of sharpened logs with a tower at each corner and the spoils in the longhouse
+  fort({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s, W = 12; for (let a = -W - 1; a <= W + 1; a++) for (let b = -W - 1; b <= W + 1; b++) { fill(x + a, y + 1, z + b, x + a, y + 13, z + b, 0); const h = g.height(x + a, z + b), e = Math.max(Math.abs(a), Math.abs(b)); set(x + a, y, z + b, e < W && r() < 0.5 ? B.gravel : B.dirt); for (let i = 1; i <= Math.min(12, Math.max(1, y - h)); i++) set(x + a, y - i, z + b, B.cobble); if (e === W && !(b === -W && Math.abs(a) < 2)) { const t = 4 + ((a + b) & 1); fill(x + a, y + 1, z + b, x + a, y + t, z + b, B.palisade); } if (e === W - 1 && !(b === -W + 1 && Math.abs(a) < 3)) set(x + a, y + 3, z + b, B.wood_slab); }
+    for (const [p, q] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const X = x + p * W, Z = z + q * W; for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) fill(X + a, y - 3, Z + b, X + a, y + 11, Z + b, B.oak_log); fill(X - 2, y + 8, Z - 2, X + 2, y + 8, Z + 2, B.oak_planks); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { if (Math.max(Math.abs(a), Math.abs(b)) === 2 && (a + b) & 1) set(X + a, y + 9, Z + b, B.palisade); set(X + a, y + 12, Z + b, B.thatch); } fill(X - 1, y + 13, Z - 1, X + 1, y + 13, Z + 1, B.thatch); set(X, y + 9, Z, B.lantern); for (let j = 1; j <= 8; j++) set(X - p, y + j, Z, B.oak_log); for (let j = 1; j <= 8; j++) set(X - p * 2, y + j, Z, p > 0 ? B.ladder_1 : B.ladder_3); }
+    for (const p of [-2, 2]) { fill(x + p, y + 1, z - W, x + p, y + 7, z - W, B.oak_log); set(x + p, y + 8, z - W, B.lantern); } fill(x - 2, y + 6, z - W, x + 2, y + 6, z - W, B.oak_log);
+    // longhouse
+    for (let a = -6; a <= 6; a++) for (let b = 4; b <= 10; b++) { const e = Math.abs(a) === 6 || b === 4 || b === 10, ro = Math.abs(b - 7); set(x + a, y, z + b, B.oak_planks); if (e && !(b === 4 && Math.abs(a) < 1)) fill(x + a, y + 1, z + b, x + a, y + 3, z + b, (Math.abs(a) === 6 && (b === 4 || b === 10)) || a % 3 === 0 ? B.oak_log : B.timber); if (Math.abs(a) === 6 && ro < 3) fill(x + a, y + 4, z + b, x + a, y + 6 - ro, z + b, B.timber); set(x + a, y + 7 - ro, z + b, B.thatch); }
+    set(x, y + 4, z + 7, B.lantern); for (const p of [-4, 4]) { set(x + p, y + 1, z + 8, B.loot_chest); spec('loot', x + p, y + 1, z + 8, { table: 'fort' }); set(x + p - 1, y + 1, z + 6, B.barrel); set(x + p, y + 1, z + 5, B.hay); }
+    for (const [a, b] of [[-6, -4], [6, -3]]) { const X = x + a, Z = z + b; for (let k = -2; k <= 2; k++) { for (const [p, j] of [[-2, 1], [2, 1], [-1, 2], [1, 2]]) set(X + p, y + j, Z + k, B.cloth_red); set(X, y + 3, Z + k, B.oak_log); } set(X, y + 1, Z + 1, B.hay); }
+    set(x, y + 1, z - 2, B.spawner); spec('spawner', x, y + 1, z - 2, { mobs: ['raider', 'raider', 'raider_archer', 'raider'], max: 4, total: 11 }); for (const p of [-9, 9]) { set(x + p, y + 1, z + 1, B.banner); set(x + p, y + 1, z - 8, B.banner); }
+  },
+  hexring({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s; plate(x, z, y, 12, (a, b) => { const d = Math.hypot(a, b); return Math.abs(d - 6) < 0.6 ? B.rune_brick : r() < 0.2 ? B.mud : B.mire_grass; }, B.dirt);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, X = Math.round(x + Math.cos(a) * 10), Z = Math.round(z + Math.sin(a) * 10), h = 3 + r.int(0, 3); fill(X, y + 1, Z, X, y + h, Z, r() < 0.5 ? B.mossy_brick : B.stone); if (i % 3 === 0) set(X, y + h + 1, Z, B.lamp_green); }
+    for (const q of [0.8, 3.4]) { const X = Math.round(x + Math.cos(q) * 7), Z = Math.round(z + Math.sin(q) * 7); for (const [a, b] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) fill(X + a, y - 2, Z + b, X + a, y + 3, Z + b, B.mire_log); fill(X - 2, y + 3, Z - 2, X + 2, y + 3, Z + 2, B.mire_planks); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const e = Math.max(Math.abs(a), Math.abs(b)); if (e === 2 && !(a === 0 && b === -2)) fill(X + a, y + 4, Z + b, X + a, y + 5, Z + b, B.mire_planks); if (e < 3) set(X + a, y + 6, Z + b, B.thatch); if (e < 2) set(X + a, y + 7, Z + b, B.thatch); } set(X, y + 8, Z, B.thatch); set(X, y + 5, Z + 1, B.lamp_green); set(X + 1, y + 4, Z + 1, B.loot_chest); spec('loot', X + 1, y + 4, Z + 1, { table: 'hexring' }); fill(X, y + 1, Z - 3, X, y + 4, Z - 3, B.ladder_2); set(X, y + 3, Z - 2, B.mire_planks); }
+    set(x, y + 1, z, B.cauldron); set(x + 1, y + 1, z + 2, B.spawner); spec('spawner', x + 1, y + 1, z + 2, { mobs: ['bog_hag', 'gloam_moth', 'myconid', 'bog_hag'].filter((k) => k !== 'gloam_moth'), max: 3, total: 7 });
+    for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 3 + r() * 8; set(Math.round(x + Math.cos(a) * d), y + 1, Math.round(z + Math.sin(a) * d), r.pick([B.redcap, B.glowcap, B.nightshade, B.fern])); }
+  },
+  // she came down a long time ago and nobody has told the crew
+  skywreck({ g, r, set, fill, spec }, s) {
+    const { x, z } = s, y = s.y + 1; for (let k = -13; k <= 13; k++) { const u = k / 13, w = Math.round(5 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), k < 0 ? 2.2 : 4)))), lift = Math.round(u * u * 3) + (k > 0 ? 1 : 0), gone = Math.abs(k - 2) < 2; for (let a = -w; a <= w; a++) { const d = Math.abs(a) / Math.max(1, w), b = Math.round(d * d * 3); fill(x + a, y + lift + 1, z + k, x + a, y + lift + 10, z + k, 0); if (gone && a > 0) continue; for (let j = b; j <= (Math.abs(a) === w ? 4 : b); j++) set(x + a, y + lift + j, z + k, (j + k) % 5 === 0 ? B.auric_log : B.auric_planks); if (Math.abs(a) < w && r() < 0.88) set(x + a, y + lift + 4, z + k, B.auric_planks); if (Math.abs(a) === w && k % 2 === 0) set(x + a, y + lift + 5, z + k, B.wood_slab); } }
+    for (const [k, h] of [[-6, 13], [6, 7]]) { fill(x, y + 4, z + k, x, y + 5 + h, z + k, B.auric_log); if (h > 9) for (let j = 0; j < 7; j++) for (let a = -5; a <= 5; a++) if (r() < 0.8 - j * 0.03) set(x + a, y + 9 + j, z + k + 1 + (Math.abs(a) < 4 ? 1 : 0), (a + 5) % 4 < 2 ? B.cloth_white : B.cloth_blue); set(x, y + 6 + h, z + k, B.lantern); }
+    for (let a = -3; a <= 3; a++) for (let j = 5; j <= 7; j++) set(x + a, y + 4 + j - 4, z + 10, Math.abs(a) < 3 && j === 6 && a % 2 ? B.glass_yellow : B.auric_planks);
+    set(x, y + 6, z + 8, B.loot_chest); spec('loot', x, y + 6, z + 8, { table: 'skywreck' }); set(x - 2, y + 5, z - 3, B.loot_chest); spec('loot', x - 2, y + 5, z - 3, { table: 'skywreck' }); for (const q of [-2, 2]) set(x + q, y + 5, z - 8, B.barrel);
+    set(x, y + 5, z - 1, B.spawner); spec('spawner', x, y + 5, z - 1, { mobs: ['sky_pirate', 'sky_pirate', 'sky_pirate', 'harrier'], max: 4, total: 9 });
+  },
+  starcourt({ r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s; plate(x, z, y, 16, (a, b) => { const d = Math.hypot(a, b), q = Math.atan2(b, a); return d < 2.6 || Math.abs(d - 12) < 0.7 || (d < 12 && Math.abs(Math.sin(q * 2.5)) < 0.12) ? B.star_rock : r() < 0.2 ? B.ink_brick : B.ink_tile; }, B.blankstone);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283, X = Math.round(x + Math.cos(a) * 15), Z = Math.round(z + Math.sin(a) * 15), h = i % 2 ? 11 : 7; fill(X, y + 1, Z, X, y + h, Z, B.ink_brick); set(X, y + h + 1, Z, B.star_rock); if (i % 2) for (const q of [1, 2]) { set(Math.round(X - Math.cos(a) * q), y + h - q + 1, Math.round(Z - Math.sin(a) * q), B.ink_brick); } }
+    for (const q of [-1, 1]) { set(x + q * 7, y + 1, z, B.loot_chest); spec('loot', x + q * 7, y + 1, z, { table: 'starcourt' }); } set(x, y + 1, z, B.spawner); spec('spawner', x, y + 1, z, { mobs: ['star_archer', 'star_scorpion', 'star_archer', 'paradox'], max: 3, total: 8 });
+  },
+  // an open hall with a row of statues whose names have been cut away
+  mythhall({ r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s; plate(x, z, y, 20, (a, b) => (Math.abs(a) < 3 && Math.abs(b) < 19 ? B.gilded_marble : (a + b) % 5 === 0 ? B.myth_brick : B.myth_tile), B.blankstone);
+    for (const m of [-1, 1]) for (let i = -2; i <= 2; i++) { const X = x + m * 10, Z = z + i * 7, whole = r() < 0.7; if (Math.hypot(10, i * 7) > 19) continue; fill(X, y + 1, Z + 3, X, y + (whole ? 11 : r.int(3, 8)), Z + 3, B.myth_pillar); if (whole) fill(X - 1, y + 12, Z, X + 1, y + 12, Z + 6, B.myth_brick);
+      const sx = x + m * 7; fill(sx - 1, y + 1, Z - 1, sx + 1, y + 1, Z + 1, B.gilded_marble); fill(sx, y + 2, Z - 1, sx, y + 4, Z + 1, B.marble); set(sx, y + 3, Z, B.marble); fill(sx, y + 5, Z - 1, sx, y + 6, Z + 1, B.marble); if (r() < 0.7) set(sx, y + 7, Z, B.marble); fill(sx - m, y + 2, Z + 1, sx - m, y + 7, Z + 1, B.marble_pillar); }
+    set(x, y + 1, z + 12, B.loot_chest); spec('loot', x, y + 1, z + 12, { table: 'mythhall' }); set(x, y + 1, z - 12, B.loot_chest); spec('loot', x, y + 1, z - 12, { table: 'mythhall' });
+    set(x, y + 1, z, B.spawner); spec('spawner', x, y + 1, z, { mobs: ['unsung_hero', 'golden_sentinel', 'unsung_hero', 'sphinx'], max: 3, total: 7 });
+  },
+  // where every story starts: one white page, a ring of quills, and the thing that wrote itself
+  firstpage({ r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s; plate(x, z, y, 28, (a, b) => { const d = Math.hypot(a, b); return d < 4 ? B.gilded_marble : Math.abs(d - 9) < 0.7 || Math.abs(d - 25) < 0.8 ? B.myth_glow : d > 25 ? B.myth_brick : Math.abs(b) % 4 === 2 && Math.abs(a) < 20 - Math.abs(b) * 0.4 && (a * 7 + b * 3) % 6 ? B.ink_tile : B.myth_tile; }, B.blankstone);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, big = i % 3 === 0, h = big ? 24 : 13 + r.int(0, 3); for (let j = 0; j <= h; j++) { const u = j / h, R2 = 28 - u * u * (big ? 9 : 5), X = Math.round(x + Math.cos(a) * R2), Z = Math.round(z + Math.sin(a) * R2), w = big && u < 0.8 ? 1 : 0; for (let p = 0; p <= w; p++) for (let q = 0; q <= w; q++) set(X + p, y + j, Z + q, j > h - 2 ? B.lamp_yellow : u < 0.18 ? B.ink_brick : j % 6 === 5 ? B.gilded_marble : B.myth_pillar); if (big && u > 0.25 && u < 0.92 && j % 2) for (const m of [-1, 1]) { const l = Math.round(3.4 * Math.sin((u - 0.2) * 3.6)); for (let q = 1; q <= l; q++) set(Math.round(X - Math.sin(a) * m * q), y + j + (q >> 1), Math.round(Z + Math.cos(a) * m * q), B.cloth_white); } } }
+    for (const [a, b] of [[13, 13], [-13, 13], [13, -13], [-13, -13]]) { fill(x + a, y + 1, z + b, x + a, y + 2, z + b, B.myth_pillar); set(x + a, y + 3, z + b, B.lamp_yellow); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'aeonyx', arena: 27 });
+  },
   suntomb(T, s) { dungeon(T, s, { wall: B.sun_brick, floor: B.sun_tile, slab: B.sun_slab, accent: B.sun_glow, light: B.lamp_yellow, junk: B.barrel, decor: B.web, hazard: B.lava, depth: 26, rooms: 12, tables: 'suntomb', mobs: [['mummy', 'mummy', 'scarab'], ['scarab', 'scarab', 'scarab'], ['mummy', 'bone_archer']], elite: 'jackal', boss: 'nekhar', hut: B.sun_brick }); },
   spire(T, s) { dungeon(T, s, { wall: B.storm_brick, floor: B.storm_tile, slab: B.marble_slab, accent: B.storm_glow, light: B.lamp_blue, junk: B.barrel, decor: B.sky_crystal, hazard: B.water, depth: 24, rooms: 13, tables: 'spire', mobs: [['storm_sentinel', 'storm_sentinel'], ['storm_sentinel', 'zephyr', 'zephyr'], ['griffling', 'griffling'], ['harpy', 'harpy', 'zephyr']], elite: 'valkyr', boss: 'astrapheus', hut: B.marble_brick }); },
   ossuary(T, s) { dungeon(T, s, { wall: B.void_brick, floor: B.void_tile, slab: B.void_slab, accent: B.void_glow, light: B.lamp_purple, junk: B.old_bone, decor: B.watcher, hazard: B.lava, depth: 25, rooms: 15, tables: 'ossuary', mobs: [['shade', 'shade', 'shade'], ['bonehound', 'bonehound', 'shade'], ['watcher_eye', 'shade'], ['gloomcrawler', 'gloomcrawler', 'gloomcrawler']], elite: 'reaper', boss: 'nyxara', hut: B.void_brick }); },
@@ -363,7 +437,7 @@ function dungeon({ g, r, set, fill, spec }, s, P) {
   // furnish rooms
   for (const o of order.slice(1)) {
     const cx = x + o.a * cell, cz = z + o.b * cell, k = r();
-    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (r() < 0.8) { const X = cx + a * (o.w - 1), Z = cz + b * (o.d - 1); fill(X, y0, Z, X, y0 + o.tall - 1, Z, B.pillar); }
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (r() < 0.8) { const X = cx + a * (o.w - 1), Z = cz + b * (o.d - 1); fill(X, y0, Z, X, y0 + o.tall - 1, Z, P.pillar ?? B.pillar); }
     set(cx, y0 + o.tall - 1, cz, P.light);
     for (let i = 0; i < 4; i++) { const a = r() < 0.5 ? -1 : 1, b = r() < 0.5 ? -1 : 1; set(cx + a * o.w, y0 + (P.decor === B.web ? r.int(0, o.tall - 1) : 1), cz + b * r.int(2, o.d), r() < 0.6 ? P.decor : P.junk); }
     if (k < 0.62) { set(cx, y0, cz, B.spawner); spec('spawner', cx, y0, cz, { mobs: r.pick(P.mobs), max: 3, total: 5 + r.int(0, 3), deep: 1 }); }
@@ -375,7 +449,7 @@ function dungeon({ g, r, set, fill, spec }, s, P) {
   }
   if (hall) {
     const cx = x + hall.cx, cz = z + hall.cz;
-    for (const a of [-7, -2, 3, 8]) for (const b of [-8, 8]) { const h1 = Math.abs(hall.dx) ? [a, b] : [b, a]; fill(cx + h1[0], y0, cz + h1[1], cx + h1[0], y0 + 10, cz + h1[1], B.pillar); set(cx + h1[0], y0 + 3, cz + h1[1] - Math.sign(h1[1] || 1), P.light === B.lantern ? B.lantern : P.light); }
+    for (const a of [-7, -2, 3, 8]) for (const b of [-8, 8]) { const h1 = Math.abs(hall.dx) ? [a, b] : [b, a]; fill(cx + h1[0], y0, cz + h1[1], cx + h1[0], y0 + 10, cz + h1[1], P.pillar ?? B.pillar); set(cx + h1[0], y0 + 3, cz + h1[1] - Math.sign(h1[1] || 1), P.light === B.lantern ? B.lantern : P.light); }
     fill(cx - 2, y0 - 1, cz - 2, cx + 2, y0 - 1, cz + 2, P.accent);
     const X = cx + hall.dx * 9, Z = cz + hall.dz * 9;
     set(X, y0, Z, B.altar); spec('altar', X, y0, Z, { boss: P.boss, arena: 14, center: [cx, y0, cz] });
@@ -393,7 +467,7 @@ function stair({ g, r, set, fill }, s, P, y0, ceil0) {
   const P3 = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
   fill(x - 3, ceil0, z - 3, x + 3, top - 1, z + 3, (X, Y, Z) => (Math.max(Math.abs(X - x), Math.abs(Z - z)) === 3 ? P.wall : 0));
   fill(x - 2, y0, z - 2, x + 2, top + 2, z + 2, 0);
-  fill(x, y0, z, x, top + 2, z, B.pillar);
+  fill(x, y0, z, x, top + 2, z, P.pillar ?? B.pillar);
   const steps = (top - y0) * 2;
   for (let i = 0; i < steps; i++) {
     const hh = top - (i + 1) / 2, p = P5[i % 16], full = Number.isInteger(hh), Y = full ? hh - 1 : Math.floor(hh), id = full ? P.floor : P.slab;
@@ -402,14 +476,14 @@ function stair({ g, r, set, fill }, s, P, y0, ceil0) {
     if (i % 16 === 7) set(x + 3, Y + 3, z + 3, P.accent);
     if (i % 12 === 5) { const a = p[0] === 2 ? 3 : p[0] === -2 ? -3 : p[0], b = a !== p[0] ? p[1] : p[1] === 2 ? 3 : -3; if (Y + 3 < top) set(x + a, Y + 3, z + b, P.accent); }
   }
-  const hut = () => (r() < 0.75 ? P.hut : B.cracked_brick);
+  const hut = () => (r() < 0.75 ? P.hut : P.hut2 ?? B.cracked_brick);
   for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) {
     const m = Math.max(Math.abs(a), Math.abs(b)), X = x + a, Z = z + b;
     if (m >= 3) { set(X, s.y, Z, P.floor); for (let i = 1; i <= Math.min(12, s.y - g.height(X, Z)); i++) set(X, s.y - i, Z, B.cobble); fill(X, top, Z, X, top + 4, Z, 0); }
     if (m === 5) for (let j = 0; j < 4; j++) if (!(Math.abs(a) < 2 && b === -5 && j < 3)) set(X, top + j, Z, hut());
     if (m <= 5) set(X, top + 4, Z, hut()); if (m <= 3) set(X, top + 5, Z, hut()); if (m <= 1) set(X, top + 6, Z, hut());
   }
-  fill(x, top, z, x, top + 3, z, B.pillar);
+  fill(x, top, z, x, top + 3, z, P.pillar ?? B.pillar);
   for (const [a, b] of [[4, 4], [-4, 4], [-4, -4], [4, -4]]) set(x + a, top, z + b, B.lantern);
   for (const a of [-3, 3]) { set(x + a, top, z - 6, B.pillar); set(x + a, top + 1, z - 6, B.lantern); }
 }

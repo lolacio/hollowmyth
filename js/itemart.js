@@ -50,6 +50,21 @@ const DRAW = {
   drop(I, p, g) { I.art(['....3....', '....3....', '...433...', '...433...', '..43332..', '.4433322.', '.4333322.', '.3333221.', '..33221..', '...221...'], { 1: [p[0], g], 2: [p[1], g], 3: [p[2], g], 4: [p[3], g] }, 3, 3); },
   eye(I, p, g) { I.disc(7.5, 7.5, 5.6, (x, y, d) => [d > 0.8 ? p[0] : d > 0.45 ? p[1] : d > 0.2 ? p[3] : [10, 5, 15], d > 0.2 && d < 0.8 ? g : 0]); },
 };
+Object.assign(DRAW, {
+  claw(I, p, g) { for (let k = 0; k < 3; k++) for (let i = 0; i < 11 - k; i++) { const w = Math.max(1, Math.round(3 - i * 0.28)); for (let q = 0; q < w; q++) I.s(2 + k * 4.4 + q + i * i * 0.028, 2 + k + i, p[i > 8 ? 3 : q === 0 ? 2 : 1], i > 7 ? g : 0); } },
+  pearl(I, p, g) { I.disc(7.5, 7.5, 5.4, (x, y, d) => { const l = Math.hypot(x - 5.5, y - 5.2); return [p[l < 1.5 ? 3 : l < 3.6 ? 2 : l < 6 ? 1 : 0], g * (l < 3.6 ? 1 : 0.5)]; }); },
+  dust(I, p, g) { for (let i = 0; i < 34; i++) { const a = I.r() * 6.28, d = I.r() * 6; I.s(7.5 + Math.cos(a) * d, 9 + Math.sin(a) * d * 0.6 - (d < 2 ? I.r() * 4 : 0), p[i % 4], g); } for (const [x, y] of [[4, 3], [11, 2], [8, 5]]) { I.s(x, y, p[3], g); I.s(x - 1, y, p[2], g); I.s(x + 1, y, p[2], g); I.s(x, y - 1, p[2], g); I.s(x, y + 1, p[2], g); } },
+  coin(I, p, g) { I.disc(7.5, 7.5, 5.8, (x, y, d) => [p[d > 0.84 ? 2 : d > 0.7 ? 0 : 1], 0]); I.art(['1...1', '.1.1.', '..1..', '.1.1.', '1...1'], { 1: [p[3], g] }, 5, 5); },
+  plate(I, p, g) { I.art(['..3333..', '.332222.', '33222222', '32222221', '32223221', '32222221', '.222221.', '.222211.', '..2211..', '...11...'], { 1: p[0], 2: p[1], 3: p[2] }, 4, 3); for (let i = 0; i < 6; i++) I.s(6 + (i % 3), 6 + i, p[3], g); },
+  pelt(I, p, g) { I.disc(7.5, 7.5, 5.6, (x, y, d) => (d > 0.82 && (x * 3 + y * 5) % 3 === 0 ? null : [p[(x + y * 2 + (I.r() * 2 | 0)) % 3], g * 0.6])); for (let i = 0; i < 9; i++) I.line(3 + i, 11, 3 + i + (i & 1), 13 + (i % 3), p[i % 3], 1, g * 0.6); },
+  chain(I, p, g) { for (let i = 0; i < 4; i++) { const x = 3 + i * 3.1, y = 12 - i * 3.1; I.disc(x, y, 2.4, (a, b, d) => (d > 0.45 ? [p[i === 3 ? 3 : 1 + (i & 1)], i === 3 ? g : 0] : null)); } },
+  gear(I, p, g) { I.disc(7.5, 7.5, 6.8, (x, y, d) => { const a = Math.atan2(y - 7.5, x - 7.5); if (d > 0.76) return Math.cos(a * 8) > 0.1 ? [p[2], 0] : null; if (d < 0.24) return null; return [p[d < 0.38 ? 0 : d > 0.66 ? 2 : 1], d < 0.38 ? 0 : g * 0.4]; }); I.s(5, 5, p[3], 0.3); },
+  page(I, p, g) { I.art(['222222222..', '233333332..', '23333333322', '23111113332', '23333333332', '23111111332', '23333333332', '23111133332', '23333333332', '23333333332', '22222222222'], { 1: [p[3], g], 2: p[0], 3: [p[2], g * 0.12] }, 3, 3); },
+  skull(I, p, g) { I.art(['..233332..', '.23333331.', '2333333321', '2333333321', '2a33..33a1'.replace(/a/g, '3'), '23ee33ee21', '23ee33ee21', '.233..331.', '..233321..', '..2.2.21..', '..3.3.31..'], { 1: p[0], 2: p[1], 3: p[2], e: [p[3], g] }, 3, 2); I.line(1, 2, 3, 5, p[1], 1); I.line(14, 2, 12, 5, p[1], 1); I.s(0, 1, p[2]); I.s(15, 1, p[2]); },
+  bell(I, p, g) { I.art(['...22...', '...22...', '..3322..', '.333222.', '.332221.', '.332221.', '.332221.', '33322221', '33322221', '22222211', '..e33e..'.replace(/e/g, '.'), '...33...'], { 1: p[0], 2: p[1], 3: p[2] }, 4, 2); for (let x = 4; x < 12; x++) I.s(x, 10, p[3], g); I.s(7, 13, p[3], g); I.s(8, 13, p[3], g); },
+  doll(I, p, g) { I.line(7, 4, 7, 14, WOOD[1], 2); I.line(2, 8, 13, 8, WOOD[2], 1); I.disc(7.6, 4.2, 2.8, () => [p[1], 0]); I.s(6, 4, p[3], g); I.s(9, 4, p[3], g); for (let i = 0; i < 7; i++) { I.line(3 + i * 1.6, 8, 2 + i * 1.9, 11 + (i % 3), p[i % 3], 1); } I.line(4, 1, 6, 3, p[0]); I.line(11, 1, 9, 3, p[0]); },
+  clock(I, p, g) { I.disc(7.5, 7.5, 6.4, (x, y, d) => [p[d > 0.8 ? 1 : d > 0.7 ? 0 : 2], 0]); I.line(7, 7, 7, 3, p[0]); I.line(7, 7, 10, 9, p[0]); for (const [x, y] of [[7, 2], [12, 7], [7, 12], [2, 7]]) I.s(x, y, p[3], g); I.s(7, 7, p[3], g); },
+});
 const MISC = {
   stick: (I) => dk(I, 3, 12), coal: (I) => DRAW.lump(I, pl('15151a 25252d 383843 5a5a68'), 0), charcoal: (I) => DRAW.lump(I, pl('231c18 342a24 463a32 6a584c'), 0),
   fiber: (I) => { for (let i = 0; i < 5; i++) I.line(3 + i * 2, 13, 5 + i * 1.6, 2 + (i & 1), pl('6a8a3a 86a84c a8c46a')[i % 3]); I.line(3, 9, 12, 9, hex('#c9b26a')); },
@@ -84,7 +99,7 @@ export function iconPixels(key) {      // -> array of 256 {c:[r,g,b], e} or null
   if (it.kind === 'block') { const b = BLOCKS[it.block], T = texPx.get(b.texNames[2]); out = Array.from({ length: 256 }, (_, i) => (T.c[i * 4 + 3] < 100 ? null : { c: [T.c[i * 4], T.c[i * 4 + 1], T.c[i * 4 + 2]], e: T.e[i] })); if (b.key === 'torch') out = out.map((v, i) => (i % 16 > 6 && i % 16 < 9 && i > 47 ? v : null)); }
   else {
     const p = pl(it.pal ?? '6b4c2f 8a6641 a98654 c9a878'), g = it.glow ?? 0; while (p.length < 4) p.push(p[p.length - 1]);
-    if (MISC[key]) MISC[key](I);
+    if (MISC[key]) MISC[key](I); else if (it.shape) DRAW[it.shape](I, p, g);
     else if (it.kind === 'tool') DRAW[it.tool](I, p, g); else if (it.kind === 'weapon') DRAW[it.cls](I, p, g); else if (it.kind === 'bow') DRAW.bow(I, p, g); else if (it.kind === 'staff') DRAW.staff(I, p, g); else if (it.kind === 'potion') DRAW.vial(I, p, g); else if (it.kind === 'armor') DRAW[it.slot](I, p, g); else if (it.kind === 'charm') DRAW.ring(I, p, g);
     else if (key.endsWith('_ingot')) DRAW.ingot(I, p, g); else if (key.startsWith('raw_')) DRAW.lump(I, p, g); else { console.warn('no icon for', key); DRAW.gem(I, p, g); }
     I.shade(); out = I.p;

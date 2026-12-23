@@ -132,7 +132,7 @@ plant('wheat2', 'Ripe Wheat', { drop: ['wheat', 1, 3], extra: ['seeds', 1, 2], h
 const wood = (k, n) => {
   def(k + '_log', n + ' Log', { t: [k + '_log_top', k + '_log_top', k + '_log'], hard: 1.9, tool: 'axe', snd: 'wood', light: k === 'gloom' ? [1, 2, 4] : null });
   def(k + '_planks', n + ' Planks', { hard: 1.7, tool: 'axe', snd: 'wood' });
-  def(k + '_leaves', n + ' Leaves', { hard: 0.25, cutout: true, snd: 'grass', wave: 2, drop: null, light: k === 'gloom' ? [2, 7, 9] : [3, 2, 0] });
+  def(k + '_leaves', n + ' Leaves', { hard: 0.25, cutout: true, snd: 'grass', wave: 2, drop: null, light: k === 'gloom' ? [2, 7, 9] : k === 'dream' ? [5, 2, 5] : [3, 2, 0] });
 };
 // --- Skyreach
 def('sky_grass', 'Skyreach Turf', { t: ['sky_top', 'sky_soil', 'sky_side'], hard: 0.7, tool: 'shovel', drop: 'sky_soil', snd: 'grass', rot: true });
@@ -193,6 +193,29 @@ export const doorId = (k, ax, op, up) => B[`${k}_door` + (!ax && !op && !up ? ''
 plant('fire_lily', 'Fire Lily', { light: [6, 3, 1] }); plant('mint', 'Kingsmint'); plant('nightshade', 'Nightshade');
 
 def('trial_stone', 'Trial Stone', { t: ['trial_top', 'maze_tile', 'trial_side'], hard: Infinity, drop: null, use: 'trial', light: [12, 8, 3] });
+
+// ======== 1.0: the First Myth
+// --- The Unwritten
+def('blankstone', 'Blankstone', { hard: 3.6, tool: 'pickaxe', tier: 1, rot: true });
+def('gilt_grass', 'Gilded Turf', { t: ['gilt_top', 'gilt_soil', 'gilt_side'], hard: 0.7, tool: 'shovel', drop: 'gilt_soil', snd: 'grass', rot: true });
+def('gilt_soil', 'Rich Soil', { hard: 0.6, tool: 'shovel', snd: 'grass', rot: true });
+def('ink_sand', 'Inkglass Sand', { hard: 0.5, tool: 'shovel', snd: 'sand', rot: true });
+def('ink_stone', 'Inkstone', { hard: 3.8, tool: 'pickaxe', tier: 1, rot: true });
+def('star_grass', 'Starfall Turf', { t: ['star_top', 'blankstone', 'star_side'], hard: 0.8, tool: 'shovel', drop: 'blankstone', snd: 'grass', rot: true, light: [2, 1, 4] });
+def('dream_grass', 'Dreaming Turf', { t: ['dream_top', 'gilt_soil', 'dream_side'], hard: 0.7, tool: 'shovel', drop: 'gilt_soil', snd: 'grass', rot: true, light: [2, 1, 2] });
+def('star_rock', 'Fallen Star', { hard: 3, tool: 'pickaxe', tier: 1, light: [10, 9, 14], snd: 'glass', glow: true });
+wood('dawn', 'Dawnwood'); wood('dream', 'Dreamwood');
+plant('gilt_tuft', 'Golden Fern', { drop: ['fiber', 1, 2] }); plant('dawnbell', 'Dawnbell', { light: [7, 5, 1] }); plant('star_bloom', 'Star Bloom', { light: [6, 5, 10] }); plant('dream_lily', 'Dream Lily', { light: [9, 4, 8] }); plant('ink_reed', 'Ink Reed', { drop: ['fiber', 0, 2] });
+plant('star_crystal', 'Star Crystal', { wave: 0, hard: 0.9, tool: 'pickaxe', drop: ['star_dust', 1, 2], light: [9, 7, 14], snd: 'glass', repl: false });
+ore('star_ore', 'Stardust Ore', 8, { drop: ['star_dust', 1, 3], light: [8, 7, 11] });
+ore('aeonite_ore', 'Aeonite Ore', 9, { drop: ['raw_aeonite', 1, 1], light: [14, 11, 5], xp: 40 });
+for (const [k, n, h, t, l] of [['myth', 'Story', 8, 8, [14, 11, 4]], ['ink', 'Ink', 8, 8, [5, 4, 14]], ['tide', 'Sunken Temple', 4, 3, [3, 12, 12]], ['clock', 'Clockwork', 6, 6, [13, 9, 3]]]) { def(k + '_brick', n + ' Bricks', { hard: h, tool: 'pickaxe', tier: t }); def(k + '_tile', n + ' Tiles', { hard: h, tool: 'pickaxe', tier: t }); def(k + '_glow', n + ' Rune Bricks', { hard: h, tool: 'pickaxe', tier: t, light: l }); def(k + '_slab', n + ' Slab', { t: k + '_tile', shape: 'box', box: [0, 0, 0, 16, 8, 16], hard: h - 1, tool: 'pickaxe', tier: t }); }
+def('myth_pillar', 'Story Pillar', { t: ['myth_pillar_top', 'myth_pillar_top', 'myth_pillar'], hard: 5, tool: 'pickaxe', tier: 4 });
+def('geode', 'Geode', { hard: 5, tool: 'pickaxe', tier: 6, light: [8, 3, 12], snd: 'glass' }); def('rib_brick', 'Titan Rib Bricks', { hard: 8, tool: 'pickaxe', tier: 8 });
+def('palisade', 'Palisade', { t: ['palisade_top', 'palisade_top', 'palisade'], hard: 2.2, tool: 'axe', snd: 'wood' });
+plant('coral', 'Moon Coral', { wave: 0, light: [8, 3, 6], hard: 0.4 }); plant('crow_nest', 'Crow Thorns', { wave: 0, drop: ['stick', 1, 2] });
+def('myth_frame', 'First Gate Runestone', { hard: Infinity, drop: null, hidden: true, light: [13, 10, 4] }); def('gate_myth', 'First Gate', { solid: false, opaque: false, cutout: true, hard: Infinity, drop: null, hidden: true, use: 'gate', light: [15, 13, 7], glow: true });
+for (const [k, n, t] of [['myth', 'Story', 'myth_tile'], ['ink', 'Ink', 'ink_tile']]) turned(k + '_stairs', n + ' Stairs', (d) => ({ boxes: [[0, 0, 0, 16, 8, 16], HALF[d]], box: [0, 0, 0, 16, 16, 16] }), { t, hard: 4, tool: 'pickaxe', tier: 4, snd: 'stone' });
 
 export const boxesOf = (b) => b.boxes ?? (b.box ? [b.box] : null);
 
