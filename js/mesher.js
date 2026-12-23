@@ -119,7 +119,7 @@ export function mesh(chunks, cx, cz) {
           for (let c = 0; c < 4; c++) corner(j, f, f.c[c], c);
           const lit = sk[0] + sk[1] + sk[2] + sk[3] > 0, out = lit ? LITB : DARK;
           const rot = b.rot && (q === 2 || q === 3 || b.layers[0] === b.layers[2]) ? ROT[hash2(x + cx * 16, z + cz * 16, y) & 3] : ROT[0];
-          const w1 = (b.layers[f.t] | (f.k << 10) | (b.wave << 13) | (b.key === 'gate' ? 2 << 15 : 0)) >>> 0;
+          const w1 = (b.layers[f.t] | (f.k << 10) | (b.wave << 13) | (b.use === 'gate' ? 2 << 15 : 0)) >>> 0;
           const flip = ao[0] + ao[2] < ao[1] + ao[3];
           for (let c = 0; c < 4; c++) { const n = flip ? (c + 1) & 3 : c, p = f.c[n], uv = UV[rot[n]]; out.push(pk((x + p[0]) * 16, (y + p[1]) * 16, (z + p[2]) * 16, ao[n]), w1, (lv[n] | (uv[0] << 20) | (uv[1] << 25)) >>> 0); }
         }
@@ -144,11 +144,11 @@ export function mesh(chunks, cx, cz) {
           for (let c = 0; c < 4; c++) { const p = f.c[c], uv = UV[c]; out.push(pk((x + p[0]) * 16, y * 16 + p[1] * hy, (z + p[2]) * 16, 3), w1, (l | (uv[0] << 20) | (uv[1] << 25)) >>> 0); }
         }
       } else if (sh === 4) {
-        const bx = b.box, l0 = cell(i);
-        for (let q = 0; q < 6; q++) {
+        const l0 = cell(i);
+        for (const bx of b.boxes ?? [b.box]) for (let q = 0; q < 6; q++) {
           const f = F[q], j = i + f.n;
           const flush = q === 0 ? bx[3] === 16 : q === 1 ? bx[0] === 0 : q === 2 ? bx[4] === 16 : q === 3 ? bx[1] === 0 : q === 4 ? bx[5] === 16 : bx[2] === 0;
-          if (flush && (OPAQUE[R[j]] || (R[j] === id && q !== 2 && q !== 3))) continue;
+          if (flush && (OPAQUE[R[j]] || (R[j] === id && q !== 2 && q !== 3 && !b.boxes))) continue;
           let l = l0; if (flush || (q === 2 && !OPAQUE[R[j]])) { const m = cell(j); l = Math.max(l & 31, m & 31) | (Math.max((l >> 5) & 31, (m >> 5) & 31) << 5) | (Math.max((l >> 10) & 31, (m >> 10) & 31) << 10) | (Math.max((l >> 15) & 31, (m >> 15) & 31) << 15); }
           const out = l >> 15 ? LITB : DARK, w1 = (b.layers[f.t] | (f.k << 10)) >>> 0;
           for (let c = 0; c < 4; c++) {

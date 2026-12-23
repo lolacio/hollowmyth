@@ -1,10 +1,10 @@
 // Dungeons, arenas, ruins. Each is a pure function of the seed, so any chunk can build its slice.
 import { hash2, rng, lerp } from './noise.js';
-import { B, H, SEA, cidx } from './blocks.js';
+import { B, H, SEA, cidx, doorId } from './blocks.js';
 
 // spacing in chunks, r = reach in blocks, clear = no trees within this many blocks
 export const STRUCTS = {
-  waystone: { name: 'Waystone', dims: [0, 1], spacing: 10, r: 6, clear: 5 },
+  waystone: { name: 'Waystone', dims: [0, 1, 2, 3], spacing: 10, r: 6, clear: 5 },
   camp: { name: 'Gnarl Camp', dims: [0], spacing: 12, r: 12, clear: 11, biomes: [2, 3, 4, 5] },
   tower: { name: 'Ruined Watchtower', dims: [0], spacing: 15, r: 9, clear: 8, biomes: [2, 3, 4, 5, 6, 7, 10] },
   barrow: { name: 'Barrow Crypt', dims: [0], spacing: 17, r: 92, clear: 8, biomes: [2, 3, 4, 5, 6, 7, 10] },
@@ -13,7 +13,21 @@ export const STRUCTS = {
   frostring: { name: 'Rimegrim’s Ring', dims: [0], spacing: 40, r: 26, clear: 20, biomes: [7, 9] },
   gate: { name: 'Ancient Realm Gate', dims: [0], spacing: 36, r: 10, clear: 9, biomes: [2, 3, 4, 5, 6, 10, 7] },
   bastion: { name: 'Cinder Bastion', dims: [1], spacing: 15, r: 92, clear: 8, biomes: [11, 12, 13] },
+  // ---- 0.2. The order matters: each type's place in this list is part of where it stands, so only ever add to the end.
+  village: { name: 'Hearthhold Village', dims: [0], spacing: 22, r: 34, clear: 26, biomes: [2, 3, 4, 5], rough: 14 },
+  labyrinth: { name: 'The Labyrinth', dims: [0], spacing: 38, r: 68, clear: 8, biomes: [2, 4, 5, 6, 10], deep: 1 },
+  suntomb: { name: 'Sun Tomb', dims: [0], spacing: 16, r: 92, clear: 8, biomes: [6], deep: 1 },
+  hydramire: { name: 'The Hydra Mire', dims: [0], spacing: 20, r: 28, clear: 22, biomes: [8] },
+  roost: { name: 'Wyrm Roost', dims: [0], spacing: 22, r: 28, clear: 22, biomes: [9] },
+  skygate: { name: 'Storm Gate', dims: [0], spacing: 34, r: 12, clear: 10, biomes: [2, 3, 4, 5, 6, 7, 9, 10] },
+  spire: { name: 'Hanging Citadel', dims: [2], spacing: 15, r: 92, clear: 8, biomes: [15, 16, 17], deep: 1 },
+  eyrie: { name: 'Griffon Eyrie', dims: [2], spacing: 20, r: 28, clear: 20, biomes: [15, 16, 17] },
+  voidgate: { name: 'Umbral Gate', dims: [2], spacing: 22, r: 12, clear: 10, biomes: [15, 16, 17] },
+  ossuary: { name: 'Eclipse Ossuary', dims: [3], spacing: 16, r: 92, clear: 8, biomes: [19, 20, 21, 22], deep: 1 },
+  titancourt: { name: "The Colossus' Court", dims: [3], spacing: 24, r: 30, clear: 24, biomes: [19, 21, 22] },
+  trial: { name: 'Trial Ring', dims: [0, 1, 2, 3], spacing: 27, r: 22, clear: 17 },
 };
+const OLD = 9; // how many types existed before 0.2
 const KEYS = Object.keys(STRUCTS);
 
 export class Structures {
@@ -29,15 +43,22 @@ export class Structures {
       for (let i = 0; i < 14 && !res; i++) {
         const x = Math.floor((rx + 0.12 + r() * 0.76) * sp), z = Math.floor((rz + 0.12 + r() * 0.76) * sp);
         const [h, b] = g.raw(x, z);
-        if ((g.dim === 0 ? h <= SEA + 1 : h < 42) || h > 128) continue;
+        if (h < g.minY || h > 128) continue;
         if (T.biomes && !T.biomes.includes(b)) continue;
-        let rough = 0; for (const [a, c] of [[7, 0], [-7, 0], [0, 7], [0, -7]]) rough = Math.max(rough, Math.abs(g.raw(x + a, z + c)[0] - h));
-        if (rough > (i < 9 ? 4 : 8)) continue;
+        let rough = 0; const w = T.rough ?? 7; for (const [a, c] of [[w, 0], [-w, 0], [0, w], [0, -w]]) rough = Math.max(rough, Math.abs(g.raw(x + a, z + c)[0] - h));
+        if (rough > (i < 9 ? 4 : 8) || this.crowded(type, T, x, z)) continue;
         res = { type, x, z, y: h, seed: hash2(x, z, g.seed + 5), key: `${type}@${x},${z}` };
       }
     }
     this.sites.set(k, res);
     return res;
+  }
+  // newer structures keep clear of older ones, and of land already built on when an older world was updated
+  crowded(type, T, x, z) {
+    const ix = KEYS.indexOf(type), g = this.gen; if (ix < OLD) return false;
+    if (g.dim < 2 && g.avoid.size) { const q = Math.ceil((T.r + 40) / 64); for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) if (g.avoid.has(g.dim + '|' + ((x >> 6) + a) + ',' + ((z >> 6) + b))) return true; }
+    for (let i = 0; i < ix; i++) { const k = KEYS[i], O = STRUCTS[k]; if (!O.dims.includes(g.dim)) continue; const deep = T.deep && (O.deep || k === 'barrow' || k === 'bastion' || k === 'weaver'); if (this.around(x, z, deep ? T.r * 0.7 + O.r * 0.7 : T.clear + O.clear + 6, k).length) return true; }
+    return false;
   }
   around(x, z, reach, type) {
     const sp = STRUCTS[type].spacing * 16, out = [];
@@ -120,7 +141,7 @@ const brick = (r) => () => { const v = r(); return v < 0.62 ? B.stone_brick : v 
 const BUILD = {
   waystone({ g, r, set, plate, spec }, s) {
     const { x, y, z } = s, br = brick(r);
-    plate(x, z, y, 3, (a, b) => (Math.abs(a) + Math.abs(b) < 2 ? B.rune_brick : g.dim ? B.basalt : br()), g.dim ? B.basalt : B.stone);
+    plate(x, z, y, 3, (a, b) => (Math.abs(a) + Math.abs(b) < 2 ? B.rune_brick : g.dim ? [0, B.basalt, B.marble_tile, B.void_tile][g.dim] : br()), [B.stone, B.basalt, B.skystone, B.voidstone][g.dim]);
     set(x, y + 1, z, B.waystone); spec('waystone', x, y + 1, z);
     for (const [a, b] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) { const n = r.int(1, 3); for (let i = 1; i <= n; i++) set(x + a, y + i, z + b, B.pillar); if (n > 1) set(x + a, y + n + 1, z + b, B.lantern); }
   },
@@ -206,6 +227,88 @@ const BUILD = {
     for (const [a, b] of [[6, 3], [-6, 3], [6, -3], [-6, -3]]) { const n = r.int(2, 5); for (let j = 1; j <= n; j++) set(x + a, y + j, z + b, B.pillar); }
     spec('gate', x, y + 2, z, {});
   },
+  skygate(T, s) { realmGate(T, s, 'sky', B.sky_frame, B.marble_pillar, B.lamp_blue, B.marble_tile, B.marble_brick, B.stone); },
+  voidgate(T, s) { realmGate(T, s, 'void', B.void_frame, B.old_bone, B.lamp_purple, B.void_tile, B.void_brick, B.skystone); },
+  trial({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s, M = [[B.cobble, B.stone_brick, B.stone], [B.forge_tile, B.forge_brick, B.basalt], [B.marble_tile, B.marble_brick, B.skystone], [B.void_tile, B.void_brick, B.voidstone]][g.dim];
+    plate(x, z, y, 15, (a, b) => { const d = Math.hypot(a, b); return d < 2.5 || Math.abs(d - 12) < 0.7 ? M[1] : M[0]; }, M[2]);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283, X = Math.round(x + Math.cos(a) * 14), Z = Math.round(z + Math.sin(a) * 14), h = i % 4 === 2 ? 0 : 2 + r.int(0, 3); fill(X, y + 1, Z, X, y + h, Z, M[1]); if (h) set(X, y + h + 1, Z, i % 2 ? B.lamp_orange : M[1]); }
+    set(x, y + 1, z, B.trial_stone); spec('trial', x, y + 1, z, { arena: 14 });
+  },
+  village({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s;
+    plate(x, z, y, 8, (a, b) => (r() < 0.7 ? B.cobble : B.stone_brick), B.dirt);
+    // well
+    fill(x - 1, y + 1, z - 1, x + 1, y + 1, z + 1, B.stone_brick); fill(x, y - 2, z, x, y + 1, z, B.water); set(x, y - 3, z, B.stone);
+    for (const [a, b] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) fill(x + a, y + 2, z + b, x + a, y + 3, z + b, B.oak_log); fill(x - 1, y + 4, z - 1, x + 1, y + 4, z + 1, B.roof_tile); set(x, y + 3, z, B.lantern);
+    set(x + 5, y + 1, z - 5, B.board); set(x + 5, y + 2, z - 5, B.lantern); spec('board', x + 5, y + 1, z - 5);
+    const roles = ['smith', 'alchemist', 'hunter', 'scholar', 'farmer', 'mason'];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 6.283 + 0.35, X = Math.round(x + Math.cos(a) * 18), Z = Math.round(z + Math.sin(a) * 18), Y = Math.max(SEA + 1, Math.min(y + 4, Math.max(y - 4, g.height(X, Z))));
+      house({ g, r, set, fill }, X, Y, Z, Math.abs(Math.cos(a)) > 0.7 ? (Math.cos(a) > 0 ? 3 : 1) : Math.sin(a) > 0 ? 0 : 2, i);
+      spec('folk', X, Y + 1, Z, { role: roles[i] });
+      // path to the square
+      for (let q = 7; q < 14; q++) for (const w of [0, 1]) { const px = Math.round(x + Math.cos(a) * q) + w, pz = Math.round(z + Math.sin(a) * q), h = g.height(px, pz); if (h > SEA) set(px, h, pz, r() < 0.7 ? B.gravel : B.cobble); }
+    }
+    for (let i = 0; i < 4; i++) { const a = i * 1.57 + 1.1, X = Math.round(x + Math.cos(a) * 9.5), Z = Math.round(z + Math.sin(a) * 9.5), h = g.height(X, Z); fill(X, h + 1, Z, X, h + 3, Z, B.oak_log); set(X, h + 4, Z, B.lamp_orange); }
+  },
+  hydramire({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s;
+    plate(x, z, y, 20, (a, b) => { const d = Math.hypot(a, b); return d < 3 ? B.mossy_brick : d > 13 && d < 18 ? B.water : r() < 0.12 ? B.mossy_brick : B.mud; }, B.mud);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, X = Math.round(x + Math.cos(a) * 19), Z = Math.round(z + Math.sin(a) * 19), h = 4 + r.int(0, 5); for (let j = 0; j <= h; j++) { const f = j / h; set(Math.round(X - Math.cos(a) * f * f * 5), y + j, Math.round(Z - Math.sin(a) * f * f * 5), B.old_bone); } set(X, y + 1, Z + 1, B.reeds); }
+    for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = 5 + r() * 7; set(Math.round(x + Math.cos(a) * d), y + 1, Math.round(z + Math.sin(a) * d), r.pick([B.reeds, B.glowcap, B.redcap])); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'lernath', arena: 19 });
+  },
+  roost({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s;
+    plate(x, z, y, 21, (a, b) => { const d = Math.hypot(a, b); return d < 3 ? B.rune_brick : r() < 0.12 ? B.bone_block : r() < 0.3 ? B.basalt : B.stone; }, B.stone);
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, h = 5 + r.int(0, 9); for (let j = 0; j <= h; j++) { const w = Math.round((1 - j / h) * 1.6), X = Math.round(x + Math.cos(a) * (21 - j * 0.35)), Z = Math.round(z + Math.sin(a) * (21 - j * 0.35)); fill(X - w, y + j, Z - w, X + w, y + j, Z + w, () => (r() < 0.8 ? B.basalt : B.stone)); } }
+    for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 12 + r() * 4; set(Math.round(x + Math.cos(a) * d), y + 1, Math.round(z + Math.sin(a) * d), r() < 0.2 ? B.gilded_marble : r() < 0.6 ? B.bone_block : B.crystal); }
+    for (const q of [-1, 1]) { set(x + q * 15, y + 1, z, B.loot_chest); spec('loot', x + q * 15, y + 1, z, { table: 'roost' }); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'vhalgrym', arena: 21 });
+  },
+  eyrie({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s;
+    plate(x, z, y, 18, (a, b) => { const d = Math.hypot(a, b); return d < 3 ? B.gilded_marble : Math.abs(d - 10) < 0.8 ? B.marble_brick : B.marble_tile; }, B.skystone);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283, X = Math.round(x + Math.cos(a) * 16), Z = Math.round(z + Math.sin(a) * 16), h = i % 3 === 1 ? r.int(2, 4) : 8; fill(X, y + 1, Z, X, y + h, Z, B.marble_pillar); if (h === 8) { fill(X - 1, y + 9, Z - 1, X + 1, y + 9, Z + 1, B.marble); set(X, y + 10, Z, B.lamp_yellow); } }
+    for (let i = 0; i < 20; i++) { const a = r() * 6.28, d = 12 + r() * 3; set(Math.round(x + Math.cos(a) * d), y + 1, Math.round(z + Math.sin(a) * d), r() < 0.5 ? B.hay : B.gold_tuft); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'aurelion', arena: 18 });
+  },
+  titancourt({ g, r, set, fill, plate, spec }, s) {
+    const { x, y, z } = s;
+    plate(x, z, y, 23, (a, b) => { const d = Math.hypot(a, b); return d < 3 ? B.void_glow : Math.abs(d - 14) < 0.8 ? B.void_brick : r() < 0.1 ? B.bone_block : B.pale_dust; }, B.voidstone);
+    for (let i = 0; i < 8; i++) for (const m of [-1, 1]) for (let q = 0; q <= 24; q++) { const u = (q / 24) * 1.45, r2 = Math.cos(u) * 21, Y = y + Math.sin(u) * 19, Z = z - 18 + i * 5; if (Math.hypot(r2, Z - z) < 12 && Y < y + 6) continue; set(Math.round(x + m * r2), Math.round(Y), Z, B.old_bone); if (q < 14) set(Math.round(x + m * r2), Math.round(Y), Z + 1, B.old_bone); }
+    for (const [a, b] of [[9, 9], [-9, 9], [9, -9], [-9, -9]]) { fill(x + a, y + 1, z + b, x + a, y + 3, z + b, B.void_brick); set(x + a, y + 4, z + b, B.lamp_purple); }
+    set(x, y + 1, z, B.altar); spec('altar', x, y + 1, z, { boss: 'ymirgan', arena: 22 });
+  },
+  labyrinth(T, s) {
+    const { r, set, fill, spec } = T, { x, z } = s, y0 = Math.max(14, s.y - 22), N = 13, C = 4, cz = z + 34, ox = x - 26, oz = cz - 26, wall = () => (r() < 0.03 ? B.lamp_orange : B.maze_brick);
+    const P = { wall: B.maze_brick, floor: B.maze_tile, slab: B.crypt_slab, accent: B.lantern, hut: B.stone_brick };
+    fill(ox - 1, y0 - 1, oz - 1, ox + N * C + 1, y0 + 5, oz + N * C + 1, (X, Y) => (Y === y0 - 1 ? B.maze_tile : wall()));
+    const open = (a, b) => fill(ox + a * C + 1, y0, oz + b * C + 1, ox + a * C + 3, y0 + 3, oz + b * C + 3, 0), seen = new Set(), mid = (a, b) => a > 3 && a < 9 && b > 3 && b < 9;
+    for (let a = 4; a < 9; a++) for (let b = 4; b < 9; b++) seen.add(a + ',' + b);
+    const st = [[6, 0]]; seen.add('6,0'); open(6, 0); const ends = [];
+    while (st.length) {
+      const [a, b] = st[st.length - 1], n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, k]) => a + i >= 0 && b + k >= 0 && a + i < N && b + k < N && !seen.has(a + i + ',' + (b + k)));
+      if (!n.length) { if (st.fresh) ends.push([a, b]); st.fresh = 0; st.pop(); continue; }
+      const [i, k] = r.pick(n); st.fresh = 1; seen.add(a + i + ',' + (b + k)); st.push([a + i, b + k]); open(a + i, b + k);
+      const X = ox + a * C + 2, Z = oz + b * C + 2; fill(X + Math.min(0, i * 2) - (k ? 1 : 0), y0, Z + Math.min(0, k * 2) - (i ? 1 : 0), X + Math.max(0, i * 2) + (k ? 1 : 0), y0 + 3, Z + Math.max(0, k * 2) + (i ? 1 : 0), 0);
+    }
+    // the bull's court, open on three sides away from the way in
+    fill(ox + 17, y0, oz + 17, ox + 35, y0 + 3, oz + 35, 0); fill(ox + 18, y0 + 4, oz + 18, ox + 34, y0 + 9, oz + 34, 0);
+    fill(ox + 17, y0 + 4, oz + 17, ox + 35, y0 + 10, oz + 35, (X, Y, Z) => (Y === y0 + 10 || X === ox + 17 || X === ox + 35 || Z === oz + 17 || Z === oz + 35 ? wall() : 0));
+    fill(ox + 25, y0, oz + 34, ox + 27, y0 + 3, oz + 37, 0); fill(ox + 15, y0, oz + 25, ox + 18, y0 + 3, oz + 27, 0); fill(ox + 34, y0, oz + 25, ox + 37, y0 + 3, oz + 27, 0);
+    for (const [a, b] of [[20, 20], [32, 20], [20, 32], [32, 32]]) { fill(ox + a, y0, oz + b, ox + a, y0 + 9, oz + b, B.pillar); set(ox + a, y0 + 3, oz + b, B.lamp_orange); }
+    fill(ox + 24, y0 - 1, oz + 24, ox + 28, y0 - 1, oz + 28, B.rune_brick); spec('boss', ox + 26, y0, oz + 26, { mob: 'asterax', range: 9, arena: 11 });
+    for (const q of [-2, 2]) { set(ox + 26 + q, y0, oz + 19, B.loot_chest); spec('loot', ox + 26 + q, y0, oz + 19, { table: 'labyrinth_end' }); }
+    ends.forEach(([a, b], i) => { if (mid(a, b)) return; const X = ox + a * C + 2, Z = oz + b * C + 2; if (i % 5 < 2) { set(X, y0, Z, B.loot_chest); spec('loot', X, y0, Z, { table: 'labyrinth' }); } else if (i % 5 < 4) { set(X, y0, Z, B.spawner); spec('spawner', X, y0, Z, { mobs: r.pick([['draugr', 'draugr', 'scuttler'], ['weaver', 'scuttler'], ['draugr', 'bone_archer'], ['maze_hound', 'maze_hound']]), max: 2, total: 4, deep: 1 }); } else set(X, y0, Z, B.bone_block); });
+    for (let i = 0; i < 40; i++) { const a = r.int(0, 12), b = r.int(0, 12); if (!mid(a, b)) set(ox + a * C + r.int(1, 3), y0 + (r() < 0.6 ? 3 : 0), oz + b * C + r.int(1, 3), r() < 0.7 ? B.web : B.bone_block); }
+    fill(x - 3, y0 - 1, z - 3, x + 3, y0 + 5, z + 3, P.wall); fill(x - 2, y0, z - 2, x + 2, y0 + 4, z + 2, 0); fill(x - 2, y0 - 1, z - 2, x + 2, y0 - 1, z + 2, P.floor);
+    stair(T, s, P, y0, y0 + 5); fill(x - 2, y0 - 1, z + 3, x + 2, y0 + 4, oz + 1, (X, Y) => (Y === y0 - 1 ? P.floor : Math.abs(X - x) === 2 || Y === y0 + 4 ? P.wall : 0));
+  },
+  suntomb(T, s) { dungeon(T, s, { wall: B.sun_brick, floor: B.sun_tile, slab: B.sun_slab, accent: B.sun_glow, light: B.lamp_yellow, junk: B.barrel, decor: B.web, hazard: B.lava, depth: 26, rooms: 12, tables: 'suntomb', mobs: [['mummy', 'mummy', 'scarab'], ['scarab', 'scarab', 'scarab'], ['mummy', 'bone_archer']], elite: 'jackal', boss: 'nekhar', hut: B.sun_brick }); },
+  spire(T, s) { dungeon(T, s, { wall: B.storm_brick, floor: B.storm_tile, slab: B.marble_slab, accent: B.storm_glow, light: B.lamp_blue, junk: B.barrel, decor: B.sky_crystal, hazard: B.water, depth: 24, rooms: 13, tables: 'spire', mobs: [['storm_sentinel', 'storm_sentinel'], ['storm_sentinel', 'zephyr', 'zephyr'], ['griffling', 'griffling'], ['harpy', 'harpy', 'zephyr']], elite: 'valkyr', boss: 'astrapheus', hut: B.marble_brick }); },
+  ossuary(T, s) { dungeon(T, s, { wall: B.void_brick, floor: B.void_tile, slab: B.void_slab, accent: B.void_glow, light: B.lamp_purple, junk: B.old_bone, decor: B.watcher, hazard: B.lava, depth: 25, rooms: 15, tables: 'ossuary', mobs: [['shade', 'shade', 'shade'], ['bonehound', 'bonehound', 'shade'], ['watcher_eye', 'shade'], ['gloomcrawler', 'gloomcrawler', 'gloomcrawler']], elite: 'reaper', boss: 'nyxara', hut: B.void_brick }); },
   barrow(T, s) { dungeon(T, s, { wall: B.crypt_brick, floor: B.crypt_tile, slab: B.crypt_slab, accent: B.rune_brick, light: B.lantern, junk: B.bone_block, decor: B.web, hazard: B.water, depth: 27, rooms: 11, tables: 'barrow', mobs: [['draugr', 'draugr', 'bone_archer'], ['draugr', 'weaver'], ['bone_archer', 'bone_archer', 'draugr']], elite: 'warden', boss: 'hrodvar', hut: B.mossy_brick }); },
   bastion(T, s) { dungeon(T, s, { wall: B.forge_brick, floor: B.forge_tile, slab: B.forge_slab, accent: B.forge_glow, light: B.lantern, junk: B.basalt, decor: B.banner, hazard: B.lava, depth: 22, rooms: 13, tables: 'bastion', mobs: [['ashen_knight', 'imp', 'imp'], ['ashen_knight', 'ashen_knight'], ['hound', 'hound', 'imp'], ['golem']], elite: 'castellan', boss: 'surtrak', hut: B.forge_brick }); },
 };
@@ -279,11 +382,15 @@ function dungeon({ g, r, set, fill, spec }, s, P) {
     for (const q of [-3, 3]) { const A = X + (hall.dx ? 0 : q), C = Z + (hall.dx ? q : 0); set(A, y0, C, B.loot_chest); spec('loot', A, y0, C, { table: P.tables + '_end' }); set(A + (hall.dx ? 0 : Math.sign(q)), y0, C + (hall.dx ? Math.sign(q) : 0), B.lantern); }
     spec('boss', cx, y0, cz, { mob: P.elite, range: 10, arena: 14, elite: 1 });
   }
-  // spiral stair up to the surface, inside a small hut
+  stair({ g, r, set, fill }, s, P, y0, y0 + order[0].tall);
+}
+
+// spiral stair from a dungeon floor up to a small hut on the surface
+function stair({ g, r, set, fill }, s, P, y0, ceil0) {
+  const { x, z } = s;
   const top = s.y + 1, P5 = [];
   for (let i = -2; i < 2; i++) P5.push([i, -2]); for (let i = -2; i < 2; i++) P5.push([2, i]); for (let i = 2; i > -2; i--) P5.push([i, 2]); for (let i = 2; i > -2; i--) P5.push([-2, i]);
   const P3 = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
-  const ceil0 = y0 + order[0].tall;
   fill(x - 3, ceil0, z - 3, x + 3, top - 1, z + 3, (X, Y, Z) => (Math.max(Math.abs(X - x), Math.abs(Z - z)) === 3 ? P.wall : 0));
   fill(x - 2, y0, z - 2, x + 2, top + 2, z + 2, 0);
   fill(x, y0, z, x, top + 2, z, B.pillar);
@@ -305,4 +412,23 @@ function dungeon({ g, r, set, fill, spec }, s, P) {
   fill(x, top, z, x, top + 3, z, B.pillar);
   for (const [a, b] of [[4, 4], [-4, 4], [-4, -4], [4, -4]]) set(x + a, top, z + b, B.lantern);
   for (const a of [-3, 3]) { set(x + a, top, z - 6, B.pillar); set(x + a, top + 1, z - 6, B.lantern); }
+}
+function realmGate({ r, set, fill, plate, spec }, s, to, frame, pil, lamp, tile, br, under) {
+  const { x, y, z } = s; plate(x, z, y, 8, (a, b) => (Math.abs(a) < 4 && Math.abs(b) < 2 ? tile : r() < 0.75 ? br : tile), under);
+  for (let a = -3; a <= 3; a++) for (let j = 1; j <= 8; j++) if (Math.abs(a) === 3 || j === 8 || j === 1) { set(x + a, y + j, z, frame); if (Math.abs(a) === 3) for (const k of [-1, 1]) if (j < 7) set(x + a, y + j, z + k, j < 6 ? pil : lamp); }
+  for (const [a, b] of [[6, 4], [-6, 4], [6, -4], [-6, -4]]) { const n = r.int(3, 6); fill(x + a, y + 1, z + b, x + a, y + n, z + b, pil); if (n > 4) set(x + a, y + n + 1, z + b, lamp); }
+  spec('gate', x, y + 2, z, { to });
+}
+// a gabled house. dir is where the door looks: 0 north, 1 east, 2 south, 3 west
+function house({ g, r, set, fill }, x, y, z, dir, n) {
+  const wall = (X, Y, Z) => (Y === y + 1 ? B.stone_brick : Math.abs(X - x) === 3 && Math.abs(Z - z) === 3 ? B.oak_log : Y === y + 4 ? B.oak_planks : (X + Z) & 1 ? B.plaster : B.timber);
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { fill(x + a, y + 1, z + b, x + a, y + 9, z + b, 0); const h = g.height(x + a, z + b); for (let i = 0; i <= Math.min(10, Math.max(0, y - h)); i++) set(x + a, y - i, z + b, i ? B.cobble : Math.max(Math.abs(a), Math.abs(b)) < 4 ? B.oak_planks : B.gravel); }
+  fill(x - 3, y, z - 3, x + 3, y, z + 3, B.oak_planks);
+  fill(x - 3, y + 1, z - 3, x + 3, y + 4, z + 3, (X, Y, Z) => (Math.abs(X - x) === 3 || Math.abs(Z - z) === 3 ? wall(X, Y, Z) : 0));
+  for (let i = 0; i <= 4; i++) for (let b = -4; b <= 4; b++) { if (i < 4) { set(x - 4 + i, y + 4 + i, z + b, B.roof_stairs_1); set(x + 4 - i, y + 4 + i, z + b, B.roof_stairs_3); if (Math.abs(b) === 3) for (let a = -3 + i; a <= 3 - i; a++) set(x + a, y + 4 + i, z + b, B.plaster); } else set(x, y + 8, z + b, B.oak_planks); }
+  for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) for (const q of [-1, 1]) set(x + a + (a ? 0 : q), y + 2, z + b + (b ? 0 : q), B['glass_' + ['yellow', 'white', 'teal'][n % 3]]);
+  const [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][dir], X = x + dx * 3, Z = z + dz * 3; for (const q of [-1, 1]) set(X + (dz ? q : 0), y + 2, Z + (dx ? q : 0), B.timber);
+  const ax = dx ? 1 : 0; set(X, y + 1, Z, doorId('oak', ax, 0, 0)); set(X, y + 2, Z, doorId('oak', ax, 0, 1)); set(X, y + 3, Z, B.oak_planks); set(X + dx, y, Z + dz, B.cobble); fill(X + dx, y + 1, Z + dz, X + dx, y + 2, Z + dz, 0); set(X + dx + (dz ? 1 : 0), y + 2, Z + dz + (dx ? 1 : 0), 0);
+  set(x, y + 4, z, B.lantern); const put = [[B.anvil, B.furnace, B.barrel], [B.cauldron, B.bookshelf, B.barrel], [B.workbench, B.hay, B.barrel], [B.bookshelf, B.bookshelf, B.workbench], [B.hay, B.barrel, B.workbench], [B.furnace, B.workbench, B.barrel]][n % 6];
+  put.forEach((id, i) => { const a = -dx * 2 + (dz ? i * 2 - 2 : 0), b = -dz * 2 + (dx ? i * 2 - 2 : 0); set(x + a, y + 1, z + b, id); });
 }

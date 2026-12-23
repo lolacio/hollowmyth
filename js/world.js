@@ -3,8 +3,8 @@ import { BLOCKS, B, H, chunkKey, cidx } from './blocks.js';
 import { WorldGen } from './worldgen.js';
 
 export class World {
-  constructor(R, seed, dim, edits, onSpecial) {
-    this.R = R; this.seed = seed; this.dim = dim; this.gen = new WorldGen(seed, dim);
+  constructor(R, seed, dim, edits, onSpecial, avoid = '') {
+    this.R = R; this.seed = seed; this.dim = dim; this.avoid = avoid; this.gen = new WorldGen(seed, dim, avoid);
     this.edits = edits;                  // Map chunkKey -> Map(index -> id)
     this.chunks = new Map(); this.jobs = new Map(); this.jobId = 1; this.dirty = new Map(); this.onSpecial = onSpecial;
     this.done = []; this.workers = []; this.view = 8; this.alive = true; this.order = [];
@@ -92,7 +92,7 @@ export class World {
       if (c?.meshed) continue;
       if (d <= Math.min(V, 4)) missing++;
       if (this.jobs.size >= cap) { if (d > 4) break; continue; }
-      if (!c) { c = { cx: X, cz: Z, blocks: null }; this.chunks.set(k, c); this.send({ t: 'gen', seed: this.seed, dim: this.dim, cx: X, cz: Z }, { k }); }
+      if (!c) { c = { cx: X, cz: Z, blocks: null }; this.chunks.set(k, c); this.send({ t: 'gen', seed: this.seed, dim: this.dim, avoid: this.avoid, cx: X, cz: Z }, { k }); }
       else if (c.blocks && !c.pending && d <= V) { const n = this.neighbours(X, Z); if (n) { c.pending = true; this.send({ t: 'mesh', cx: X, cz: Z, chunks: n }, { k }); } }
     }
     this.missing = missing;
@@ -113,7 +113,7 @@ export class World {
       const id = this.get(x, y, z);
       if (id > 0) {
         const b = BLOCKS[id];
-        if (b.box) { const h = rayBox(o, d, x, y, z, b.box); if (h && h.t <= max) return { x, y, z, nx: h.n[0], ny: h.n[1], nz: h.n[2], id, d: h.t }; }
+        if (b.box) { let h = null; for (const q of b.boxes ?? [b.box]) { const r = rayBox(o, d, x, y, z, q); if (r && (!h || r.t < h.t)) h = r; } if (h && h.t <= max) return { x, y, z, nx: h.n[0], ny: h.n[1], nz: h.n[2], id, d: h.t }; }
         else if (!b.liquid || liquids) return { x, y, z, nx: n[0], ny: n[1], nz: n[2], id, d: t };
       }
       if (tx < ty && tx < tz) { x += sx; t = tx; tx += ix; n = [-sx, 0, 0]; } else if (ty < tz) { y += sy; t = ty; ty += iy; n = [0, -sy, 0]; } else { z += sz; t = tz; tz += iz; n = [0, 0, -sz]; }
@@ -128,7 +128,7 @@ export class World {
     for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let z = Math.floor(z0); z <= Math.floor(z1); z++) for (let y = Math.floor(y0); y <= Math.floor(y1); y++) {
       const id = this.get(x, y, z); if (id === 0) continue; if (id < 0) return true;
       const b = BLOCKS[id]; if (!b.solid) continue; if (!b.box) return true;
-      const q = b.box; if (x1 > x + q[0] / 16 && x0 < x + q[3] / 16 && y1 > y + q[1] / 16 && y0 < y + q[4] / 16 && z1 > z + q[2] / 16 && z0 < z + q[5] / 16) return true;
+      for (const q of b.boxes ?? [b.box]) if (x1 > x + q[0] / 16 && x0 < x + q[3] / 16 && y1 > y + q[1] / 16 && y0 < y + q[4] / 16 && z1 > z + q[2] / 16 && z0 < z + q[5] / 16) return true;
     }
     return false;
   }

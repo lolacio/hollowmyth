@@ -8,17 +8,24 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 
 ![A meadow at the start of a new world](img/start.jpg)
 
-## What is in version 0.1
+## What is in version 0.2
 
-- 15 biomes with caves, ores, farming and a day and night cycle
-- Two dimensions: the Verdant Realm and the Emberdeep
-- 19 creatures and 5 bosses, with camps and dungeons
+- Survival and **Creative mode**: fly, take any block or item, place any creature or boss, jump to any realm or dungeon, and fill large boxes with the Builder's Wand
+- Four realms: the Verdant Realm, Emberdeep, Skyreach and the Hollow, with 23 lands, caves, ores and farming
+- 57 creatures, 13 of them bosses, plus rare champions
+- Villages with six traders and a daily bounty board, labyrinths, tombs, citadels, ossuaries and endless Trial Rings
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
-- Four difficulties per world, from Story to Brutal
-- 244 items, crafting and weapon upgrades
-- A 22-page illustrated guide inside the game
+- Magic staffs, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
+- Four difficulties per world, from Story to Brutal, and seven Myth tiers after the last boss
+- 454 items, crafting, and weapon upgrades to +20
+- A 44-page illustrated guide inside the game
 
-The long-term goal is at least 100 hours of play. This version is far from that.
+| | |
+| --- | --- |
+| ![Skyreach](img/eyrie.jpg) | ![The Hollow](img/titancourt.jpg) |
+| ![A village](img/village.jpg) | ![Vhalgrym, the Storm Wyrm](img/boss_vhalgrym.jpg) |
+
+The goal is at least 100 hours of play. Nobody has played it through yet, so the real length is not known.
 
 ## Run it yourself
 
@@ -42,7 +49,8 @@ Worlds are saved in the browser you play in, so clearing that site's data delete
 | `js/player.js`, `js/input.js` | Player movement, weapons, touch controls |
 | `js/worldgen.js`, `js/structures.js` | Terrain, biomes, dungeons |
 | `js/render.js`, `js/shaders.js` | Graphics |
-| `js/blocks.js`, `js/items.js`, `js/mobs.js` | Blocks, items and creatures |
+| `js/systems.js` | Gates, spells, gadgets, shops, bounties, trials, Creative tools |
+| `js/blocks.js`, `js/items.js`, `js/mobs.js`, `js/bestiary.js` | Blocks, items and creatures |
 | `js/ui.js`, `js/guide.js`, `js/quests.js` | Menus, guide, quests |
 
 Block numbers are saved inside worlds, so only add new blocks at the end of the list in `js/blocks.js`.

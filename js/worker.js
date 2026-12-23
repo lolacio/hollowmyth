@@ -3,8 +3,8 @@ import { mesh } from './mesher.js';
 let gen = null, key = '';
 export function run(m) {
   if (m.t === 'gen') {
-    const k = m.seed + ':' + m.dim;
-    if (k !== key) { gen = new WorldGen(m.seed, m.dim); key = k; }
+    const k = m.seed + ':' + m.dim + ':' + (m.avoid ?? '');
+    if (k !== key) { gen = new WorldGen(m.seed, m.dim, m.avoid); key = k; }
     const r = gen.generate(m.cx, m.cz);
     return [{ id: m.id, t: 'gen', blocks: r.blocks, specials: r.specials }, [r.blocks.buffer]];
   }

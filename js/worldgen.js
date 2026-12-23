@@ -9,24 +9,33 @@ export const BIOMES = [
   { key: 'desert', name: 'Sunscour Desert' }, { key: 'frostfell', name: 'Frostfell' }, { key: 'mirefen', name: 'The Mirefen' },
   { key: 'peaks', name: 'Titan Peaks' }, { key: 'glimmerglade', name: 'Glimmerglade' },
   { key: 'ashlands', name: 'The Ashlands' }, { key: 'cinderwood', name: 'Cinderwood' }, { key: 'spires', name: 'Basalt Spires' }, { key: 'magmafields', name: 'Magma Fields' },
+  { key: 'skymeadow', name: 'Gilded Meadows' }, { key: 'auricgrove', name: 'The Auric Grove' }, { key: 'stormcrags', name: 'Storm Crags' }, { key: 'cloudsea', name: 'The Cloudsea' },
+  { key: 'bonewastes', name: 'The Bone Wastes' }, { key: 'gloomwood', name: 'The Gloomwood' }, { key: 'titangrave', name: "Titan's Grave" }, { key: 'shatterdark', name: 'The Shattered Dark' },
 ];
-const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA] = BIOMES.map((_, i) => i);
+const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA, SKYM, AURIC, CRAGS, CSEA, WASTE, GLOOM, TITAN, SHATTER] = BIOMES.map((_, i) => i);
 export const DIMS = [
   { key: 'verdance', name: 'The Verdant Realm' },
   { key: 'emberdeep', name: 'Emberdeep, Realm of the Forge' },
+  { key: 'skyreach', name: 'Skyreach, the Shattered Heights' },
+  { key: 'hollow', name: 'The Hollow, Realm Beneath Death' },
 ];
-export const LAVA_SEA = 34;
+export const LAVA_SEA = 34, CLOUD_Y = 64;
+// liquid level of each realm, and the lowest ground a structure may stand on
+export const SEAS = [SEA, LAVA_SEA, 0, 46], MINY = [SEA + 2, 42, 66, 50];
 
 // ore table: block, tries per chunk, vein size, minY, maxY
 const ORES = [
   [['coal_ore', 14, 9, 8, 150], ['copper_ore', 11, 7, 20, 110], ['iron_ore', 9, 6, 6, 70], ['iron_ore', 6, 6, 90, 170],
    ['moonsilver_ore', 4, 5, 6, 34], ['sunstone_ore', 2.2, 4, 6, 40], ['runegold_ore', 1.3, 4, 5, 20]],
   [['emberite_ore', 6, 5, 6, 60], ['ruby_ore', 3, 4, 6, 50], ['giantsteel_ore', 1.8, 4, 5, 26], ['runegold_ore', 3, 5, 6, 60], ['coal_ore', 8, 9, 10, 120]],
+  [['aether_ore', 7, 5, 50, 130], ['stormsteel_ore', 5, 4, 46, 120], ['coal_ore', 9, 8, 50, 140], ['copper_ore', 6, 6, 50, 140], ['runegold_ore', 4, 5, 46, 110]],
+  [['soulglass_ore', 4.5, 4, 6, 60], ['umbrite_ore', 3, 4, 5, 34], ['giantsteel_ore', 3, 5, 6, 50], ['coal_ore', 9, 9, 10, 110], ['ruby_ore', 2.5, 4, 6, 50]],
 ];
+const HOST = [[B.stone, B.deepstone], [B.emberrock, B.basalt], [B.skystone], [B.voidstone]];
 
 export class WorldGen {
-  constructor(seed, dim = 0) {
-    this.seed = seed; this.dim = dim;
+  constructor(seed, dim = 0, avoid = '') {
+    this.seed = seed; this.dim = dim; this.avoid = new Set(avoid ? avoid.split(';') : []); this.sea = SEAS[dim]; this.minY = MINY[dim];
     const s = (k) => new Noise(hash2(seed, k, dim * 991 + 5));
     this.nC = s(1); this.nH = s(2); this.nM = s(3); this.nR = s(4); this.nT = s(5); this.nW = s(6); this.nA = s(7);
     this.n1 = s(8); this.n2 = s(9); this.n3 = s(10); this.nD = s(11);
@@ -35,7 +44,7 @@ export class WorldGen {
   }
   // terrain height and biome for one column
   raw(x, z) {
-    if (this.dim === 1) return this.rawEmber(x, z);
+    if (this.dim) return this.dim === 1 ? this.rawEmber(x, z) : this.dim === 2 ? this.rawSky(x, z) : this.rawHollow(x, z);
     const c = this.nC.fbm2(x / 760, z / 760, 4) + 0.13;
     const hill = this.nH.fbm2(x / 190, z / 190, 4);
     const mMask = smooth(0.06, 0.34, this.nM.fbm2(x / 620 + 40, z / 620, 3)) * smooth(-0.02, 0.15, c);
@@ -77,11 +86,29 @@ export class WorldGen {
     const b = m > 0.4 ? SPIRES : h < LAVA_SEA + 5 ? MAGMA : a > 0.08 ? CINDER : ASHL;
     return [h, b];
   }
+  // islands: [top, biome, underside]. Where there is no land the top is 0.
+  rawSky(x, z) {
+    const c = this.nC.fbm2(x / 230, z / 230, 4) + 0.045, lvl = 92 + this.nM.fbm2(x / 480, z / 480, 2) * 46, a = this.nA.fbm2(x / 260, z / 260, 3);
+    if (c <= 0) {
+      const q = this.nR.fbm2(x / 44, z / 44, 2) - 0.2; if (q <= 0 || c < -0.2) return [0, CSEA, 0];
+      const h = Math.round(lvl + 4 + this.nD.n2(x / 60, z / 60) * 14 + q * 10); return [h, a > 0.12 ? CRAGS : SKYM, h - 1 - Math.round(q * 60)];
+    }
+    const e = smooth(0, 0.1, c), hill = this.nH.fbm2(x / 80, z / 80, 4), crag = smooth(0.08, 0.22, a) * e, rid = Math.max(0, 1 - Math.abs(this.nR.fbm2(x / 70, z / 70, 4)) * 2.4);
+    const h = clamp(Math.round(lvl + hill * 16 * e + crag * rid * rid * 44), 60, H - 34), t = 2 + Math.pow(c, 0.8) * 120 + Math.abs(this.nD.n2(x / 16, z / 16)) * 16 * e + Math.max(0, this.nD.n2(x / 7, z / 7)) * 8 * e;
+    return [h, crag > 0.4 ? CRAGS : this.nT.fbm2(x / 240, z / 240, 3) > 0.03 ? AURIC : SKYM, Math.max(20, Math.round(lvl + hill * 8 - t))];
+  }
+  rawHollow(x, z) {
+    const c = this.nC.fbm2(x / 380, z / 380, 4), hill = this.nH.fbm2(x / 110, z / 110, 4), a = this.nA.fbm2(x / 330, z / 330, 3), t = this.nT.fbm2(x / 360, z / 360, 3);
+    const m = smooth(0.1, 0.2, a); let h = 60 + c * 64 + hill * 15;
+    if (m > 0) { const p = 66 + Math.round((c + hill * 0.7 + 0.3) * 7) * 9 + this.nD.n2(x / 18, z / 18) * 1.5; h = lerp(h, p, m); } // broken terraces
+    h = clamp(Math.round(h), 14, H - 34);
+    return [h, m > 0.5 ? SHATTER : a < -0.17 ? TITAN : t > -0.02 ? GLOOM : WASTE];
+  }
   chunkCols(cx, cz) {
     const k = cx * 100003 + cz; let c = this.cols.get(k);
     if (c) return c;
-    c = { h: new Int16Array(256), b: new Uint8Array(256) };
-    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const r = this.raw(cx * 16 + x, cz * 16 + z); c.h[z + 16 * x] = r[0]; c.b[z + 16 * x] = r[1]; }
+    c = { h: new Int16Array(256), b: new Uint8Array(256), d: this.dim === 2 ? new Int16Array(256) : null };
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const r = this.raw(cx * 16 + x, cz * 16 + z); c.h[z + 16 * x] = r[0]; c.b[z + 16 * x] = r[1]; if (c.d) c.d[z + 16 * x] = r[2]; }
     if (this.cols.size > 900) this.cols.delete(this.cols.keys().next().value);
     this.cols.set(k, c);
     return c;
@@ -92,6 +119,7 @@ export class WorldGen {
 
   spawnPoint() {
     if (this.dim === 1) { for (let r = 0; r < 500; r += 16) for (let a = 0; a < 10; a++) { const x = Math.round(Math.cos(a * 0.628) * r), z = Math.round(Math.sin(a * 0.628) * r), h = this.height(x, z); if (h > 42 && h < 80 && Math.abs(this.height(x + 5, z) - h) < 3 && Math.abs(this.height(x, z + 5) - h) < 3) return [x, h + 1, z]; } return [0, Math.max(45, this.height(0, 0)) + 1, 0]; }
+    if (this.dim > 1) { for (let r = 0; r < 900; r += 14) for (let a = 0; a < 12; a++) { const x = Math.round(Math.cos(a * 0.5236) * r), z = Math.round(Math.sin(a * 0.5236) * r), h = this.height(x, z); if (h >= this.minY && h < 126 && !this.caveMouth(x, z) && [[6, 0], [-6, 0], [0, 6], [0, -6]].every(([i, k]) => Math.abs(this.height(x + i, z + k) - h) < 4)) return [x, h + 1, z]; } return [0, Math.max(90, this.height(0, 0)) + 1, 0]; }
     for (let r = 0; r < 900; r += 12) for (let a = 0; a < 16; a++) {
       const x = Math.round(Math.cos(a * 0.3927) * r), z = Math.round(Math.sin(a * 0.3927) * r);
       const b = this.biome(x, z), h = this.height(x, z);
@@ -122,7 +150,7 @@ export class WorldGen {
   }
 
   fillBase(out, col, X0, Z0) {
-    const ember = this.dim === 1;
+    const ember = this.dim === 1; if (this.dim > 1) return this.dim === 2 ? this.fillSky(out, col, X0, Z0) : this.fillHollow(out, col, X0, Z0);
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
       const h = col.h[z + 16 * x], b = col.b[z + 16 * x], base = H * (z + 16 * x);
       const jit = hash2(X0 + x, Z0 + z, this.seed) & 3;
@@ -154,6 +182,23 @@ export class WorldGen {
     }
   }
 
+  fillSky(out, col, X0, Z0) {
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const q = z + 16 * x, h = col.h[q], b = col.b[q], base = H * q, jit = hash2(X0 + x, Z0 + z, this.seed) & 3;
+      const cn = this.nR.fbm2((X0 + x) / 90 + 40, (Z0 + z) / 90, 3); if (cn > 0.02) { const n = 1 + Math.floor((cn - 0.02) * 14); for (let y = CLOUD_Y - (n >> 1); y < CLOUD_Y + n; y++) if (y > 1) out[base + y] = B.cloud; }
+      if (!h) continue; const crag = b === CRAGS && h > 84 + jit;
+      for (let y = col.d[q]; y <= h; y++) out[base + y] = y === h ? (crag ? B.skystone : B.sky_grass) : y > h - 3 - (jit & 1) && !crag ? B.sky_soil : B.skystone;
+    }
+  }
+  fillHollow(out, col, X0, Z0) {
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const q = z + 16 * x, h = col.h[q], b = col.b[q], base = H * q, jit = hash2(X0 + x, Z0 + z, this.seed) & 3;
+      const top = h < this.sea + 1 ? B.pale_dust : b === GLOOM ? B.gloom_moss : b === SHATTER ? (jit ? B.voidstone : B.gloom_moss) : B.pale_dust, sub = b === WASTE || b === TITAN ? B.pale_dust : B.voidstone;
+      for (let y = 0; y <= h; y++) out[base + y] = y < 2 ? B.bedrock : y === h ? top : y > h - 4 ? sub : B.voidstone;
+      for (let y = h + 1; y <= this.sea; y++) out[base + y] = B.water;
+    }
+  }
+
   // caves: noise sampled on a coarse grid then interpolated
   carve(out, col, X0, Z0) {
     const NY = H / 8 + 1, g = [new Float32Array(25 * NY), new Float32Array(25 * NY), new Float32Array(25 * NY)];
@@ -164,7 +209,7 @@ export class WorldGen {
       g[1][q] = this.n2.n3(x / 46, y / 32, z / 46);
       g[2][q] = this.n3.n3(x / 74, y / 38, z / 74);
     }
-    const lavaY = this.dim === 1 ? 12 : 9, S = (a, x, y, z) => {
+    const lavaY = [9, 12, 0, 8][this.dim], S = (a, x, y, z) => {
       const i = x >> 2, k = z >> 2, j = y >> 3, fx = (x & 3) / 4, fz = (z & 3) / 4, fy = (y & 7) / 8;
       const q = j + NY * (k + 5 * i), qx = q + NY * 5, qz = q + NY, qxz = qx + NY;
       const e = (p) => a[p] + (a[p + 1] - a[p]) * fy;
@@ -173,7 +218,7 @@ export class WorldGen {
     };
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
       const h = col.h[z + 16 * x], base = H * (z + 16 * x);
-      const wet = this.dim === 1 ? h < LAVA_SEA + 6 : h < SEA + 3;
+      const wet = this.dim === 1 ? h < LAVA_SEA + 6 : h < this.sea + 3;
       const mouth = this.caveMouth(X0 + x, Z0 + z);
       const lim = wet ? h - 9 : mouth ? h : h - 5;
       for (let y = 4; y <= lim && y < 150; y++) {
@@ -187,7 +232,7 @@ export class WorldGen {
   }
 
   ores(out, cx, cz) {
-    const r = rng(hash2(cx, cz, this.seed + 77)), host = this.dim === 1 ? [B.emberrock, B.basalt] : [B.stone, B.deepstone];
+    const r = rng(hash2(cx, cz, this.seed + 77)), host = HOST[this.dim];
     const vein = (id, size, y0, y1) => {
       let x = r() * 16, y = lerp(y0, y1, r()), z = r() * 16;
       for (let i = 0; i < size; i++) {
@@ -200,15 +245,17 @@ export class WorldGen {
     if (this.dim === 0) {
       for (let i = 0; i < 3; i++) vein(B.gravel, 22, 10, 80);
       if (this.chunkCols(cx, cz).b[136] === FROST || this.chunkCols(cx, cz).b[136] === PEAKS) for (let i = 0; i < 5; i++) vein(B.frost_ore, 5, 12, 100);
-    } else for (let i = 0; i < 5; i++) vein(B.magma, 14, 12, 90);
+    } else if (this.dim === 1) for (let i = 0; i < 5; i++) vein(B.magma, 14, 12, 90);
     // crystals and glowcaps on cave floors
     for (let i = 0; i < 26; i++) {
-      const x = r.int(0, 15), z = r.int(0, 15), base = H * (z + 16 * x); let y = r.int(8, 52);
-      if (out[base + y]) continue;
+      const x = r.int(0, 15), z = r.int(0, 15), base = H * (z + 16 * x); let y = this.dim === 2 ? r.int(56, 130) : r.int(8, 52);
+      if (out[base + y] || (this.dim === 2 && !out[base + y + 1] && y > this.chunkCols(cx, cz).h[z + 16 * x])) continue;
       while (y > 4 && !out[base + y - 1]) y--;
       const f = out[base + y - 1];
-      if (y > 10 && host.includes(f)) out[base + y] = r() < 0.22 ? B.crystal : this.dim === 1 ? B.ember_shoot : r() < 0.75 ? B.glowcap : B.redcap;
+      if (y > 10 && host.includes(f)) out[base + y] = r() < 0.22 ? (this.dim === 2 ? B.sky_crystal : B.crystal) : this.dim === 1 ? B.ember_shoot : this.dim === 2 ? B.skybloom : this.dim === 3 ? (r() < 0.8 ? B.gloom_sprout : B.watcher) : r() < 0.75 ? B.glowcap : B.redcap;
     }
+    // Mythcore sits at the very bottom of the Verdant Realm. It has its own dice so nothing older moves.
+    if (this.dim === 0) { const q = rng(hash2(cx, cz, this.seed + 4242)); if (q() < 0.4) { const x = q.int(1, 14), y = q.int(5, 13), z = q.int(1, 14); for (let i = 0; i < 3; i++) { const j = cidx(x + (i === 1 ? 1 : 0), y + (i === 2 ? 1 : 0), z); if (host.includes(out[j])) out[j] = B.myth_ore; } } }
   }
 
   plants(out, col, cx, cz) {
@@ -219,17 +266,24 @@ export class WorldGen {
       let id = 0;
       switch (b) {
         case MEADOW: id = p < 0.3 ? B.tall_grass : p < 0.325 ? B.bluebell : p < 0.35 ? B.sunpetal : p < 0.354 ? B.berry_bush : 0; break;
-        case ELDER: id = p < 0.2 ? B.tall_grass : p < 0.32 ? B.fern : p < 0.33 ? B.redcap : p < 0.34 ? B.berry_bush : p < 0.35 ? B.bluebell : 0; break;
-        case SILVER: id = p < 0.24 ? B.tall_grass : p < 0.3 ? B.bluebell : p < 0.306 ? B.berry_bush : 0; break;
+        case ELDER: id = p < 0.2 ? B.tall_grass : p < 0.32 ? B.fern : p < 0.33 ? B.redcap : p < 0.34 ? B.berry_bush : p < 0.35 ? B.bluebell : p > 0.994 ? B.mint : 0; break;
+        case SILVER: id = p < 0.24 ? B.tall_grass : p < 0.3 ? B.bluebell : p < 0.306 ? B.berry_bush : p > 0.99 ? B.mint : 0; break;
         case AMBER: id = p < 0.26 ? B.amber_tuft : p < 0.28 ? B.sunpetal : p < 0.29 ? B.redcap : 0; break;
         case GLIM: id = p < 0.12 ? B.glowcap : p < 0.2 ? B.fern : p < 0.23 ? B.bluebell : p < 0.236 ? B.crystal : 0; break;
         case FROST: id = p < 0.03 ? B.frostbloom : p < 0.05 ? B.fern : 0; break;
-        case MIRE: id = p < 0.2 ? B.reeds : p < 0.32 ? B.tall_grass : p < 0.35 ? B.redcap : p < 0.36 ? B.glowcap : 0; break;
+        case MIRE: id = p < 0.2 ? B.reeds : p < 0.32 ? B.tall_grass : p < 0.35 ? B.redcap : p < 0.36 ? B.glowcap : p > 0.985 ? B.nightshade : 0; break;
         case DESERT: id = p < 0.012 ? B.deadbush : p < 0.018 ? B.cactus : 0;
           if (id === B.cactus) { const n = 2 + (q * 2 | 0); for (let k = 1; k <= n; k++) out[i + k] = id; continue; } break;
         case PEAKS: id = out[i] === B.grass && p < 0.15 ? B.tall_grass : 0; break;
         case ASHL: id = p < 0.05 ? B.ashweed : 0; break;
-        case CINDER: id = p < 0.16 ? B.ember_shoot : p < 0.26 ? B.ashweed : 0; break;
+        case CINDER: id = p < 0.16 ? B.ember_shoot : p < 0.26 ? B.ashweed : p > 0.985 ? B.fire_lily : 0; break;
+        case SKYM: id = out[i] !== B.sky_grass ? 0 : p < 0.2 ? B.gold_tuft : p < 0.24 ? B.skybloom : p < 0.25 ? B.sunpetal : p < 0.254 ? B.berry_bush : 0; break;
+        case AURIC: id = out[i] !== B.sky_grass ? 0 : p < 0.12 ? B.gold_tuft : p < 0.2 ? B.skybloom : p < 0.206 ? B.mint : 0; break;
+        case CRAGS: id = p < 0.012 ? B.sky_crystal : p < 0.05 && out[i] === B.sky_grass ? B.gold_tuft : 0; break;
+        case WASTE: id = p < 0.06 ? B.dead_reed : p < 0.064 ? B.watcher : 0; break;
+        case GLOOM: id = p < 0.2 ? B.gloom_sprout : p < 0.21 ? B.watcher : p < 0.218 ? B.nightshade : 0; break;
+        case TITAN: id = p < 0.03 ? B.dead_reed : p < 0.034 ? B.bone_block : 0; break;
+        case SHATTER: id = p < 0.03 ? B.gloom_sprout : p < 0.036 ? B.crystal : 0; break;
       }
       if (id) out[i + 1] = id;
     }
@@ -237,11 +291,11 @@ export class WorldGen {
 
   trees(cx, cz, set) {
     const r = rng(hash2(cx, cz, this.seed + 303)), mid = this.chunkCols(cx, cz).b[136];
-    const n = { [ELDER]: 8, [SILVER]: 7, [AMBER]: 6, [MEADOW]: r() < 0.35 ? 1 : 0, [FROST]: 4, [MIRE]: 4, [GLIM]: 5, [PEAKS]: 2, [CINDER]: 6 }[mid] ?? 0;
+    const n = { [ELDER]: 8, [SILVER]: 7, [AMBER]: 6, [MEADOW]: r() < 0.35 ? 1 : 0, [FROST]: 4, [MIRE]: 4, [GLIM]: 5, [PEAKS]: 2, [CINDER]: 6, [SKYM]: 1, [AURIC]: 7, [CRAGS]: 1, [GLOOM]: 5, [TITAN]: this.dim === 3 && r() < 0.5 ? 1 : 0, [WASTE]: this.dim === 3 && r() < 0.12 ? 1 : 0 }[mid] ?? 0;
     for (let i = 0; i < n; i++) {
       const x = cx * 16 + r.int(0, 15), z = cz * 16 + r.int(0, 15), s = rng(hash2(x, z, this.seed));
       const b = this.biome(x, z), h = this.height(x, z);
-      if (this.caveMouth(x, z) || (this.dim === 0 ? h < SEA : h < LAVA_SEA + 2) || this.structs.blocked(x, z)) continue;
+      if (this.caveMouth(x, z) || (this.dim === 1 ? h < LAVA_SEA + 2 : h < this.sea || !h) || this.structs.blocked(x, z)) continue;
       if (b === ELDER || b === MEADOW) (s() < 0.14 ? bigOak : oak)(set, s, x, h, z, 'oak');
       else if (b === SILVER) tall(set, s, x, h, z, 'silver');
       else if (b === AMBER) (s() < 0.1 ? bigOak : oak)(set, s, x, h, z, 'amber');
@@ -249,10 +303,14 @@ export class WorldGen {
       else if (b === MIRE) mireTree(set, s, x, h, z);
       else if (b === GLIM) glimTree(set, s, x, h, z);
       else if (b === CINDER) charTree(set, s, x, h, z);
+      else if (b === SKYM || b === AURIC) (s() < 0.18 ? bigOak : s() < 0.4 ? oak : tall)(set, s, x, h, z, 'auric');
+      else if (b === CRAGS) { const n = s.int(3, 8); for (let y = 0; y <= n; y++) for (const [i, k, f] of [[0, 0, 1], [1, 0, 0.6], [0, 1, 0.45], [-1, 0, 0.3]]) if (y <= n * f) set(x + i, h + y, z + k, y > n * f - 1 && f === 1 ? B.storm_glow : B.skystone); }
+      else if (b === GLOOM) gloomTree(set, s, x, h, z);
+      else if (b === TITAN || b === WASTE) (b === WASTE && s() < 0.6 ? deadTree : ribs)(set, s, x, h, z);
     }
   }
 }
-const SOFT = new Set([B.tall_grass, B.fern, B.amber_tuft, B.bluebell, B.sunpetal, B.redcap, B.reeds, B.ember_shoot, B.ashweed, B.berry_bush, B.glowcap, B.frostbloom]);
+const SOFT = new Set([B.tall_grass, B.fern, B.amber_tuft, B.bluebell, B.sunpetal, B.redcap, B.reeds, B.ember_shoot, B.ashweed, B.berry_bush, B.glowcap, B.frostbloom, B.mint, B.fire_lily, B.nightshade, B.skybloom, B.gold_tuft, B.gloom_sprout, B.watcher, B.dead_reed]);
 
 function blob(set, s, x, y, z, rx, ry, id, hole = 0.12) {
   const R = Math.ceil(rx), Y = Math.ceil(ry);
@@ -322,3 +380,20 @@ function charTree(set, s, x, h, z) {
   }
   for (let y = 0; y <= t; y++) set(x, h + y, z, B.char_log);
 }
+
+function gloomTree(set, s, x, h, z) {
+  const t = 7 + s.int(0, 9), R = 3 + s() * 2.4;
+  for (let i = -6; i <= 6; i++) for (let k = -6; k <= 6; k++) {
+    const d = Math.hypot(i, k); if (d > R + 0.4) continue; const y = h + t + 2 - Math.round((d * d) / (R * 1.6));
+    set(x + i, y, z + k, B.gloom_leaves, true); if (d > R - 1) set(x + i, y - 1, z + k, B.gloom_leaves, true);
+    if (d > R - 0.5 && s() < 0.3) for (let j = 2; j < 2 + s.int(1, 4); j++) set(x + i, y - j, z + k, B.gloom_leaves, true);
+  }
+  const f = t > 11 ? 1 : 0; for (let y = 0; y <= t + (f ? 0 : 1); y++) for (let i = 0; i <= f; i++) for (let k = 0; k <= f; k++) set(x + i, h + y, z + k, B.gloom_log);
+}
+// a dead giant, one rib at a time
+function ribs(set, s, x, h, z) {
+  const R = 6 + s() * 5, a = s() * 3.14, cx = Math.cos(a), cz = Math.sin(a), H2 = R * (1.2 + s() * 0.5);
+  for (const m of [-1, 1]) for (let i = 0; i <= 26; i++) { const u = (i / 26) * (m > 0 ? 1.42 : 1.2 + s() * 0.02), r = Math.cos(u) * R * m, y = h - 1 + Math.sin(u) * H2; for (let q = 0; q < (i < 12 ? 2 : 1); q++) set(Math.round(x + cx * r - cz * q), Math.round(y), Math.round(z + cz * r + cx * q), B.old_bone); }
+  line(set, x - cz * 4, h, z + cx * 4, x + cz * 4, h, z - cx * 4, B.old_bone);
+}
+function deadTree(set, s, x, h, z) { const t = 4 + s.int(0, 4); for (let y = 0; y <= t; y++) set(x, h + y, z, B.old_bone); for (let i = 0; i < 3; i++) { const a = i * 2.1 + s(), l = 2 + s() * 2; line(set, x, h + t - 1, z, x + Math.cos(a) * l, h + t + s.int(0, 2), z + Math.sin(a) * l, B.old_bone); } }

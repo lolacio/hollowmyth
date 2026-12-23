@@ -1,5 +1,6 @@
-// The saga: a guided line from the first tree to the Tyrant. Each step can be checked, tracked on the compass, and opened in the guide.
+// The saga: a guided line from the first tree to the Eclipse Queen. Each step can be checked, tracked on the compass, and opened in the guide.
 const has = (G, ...k) => k.some((q) => G.log.got[q]);
+const arms = (G, m) => has(G, ...['sword', 'greatsword', 'spear', 'dagger', 'hammer', 'scythe', 'twinblades'].map((c) => m + '_' + c));
 const boss = (G, k) => !!G.log.bosses[k];
 export const QUESTS = [
   { id: 'wood', ch: 'Chapter 1: The Verdant Realm', t: 'Gather wood', d: 'Look at a tree trunk and hold Attack until the log breaks. Collect 5 logs.', page: 'start', ok: (G) => (G.log.stat.logs ?? 0) >= 5 },
@@ -22,5 +23,31 @@ export const QUESTS = [
   { id: 'emberite', ch: 'Chapter 2: Emberdeep', t: 'Forge emberite', d: 'Emberdeep burns. Mine emberite with a runegold pickaxe and arm yourself before you raid a bastion.', page: 'ores', ok: (G) => has(G, 'emberite_pickaxe') },
   { id: 'bastion', t: 'Fell three Castellans', d: 'Raid Cinder Bastions. Each Castellan carries a Cinder Brand.', page: 'dungeons', track: 'bastion', ok: (G) => (G.log.kills.castellan ?? 0) >= 3 },
   { id: 'surtrak', t: 'Dethrone Surtrak, Tyrant of the Forge', d: 'Forge the Tyrant’s Challenge and place it on a bastion altar. Bring your best.', page: 'surtrak', track: 'bastion', ok: (G) => boss(G, 'surtrak') },
-  { id: 'giant', t: 'Forge giantsteel', d: 'The last metal of this chapter lies at the bottom of Emberdeep, under height 26.', page: 'ores', ok: (G) => has(G, 'giantsteel_sword', 'giantsteel_greatsword', 'giantsteel_spear', 'giantsteel_dagger', 'giantsteel_hammer') },
+  { id: 'giant', dim: 1, t: 'Forge giantsteel', d: 'The strongest metal of Emberdeep lies at its bottom, under height 26. Forge any weapon from it.', page: 'ores', ok: (G) => arms(G, 'giantsteel') },
+  // ---- 0.2
+  { id: 'village', ch: 'Chapter 3: Old Debts', t: 'Visit Hearthhold', d: 'People still live in the Verdant Realm. Follow the mark to a village and talk to someone by tapping them.', page: 'villages', track: 'village', ok: (G) => Object.keys(G.log.met ?? {}).length > 0 },
+  { id: 'bounty', t: 'Claim a bounty', d: 'Take a job from the board in a village square, finish it, and come back for your pay.', page: 'villages', track: 'village', ok: (G) => (G.log.stat.bounties ?? 0) >= 1 },
+  { id: 'magic', t: 'Learn a spell', d: 'Craft or buy a staff. Spells use focus, the blue bar.', page: 'magic', ok: (G) => has(G, 'ember_staff', 'rime_staff', 'bough_staff', 'soul_staff', 'storm_staff', 'sun_staff') },
+  { id: 'brew', t: 'Brew a potion', d: 'Craft a cauldron, place it, and brew any potion beside it.', page: 'potions', ok: (G) => Object.keys(G.log.got).some((k) => k.startsWith('potion_')) && has(G, 'cauldron') },
+  { id: 'steed', t: 'Win a steed', d: 'Find a wild steed in the meadows and feed it three times. Wheat, berries, bread and hay all work.', page: 'steed', ok: (G) => !!G.log.steed },
+  { id: 'asterax', t: 'Slay Asterax in the Labyrinth', d: 'Go down into the Labyrinth and find the round hall at its middle.', page: 'asterax', track: 'labyrinth', ok: (G) => boss(G, 'asterax') },
+  { id: 'nekhar', t: 'Unmake Nekhar, the Undying Sun', d: 'Take 3 Jackal Seals from Sun Tombs, forge a Scarab of Dawn, and place it on a tomb altar.', page: 'nekhar', track: 'suntomb', ok: (G) => boss(G, 'nekhar') },
+  { id: 'vhalgrym', t: 'Bring down Vhalgrym', d: 'Forge a Wyrmcall Horn and sound it at a Wyrm Roost in the Titan Peaks.', page: 'vhalgrym', track: 'roost', ok: (G) => boss(G, 'vhalgrym') },
+  { id: 'lernath', t: 'Drain the Hydra Mire', d: 'Forge a Hydra Lure and carry it to the altar in the Mirefen. Bring fire.', page: 'lernath', track: 'hydramire', ok: (G) => boss(G, 'lernath') },
+  { id: 'stormgate', t: 'Open the Storm Gate', d: 'Forge the Storm Key from Surtrak’s core, Nekhar’s disc and Vhalgrym’s heart. Use it on a Storm Gate.', page: 'skyreach', track: 'skygate', ok: (G) => (G.log.stat.gate_sky ?? 0) > 0 },
+  { id: 'glide', dim: 2, ch: 'Chapter 4: Skyreach', t: 'Build a glider', d: 'Islands drift apart up here, and falling hurts. Griffon down and aetherglass make a glider.', page: 'gadgets', ok: (G) => has(G, 'glider') },
+  { id: 'stormsteel', dim: 2, t: 'Forge stormsteel', d: 'Stormsteel runs through the rock of the islands. Forge any weapon from it.', page: 'ores', ok: (G) => arms(G, 'stormsteel') },
+  { id: 'aurelion', t: 'Humble Aurelion, the Griffon King', d: 'Craft a Griffon’s Call and place it on the altar of an Eyrie.', page: 'aurelion', track: 'eyrie', ok: (G) => boss(G, 'aurelion') },
+  { id: 'valkyr', t: 'Defeat three Valkyrs', d: 'Climb down through Hanging Citadels. A Valkyr guards the last hall of each.', page: 'dungeons2', track: 'spire', ok: (G) => (G.log.kills.valkyr ?? 0) >= 3 },
+  { id: 'astrapheus', t: 'Break the Storm Crown', d: 'Forge a Writ of Challenge and place it on a Citadel altar. Astrapheus will answer.', page: 'astrapheus', track: 'spire', ok: (G) => boss(G, 'astrapheus') },
+  { id: 'umbralgate', t: 'Open the Umbral Gate', d: 'Forge the Umbral Key from the Storm Crown, the king’s plume and the hydra’s heart. Use it on an Umbral Gate in Skyreach.', page: 'hollow', track: 'voidgate', ok: (G) => (G.log.stat.gate_void ?? 0) > 0 },
+  { id: 'umbrite', dim: 3, ch: 'Chapter 5: The Hollow', t: 'Forge umbrite', d: 'The last metal lies at the very bottom of the Hollow, under height 34. You need a stormsteel pickaxe.', page: 'ores', ok: (G) => arms(G, 'umbrite') },
+  { id: 'ymirgan', t: 'Topple Ymirgan, the Bone Colossus', d: 'Make a Bone Drum and beat it in the Colossus’ Court.', page: 'ymirgan', track: 'titancourt', ok: (G) => boss(G, 'ymirgan') },
+  { id: 'reaper', t: 'Outlive three Reapers', d: 'A Reaper keeps the last hall of every Eclipse Ossuary. Each one carries a coin.', page: 'dungeons2', track: 'ossuary', ok: (G) => (G.log.kills.reaper ?? 0) >= 3 },
+  { id: 'nyxara', t: 'End the Eclipse', d: 'Forge the Eclipse Invitation and place it on an Ossuary altar. Nyxara, the Eclipse Queen, is waiting.', page: 'nyxara', track: 'ossuary', ok: (G) => boss(G, 'nyxara') },
+  { id: 'trial', ch: 'Epilogue: Myths', t: 'Clear 10 waves of a Trial Ring', d: 'Tap the stone in the middle of a Trial Ring, in any realm.', page: 'trials', track: 'trial', ok: (G) => Object.values(G.log.best ?? {}).some((n) => n >= 10) },
+  { id: 'plus20', t: 'Raise a weapon to +20', d: 'From +10 on, upgrades need myth essence. Trials, Myth bosses and champions of the deep realms give it.', page: 'upgrades', ok: (G) => G.inv.slots.some((s) => s?.lv >= 20) },
+  { id: 'myth3', t: 'Beat Nyxara on Myth 3', d: 'Choose a Myth at a waystone. Win on each one to unlock the next.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 4 },
+  { id: 'myth7', t: 'Reach Myth 7', d: 'The highest there is.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 7 },
+  { id: 'legend', t: 'Fell every legend', d: 'Thirteen bosses, thirteen names in your bestiary.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).length >= 13 },
 ];

@@ -31,7 +31,7 @@ vec3 fogCol(vec3 d){ vec3 f=skyBase(normalize(vec3(d.x,max(d.y*.5,.015),d.z))); 
 vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCam; float l=length(v); vec3 d=v/max(l,.001);
   if(uUnder>1.5){ return mix(vec3(1.6,.36,.04),c,exp(-l*1.1)); }
-  if(uUnder>.5){ float a=exp(-l*.055); vec3 w=vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4+.1*uDim); return mix(w,c*vec3(.62,.88,1.),a); }
+  if(uUnder>.5){ float a=exp(-l*.055); vec3 w=vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4+.1*min(uDim,1.)); return mix(w,c*vec3(.62,.88,1.),a); }
   float hgt=exp(-max(wp.y-58.,0.)*.03); float f=1.-exp(-pow(l*uFogD*(.72+.75*hgt),1.7));
   return mix(c,fogCol(d),clamp(f,0.,1.));
 }`;
@@ -92,7 +92,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 G, vec3 wp, vec4 lt, float ao, float em, float g
   vec3 c=uSunCol*dif*sh+amb*skyv*a;
   vec3 bl=lt.rgb*lt.rgb; vec3 blk=bl*(1.+bl*1.6)*1.55; blk*=vec3(1.,.93,.86);
   c+=blk*a*(.75+.25*N.y);
-  c+=vec3(.010,.012,.017)*(1.+uDim*2.5)*a;
+  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:5.)*a;
   c+=vec3(.16,.13,.1)*uHeld*exp(-distance(wp,uCam)*.32)*a*6.*max(dot(N,V)*.6+.4,0.);
   vec3 o=alb*c;
   if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(1.-max(dot(N,V),0.),4.);
@@ -178,7 +178,8 @@ void main(){
   vec4 p=uInvVP*vec4(vUV*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam);
   vec3 c=skyBase(d);
   float up=smoothstep(-.02,.12,d.y);
-  if(uNight>.01&&uDim<.5){ // stars and moon, drawn on a pixel grid
+  bool open=uDim<.5||(uDim>1.5&&uDim<2.5);
+  if(uNight>.01&&open){ // stars and moon, drawn on a pixel grid
     vec3 q=d; float a=uTime*.004; q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz; vec3 g=floor(q*150.); float s=hash13(g); vec3 f=fract(q*150.)-.5;
     float st=step(.9965,s)*step(max(abs(f.x),max(abs(f.y),abs(f.z))),.42); c+=st*uNight*up*(.6+.6*sin(uTime*2.+s*900.))*mix(vec3(.7,.8,1.),vec3(1.,.85,.6),fract(s*97.))*1.6;
     float mw=smoothstep(.45,.8,fbmN(q.xz/(abs(q.y)+.35)*.12+.3))*exp(-abs(dot(q,normalize(vec3(.5,.3,.8))))*3.5); c+=vec3(.13,.12,.24)*mw*uNight*up;
@@ -186,8 +187,16 @@ void main(){
     c+=vec3(.35,.42,.6)*pow(max(dot(d,M),0.),60.)*.35*uNight;
     if(uAurora>.01&&d.y>.1){ float acc=0.; vec3 ac=vec3(0.); for(int i=0;i<14;i++){ float h=1.+(float(i)+hash12(gl_FragCoord.xy))*.115; vec2 u=d.xz/d.y*h; float n=nz(u*.035+vec2(uTime*.002,0.)); float r=smoothstep(.07,0.,abs(n-.5)); ac+=mix(vec3(.05,.9,.45),vec3(.55,.15,.9),float(i)/14.)*r*(1.-float(i)/14.)*.7; } c+=ac*.16*uAurora*uNight*smoothstep(.12,.5,d.y); }
   }
-  if(uDim<.5){ vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 sp=vec2(dot(d,U),dot(d,W))/.05; if(dot(d,S)>0.) c+=uSunCol*(1.-smoothstep(.72,1.,max(abs(sp.x),abs(sp.y))))*7.*step(0.,d.y+.02); }
+  if(open){ vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 sp=vec2(dot(d,U),dot(d,W))/.05; if(dot(d,S)>0.) c+=uSunCol*(1.-smoothstep(.72,1.,max(abs(sp.x),abs(sp.y))))*7.*step(0.,d.y+.02); }
+  else if(uDim>2.5){ // the Hollow: a black sun that never sets
+    vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 e=vec2(dot(d,U),dot(d,W))/.13; float r=length(e), g=max(dot(d,S),0.);
+    float n=fbmN(d.xz/(abs(d.y)+.3)*.09+uTime*.0009), m=fbmN(d.xz/(abs(d.y)+.3)*.05-uTime*.0006+.4); c+=(vec3(.42,.05,.5)*smoothstep(.45,.8,n)+vec3(.02,.4,.36)*smoothstep(.5,.82,m))*up*.75;
+    float st=step(.9972,hash13(floor(d*140.))); c+=st*up*vec3(.8,.75,1.)*1.1;
+    if(dot(d,S)>0.){ float an=atan(e.y,e.x), ray=.65+.35*sin(an*9.+uTime*.12)*sin(an*5.-uTime*.09); c+=vec3(1.5,.55,1.35)*exp(-max(r-1.,0.)*(3.2-1.4*ray))*1.5+vec3(1.,.9,.95)*exp(-abs(r-1.)*22.)*2.4; vec2 k=floor(e*10.)/10.; c=mix(c,vec3(.004,.002,.008),step(length(k+.05),.98)); }
+    c+=vec3(.5,.12,.5)*pow(g,7.)*.28; }
   else { float n=fbmN(d.xz/(max(d.y,.02)+.2)*.06+uTime*.0008); c+=vec3(1.1,.28,.05)*smoothstep(.5,.75,n)*up*.55; float e=step(.9975,hash13(floor(d*110.+vec3(0.,-uTime*.35,0.)))); c+=vec3(1.6,.5,.12)*e*up; }
+  if(uDim>1.5&&uDim<2.5&&d.y<.02){ // Skyreach: an ocean of cloud below you
+    float h=-d.y; vec2 p=d.xz/(h+.05)*.05+uCam.xz*.0009+vec2(uTime*.0012,0.); float n=fbmN(p), n2=fbmN(p+uLightDir.xz*.03), lit=clamp(.6+(n-n2)*4.,0.,1.); vec3 f=mix(uAmb*.9+uHor*.2,uSunCol*.5+uHor*.42,lit); c=mix(c,f,smoothstep(-.02,.13,h)*smoothstep(.12,.45,n+.25)); }
   vec4 k=clouds(d); c=mix(c,k.rgb,k.a);
   if(uUnder>.5) c=uUnder>1.5?vec3(1.6,.36,.04):vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4);
   else c=mix(c,vec3(.012,.014,.02),uCave);

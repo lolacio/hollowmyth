@@ -139,9 +139,15 @@ export class Renderer {
       U.uSunCol.value.set(2.1, 0.95, 0.5); U.uAmb.value.set(0.5, 0.27, 0.26); U.uZen.value.set(0.07, 0.022, 0.03); U.uHor.value.set(0.72, 0.2, 0.07); U.uGlow.value.set(1.3, 0.45, 0.1); U.uNight.value = 0; U.uCloud.value = 0.55; U.uAurora.value = 0; U.uFogD.value = 0.0098; U.uRayAmt.value = 0.55;
       this.exposure = lerp(this.exposure, 1.05 + this.caveAmt * 0.4, Math.min(1, dt)); return;
     }
+    if (dim === 3) {
+      const s = c3(-0.3, 0.52, -0.62).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
+      U.uSunCol.value.set(1.25, 0.72, 1.5); U.uAmb.value.set(0.3, 0.34, 0.5); U.uZen.value.set(0.016, 0.010, 0.036); U.uHor.value.set(0.13, 0.10, 0.23); U.uGlow.value.set(0.7, 0.2, 0.75); U.uNight.value = 0; U.uCloud.value = 0; U.uAurora.value = 0; U.uFogD.value = 0.0085; U.uRayAmt.value = 0.8;
+      this.exposure = lerp(this.exposure, 1.35 + this.caveAmt * 0.35, Math.min(1, dt)); return;
+    }
     const day = smooth(-0.1, 0.22, e), low = Math.exp(-Math.pow((e - 0.04) / 0.17, 2)), night = 1 - smooth(-0.2, 0.02, e);
     let zen = mixc([0.006, 0.010, 0.030], [0.085, 0.25, 0.70], day), hor = mixc([0.022, 0.034, 0.075], [0.52, 0.70, 0.92], day);
     hor = mixc(hor, [0.95, 0.46, 0.24], low * 0.72); zen = mixc(zen, [0.16, 0.16, 0.42], low * 0.5);
+    if (dim === 2) { zen = mixc(zen, [0.05, 0.2, 0.78], day * 0.7); hor = mixc(hor, [0.98, 0.84, 0.62], day * 0.45); }
     U.uZen.value.set(...zen); U.uHor.value.set(...hor); U.uSunDir.value.copy(sun); U.uNight.value = night;
     const moon = e < -0.03, k = moon ? smooth(-0.03, -0.16, e) : smooth(-0.03, 0.14, e);
     U.uLightDir.value.copy(moon ? sun.clone().negate() : sun);
@@ -149,7 +155,7 @@ export class Renderer {
     U.uSunCol.value.set(...sc.map((v) => v * k));
     U.uAmb.value.set(...mixc([0.045, 0.062, 0.12], mixc([0.62, 0.78, 1.05], [0.62, 0.5, 0.62], low * 0.7), Math.max(day, low * 0.55)));
     U.uGlow.value.set(1.5 * low + 0.15 * day, 0.62 * low + 0.14 * day, 0.2 * low + 0.12 * day); U.uCloud.value = env.cloud ?? 0.5; U.uAurora.value = lerp(U.uAurora.value, env.aurora ?? 0, Math.min(1, dt * 0.5));
-    U.uFogD.value = lerp(0.0043, 0.0060, low) * (env.fog ?? 1) * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = (0.42 + low * 1.0) * (moon ? 1.4 : 1);
+    U.uFogD.value = lerp(0.0043, 0.0060, low) * (env.fog ?? 1) * (dim === 2 ? 0.7 : 1) * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = (0.42 + low * 1.0) * (moon ? 1.4 : 1);
     const target = lerp(lerp(1.0, 2.5, night), 1.7, this.caveAmt);
     this.exposure = lerp(this.exposure, target, Math.min(1, dt * 1.6));
   }

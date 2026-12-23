@@ -18,7 +18,7 @@ function def(key, name, o = {}) {
     shape: o.shape ?? 'cube', solid: o.solid ?? true, cutout: !!o.cutout, light: o.light ?? null,
     hard: o.hard ?? 1, tool: o.tool ?? null, tier: o.tier ?? 0, drop: o.drop === undefined ? key : o.drop,
     wave: o.wave ?? 0, liquid: !!o.liquid, use: o.use ?? null, xp: o.xp ?? 0, snd: o.snd ?? 'stone', rot: !!o.rot,
-    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null,
+    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null, boxes: o.boxes ?? null, climb: !!o.climb,
   };
   b.opaque = o.opaque ?? (b.solid && b.shape === 'cube' && !b.cutout);
   BLOCKS.push(b); B[key] = id;
@@ -127,6 +127,74 @@ def('farm_soil', 'Tilled Soil', { t: ['farm_top', 'dirt', 'dirt'], shape: 'box',
 plant('wheat0', 'Young Wheat', { drop: 'seeds', hidden: true, repl: false });
 plant('wheat1', 'Growing Wheat', { drop: 'seeds', hidden: true, repl: false });
 plant('wheat2', 'Ripe Wheat', { drop: ['wheat', 1, 3], extra: ['seeds', 1, 2], hidden: true, repl: false });
+
+// ======== 0.2: Shattered Skies. New blocks are only ever added below this line, never above it.
+const wood = (k, n) => {
+  def(k + '_log', n + ' Log', { t: [k + '_log_top', k + '_log_top', k + '_log'], hard: 1.9, tool: 'axe', snd: 'wood', light: k === 'gloom' ? [1, 2, 4] : null });
+  def(k + '_planks', n + ' Planks', { hard: 1.7, tool: 'axe', snd: 'wood' });
+  def(k + '_leaves', n + ' Leaves', { hard: 0.25, cutout: true, snd: 'grass', wave: 2, drop: null, light: k === 'gloom' ? [2, 7, 9] : [3, 2, 0] });
+};
+// --- Skyreach
+def('sky_grass', 'Skyreach Turf', { t: ['sky_top', 'sky_soil', 'sky_side'], hard: 0.7, tool: 'shovel', drop: 'sky_soil', snd: 'grass', rot: true });
+def('sky_soil', 'Pale Soil', { hard: 0.6, tool: 'shovel', snd: 'grass', rot: true });
+def('skystone', 'Skystone', { hard: 2.8, tool: 'pickaxe', tier: 1, rot: true });
+def('cloud', 'Cloud', { hard: 0.3, snd: 'grass' });
+wood('auric', 'Auric');
+plant('skybloom', 'Skybloom', { light: [2, 4, 8] }); plant('gold_tuft', 'Gilded Tuft', { drop: ['fiber', 1, 2] });
+plant('sky_crystal', 'Storm Crystal', { wave: 0, hard: 0.9, tool: 'pickaxe', drop: ['storm_shard', 1, 2], light: [4, 9, 14], snd: 'glass', repl: false });
+ore('aether_ore', 'Aetherglass Ore', 6, { drop: ['aetherglass', 1, 2], light: [3, 8, 11] });
+ore('stormsteel_ore', 'Stormsteel Ore', 7, { drop: ['raw_stormsteel', 1, 1], light: [4, 7, 12] });
+for (const [k, n, h, t] of [['marble', 'Marble', 2.4, 1], ['marble_brick', 'Marble Bricks', 2.6, 1], ['marble_tile', 'Marble Tiles', 2.6, 1]]) def(k, n, { hard: h, tool: 'pickaxe', tier: t, rot: k === 'marble' });
+def('marble_pillar', 'Marble Pillar', { t: ['marble_pillar_top', 'marble_pillar_top', 'marble_pillar'], hard: 2.6, tool: 'pickaxe', tier: 1 });
+def('gilded_marble', 'Gilded Marble', { hard: 3, tool: 'pickaxe', tier: 2, light: [5, 4, 2] });
+def('marble_slab', 'Marble Slab', { t: 'marble_tile', shape: 'box', box: [0, 0, 0, 16, 8, 16], hard: 2.2, tool: 'pickaxe', tier: 1 });
+def('storm_brick', 'Stormspire Bricks', { hard: 6, tool: 'pickaxe', tier: 6 }); def('storm_tile', 'Stormspire Tiles', { hard: 6, tool: 'pickaxe', tier: 6 });
+def('storm_glow', 'Thunder Rune Bricks', { hard: 6, tool: 'pickaxe', tier: 6, light: [4, 9, 14] });
+// --- The Hollow
+def('pale_dust', 'Bone Dust', { hard: 0.5, tool: 'shovel', snd: 'sand', rot: true });
+def('gloom_moss', 'Gloom Moss', { t: ['gloom_top', 'voidstone', 'gloom_side'], hard: 0.9, tool: 'pickaxe', drop: 'voidstone', snd: 'grass', rot: true, light: [0, 2, 3] });
+def('voidstone', 'Voidstone', { hard: 3.2, tool: 'pickaxe', tier: 1, rot: true });
+def('old_bone', 'Titan Bone', { t: ['old_bone_top', 'old_bone_top', 'old_bone'], hard: 2.4, tool: 'pickaxe', tier: 1 });
+wood('gloom', 'Gloomcap');
+plant('gloom_sprout', 'Gloom Sprout', { light: [2, 6, 8] }); plant('watcher', 'Watcher Bloom', { wave: 0, light: [9, 2, 5] }); plant('dead_reed', 'Dead Reed', { drop: ['fiber', 0, 2] });
+ore('soulglass_ore', 'Soulglass Ore', 7, { drop: ['soulglass', 1, 2], light: [2, 10, 8] });
+ore('umbrite_ore', 'Umbrite Ore', 8, { drop: ['raw_umbrite', 1, 1], light: [9, 2, 10] });
+def('void_brick', 'Hollow Bricks', { hard: 7, tool: 'pickaxe', tier: 7 }); def('void_tile', 'Hollow Tiles', { hard: 7, tool: 'pickaxe', tier: 7 });
+def('void_glow', 'Eclipse Rune Bricks', { hard: 7, tool: 'pickaxe', tier: 7, light: [11, 3, 9] });
+def('void_slab', 'Hollow Slab', { t: 'void_tile', shape: 'box', box: [0, 0, 0, 16, 8, 16], hard: 6, tool: 'pickaxe', tier: 7 });
+// --- the older realms
+ore('myth_ore', 'Mythcore Ore', 5, { drop: ['myth_essence', 1, 1], light: [12, 9, 13], xp: 60 });
+def('sun_brick', 'Sun Tomb Bricks', { hard: 4, tool: 'pickaxe', tier: 3 }); def('sun_tile', 'Sun Tomb Tiles', { hard: 4, tool: 'pickaxe', tier: 3 });
+def('sun_glow', 'Sun Glyph Bricks', { hard: 4, tool: 'pickaxe', tier: 3, light: [14, 10, 3] });
+def('sun_slab', 'Sun Tomb Slab', { t: 'sun_tile', shape: 'box', box: [0, 0, 0, 16, 8, 16], hard: 3, tool: 'pickaxe', tier: 2 });
+def('maze_brick', 'Labyrinth Stone', { hard: Infinity, drop: null }); def('maze_tile', 'Labyrinth Floor', { hard: Infinity, drop: null });
+def('sky_frame', 'Storm Gate Runestone', { hard: Infinity, drop: null, hidden: true, light: [3, 8, 14] }); def('gate_sky', 'Storm Gate', { solid: false, opaque: false, cutout: true, hard: Infinity, drop: null, hidden: true, use: 'gate', light: [5, 10, 15], glow: true });
+def('void_frame', 'Umbral Gate Runestone', { hard: Infinity, drop: null, hidden: true, light: [12, 3, 8] }); def('gate_void', 'Umbral Gate', { solid: false, opaque: false, cutout: true, hard: Infinity, drop: null, hidden: true, use: 'gate', light: [14, 4, 10], glow: true });
+// --- stations and village things
+def('cauldron', 'Cauldron', { t: ['cauldron_top', 'cauldron', 'cauldron'], shape: 'box', box: [2, 0, 2, 14, 12, 14], hard: 2, tool: 'pickaxe', tier: 1, use: 'brew', light: [3, 9, 4] });
+def('board', 'Bounty Board', { t: ['oak_planks', 'oak_planks', 'board'], shape: 'box', box: [0, 0, 6, 16, 16, 10], hard: Infinity, drop: null, use: 'board', snd: 'wood' });
+def('bookshelf', 'Bookshelf', { t: ['oak_planks', 'oak_planks', 'bookshelf'], hard: 1.5, tool: 'axe', snd: 'wood' });
+def('hay', 'Hay Bale', { t: ['hay_top', 'hay_top', 'hay'], hard: 0.5, snd: 'grass' });
+def('barrel', 'Barrel', { t: ['barrel_top', 'barrel_top', 'barrel'], shape: 'box', box: [1, 0, 1, 15, 16, 15], hard: 1.5, tool: 'axe', use: 'chest', snd: 'wood' });
+def('plaster', 'Plaster', { hard: 1.2, tool: 'pickaxe' }); def('timber', 'Timbered Plaster', { hard: 1.4, tool: 'axe', snd: 'wood' }); def('roof_tile', 'Clay Roof Tiles', { hard: 1.6, tool: 'pickaxe' });
+export const COLOURS = [['white', 'White', 'e8e6de'], ['red', 'Red', 'b03030'], ['orange', 'Orange', 'dd7a28'], ['yellow', 'Yellow', 'e2bf3c'], ['green', 'Green', '4f8f3c'], ['teal', 'Teal', '2f9a92'], ['blue', 'Blue', '3a5fc0'], ['purple', 'Purple', '7d44b8'], ['black', 'Black', '2c2c34']];
+for (const [k, n] of COLOURS) def('cloth_' + k, n + ' Cloth', { hard: 0.5, snd: 'grass' });
+for (const [k, n, c] of COLOURS) if (k !== 'black') { const v = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)), m = Math.max(...v); def('lamp_' + k, n + ' Rune Lamp', { hard: 0.6, tool: 'pickaxe', snd: 'glass', light: v.map((q) => Math.max(1, Math.round((q / m) ** 1.5 * 15))), glow: true }); def('glass_' + k, n + ' Glass', { cutout: true, hard: 0.4, snd: 'glass' }); }
+// --- shapes that turn: the plain key faces north, _1 east, _2 south, _3 west. They all drop and count as the plain one.
+export const TURN = {};
+const turned = (key, name, f, o = {}) => { const ids = [0, 1, 2, 3].map((d) => { const x = f(d); return def(d ? key + '_' + d : key, name, { ...o, ...x, shape: 'box', drop: o.drop ?? key, hidden: d > 0 }); }); for (const i of ids) TURN[i] = ids; };
+const HALF = [[0, 8, 0, 16, 16, 8], [8, 8, 0, 16, 16, 16], [0, 8, 8, 16, 16, 16], [0, 8, 0, 8, 16, 16]];
+for (const [k, n, t, m, h] of [['oak', 'Oak', 'oak_planks', 'axe', 1.5], ['stone', 'Stone', 'stone_brick', 'pickaxe', 1.9], ['marble', 'Marble', 'marble_tile', 'pickaxe', 2.2], ['roof', 'Roof', 'roof_tile', 'pickaxe', 1.6], ['crypt', 'Barrow', 'crypt_tile', 'pickaxe', 3], ['auric', 'Auric', 'auric_planks', 'axe', 1.5], ['gloom', 'Gloomcap', 'gloom_planks', 'axe', 1.5]]) turned(k + '_stairs', n + ' Stairs', (d) => ({ boxes: [[0, 0, 0, 16, 8, 16], HALF[d]], box: [0, 0, 0, 16, 16, 16] }), { t, hard: h, tool: m, tier: m === 'axe' ? 0 : 1, snd: m === 'axe' ? 'wood' : 'stone' });
+turned('ladder', 'Ladder', (d) => ({ box: [[0, 0, 0, 16, 16, 1], [15, 0, 0, 16, 16, 16], [0, 0, 15, 16, 16, 16], [0, 0, 0, 1, 16, 16]][d] }), { t: 'ladder', solid: false, cutout: true, hard: 0.4, tool: 'axe', snd: 'wood', climb: true });
+// doors: lower and upper half, along x or z, closed or open
+export const DOORS = {};
+for (const [k, n] of [['oak', 'Oak'], ['auric', 'Auric'], ['gloom', 'Gloomcap']]) for (const ax of [0, 1]) for (const op of [0, 1]) for (const up of [0, 1]) { const first = !ax && !op && !up, key = `${k}_door` + (first ? '' : `_${ax}${op}${up}`), along = ax ^ op; const id = def(key, n + ' Door', { t: `${k}_door_${up ? 'u' : 'l'}`, shape: 'box', box: along ? [0, 0, 0, 3, 16, 16] : [0, 0, 0, 16, 16, 3], hard: 1.4, tool: 'axe', snd: 'wood', drop: up ? null : k + '_door', hidden: !first, use: 'door', cutout: true }); DOORS[id] = { k, ax, op, up }; }
+export const doorId = (k, ax, op, up) => B[`${k}_door` + (!ax && !op && !up ? '' : `_${ax}${op}${up}`)];
+plant('fire_lily', 'Fire Lily', { light: [6, 3, 1] }); plant('mint', 'Kingsmint'); plant('nightshade', 'Nightshade');
+
+def('trial_stone', 'Trial Stone', { t: ['trial_top', 'maze_tile', 'trial_side'], hard: Infinity, drop: null, use: 'trial', light: [12, 8, 3] });
+
+export const boxesOf = (b) => b.boxes ?? (b.box ? [b.box] : null);
 
 export const blockBox = (b) => b.box ? b.box.map((v) => v / 16) : [0, 0, 0, 1, 1, 1];
 export const chunkKey = (x, z) => x + ',' + z;

@@ -11,11 +11,13 @@ const V = new T.Vector3(), TAU = Math.PI * 2;
 export const wrap = (a) => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 let nextId = 1;
+// the colour of each kind of harm
+export const FXC = { fire: [1, 0.45, 0.12], frost: [0.55, 0.85, 1], venom: [0.5, 1, 0.3], root: [0.45, 0.8, 0.25], storm: [0.5, 0.8, 1], void: [1, 0.35, 0.85], soul: [0.4, 1, 0.8], sun: [1, 0.8, 0.25] };
 
 export class Mob {
   constructor(G, key, x, y, z, o = {}) {
-    const D = MOBS[key]; this.G = G; this.D = D; this.key = key; this.id = nextId++; this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; this.w = D.w; this.h = D.h; this.s = D.s ?? 1;
-    this.maxHp = this.hp = Math.round(D.hp * (D.passive ? 1 : G.diff.hp) * (o.boost ?? 1)); this.yaw = Math.random() * TAU; this.rig = new Rig(G.R, getModel(key)); this.big = D.boss || D.elite;
+    const D = MOBS[key]; this.G = G; this.D = D; this.key = key; this.id = nextId++; this.x = x; this.y = y; this.z = z; this.vx = this.vy = this.vz = 0; const el = (this.champ = o.champ ? 1.22 : 1); this.w = D.w * el; this.h = D.h * el; this.s = (D.s ?? 1) * el;
+    this.maxHp = this.hp = Math.round(D.hp * (D.passive ? 1 : G.diff.hp * G.mythHp * (o.champ ? 2.4 : 1)) * (o.boost ?? 1)); this.yaw = Math.random() * TAU; this.rig = new Rig(G.R, getModel(key)); this.big = D.boss || D.elite;
     this.state = 'idle'; this.think = 0; this.walk = 0; this.sp = 0; this.cds = {}; this.cool = 0.6; this.poise = 0; this.flash = 0; this.fx = {}; this.age = 0; this.phase = 1; this.home = o.home ?? null; this.fade = D.boss ? 0 : 1; this.t = Math.random() * 9; this.owner = o.owner ?? null; this.strafe = 1; this.aggro = false; this.seen = 0; this.o = o;
   }
   get dead() { return this.state === 'dead'; }
@@ -23,6 +25,8 @@ export class Mob {
   update(dt) {
     const G = this.G, D = this.D, P = G.player, W = G.world; this.age += dt; this.t += dt; this.fade = Math.max(0, this.fade - dt * 2.5); this.flash = Math.max(0, this.flash - dt * 5);
     if (this.fx.frost > 0) { this.fx.frost -= dt; dt *= this.big ? 0.8 : 0.55; }
+    if (D.regen && !this.dead && !(this.fx.fire > 0)) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * D.regen * dt);
+    if (this.champ > 1 && !this.dead && Math.random() < dt * 7) G.parts.add(this.x + (Math.random() - 0.5) * this.w, this.y + Math.random() * this.h, this.z + (Math.random() - 0.5) * this.w, 0, 0.9, 0, 0.07, 0.8, [1, 0.8, 0.3], 1, -0.5);
     if (this.fx.venom > 0 || this.fx.fire > 0) { this.dot = (this.dot ?? 0) + dt; if (this.dot > 0.5) { this.dot = 0; const v = this.fx.venom > 0; this.hurt((v ? this.fx.vd : this.fx.fd) * 0.5, 0, null, { dot: true, col: v ? '#9aff5a' : '#ffa040' }); } this.fx.venom -= dt; this.fx.fire -= dt; if (this.dead) return; }
     const dx = P.x - this.x, dz = P.z - this.z, dy = P.y - this.y, dist = Math.hypot(dx, dz), d3 = Math.hypot(dist, dy);
     if (this.state === 'dead') { this.deadT += dt; if (this.deadT > (D.boss ? 2.6 : 0.9)) this.gone = true; this.vx *= 0.9; this.vz *= 0.9; }
@@ -32,13 +36,13 @@ export class Mob {
     if (D.fly) { this.vy = lerp(this.vy, this.wantY ?? 0, dt * 3); if (this.dead) this.vy -= 12 * dt; } else if (inW.liquid) { this.vy = lerp(this.vy, 2.2, dt * 4); if (inW.key === 'lava' && !D.fire) this.hurt(20 * dt, 0, null, { dot: true }); } else this.vy = Math.max(-40, this.vy - 24 * dt);
     if (W.ready(Math.floor(this.x), Math.floor(this.z))) W.move(this, dt, this.big ? 1.05 : 0.6);
     if ((this.hitX || this.hitZ) && this.ground && !this.dead && this.wants && !D.fly) this.vy = this.big ? 9 : 8.1;
-    if (this.y < -10) this.gone = true;
+    if (this.y < (G.dim === 2 ? 4 : -10)) { const b = G.boss; if (b?.m === this) { this.x = b.x; this.z = b.z; this.y = b.y ?? G.player.y; this.vy = 0; } else this.gone = true; }
     // animate
     const sp = Math.hypot(this.vx, this.vz); this.sp = lerp(this.sp, clamp(sp / (D.speed * 0.8), 0, 1.15), Math.min(1, dt * 9)); this.walk += sp * dt * (D.anim === 'human' ? 3.4 : 2.9) / this.s;
     if (!G.near(this, 60)) { this.rig.mesh.visible = false; return; } this.rig.mesh.visible = true;
     const look = this.aggro && !this.dead ? [wrap(yawTo(dx, dz) - this.yaw), clamp(Math.atan2(dy + 1.2 - this.h * 0.8, dist), -0.6, 0.6)] : null, a = this.atk;
     animate(this.rig, D.anim, { t: this.t, walk: this.walk, sp: Math.min(1, this.sp), air: !this.ground && !D.fly, look, graze: this.graze ?? 0, guard: this.guarding, stagger: this.state === 'stagger' ? Math.min(1, this.st * 4, 1) : 0, atk: a ? { pose: a.a.p, phase: a.phase, t: clamp(a.t / a.len, 0, 1) } : null });
-    const spin = a && a.a.k === 'spin' && a.phase === 'act' ? a.t * 13 : 0;
+    const spin = a && a.a.k === 'spin' && a.phase === 'act' ? (a.a.still ? clamp(a.t / a.len, 0, 1) * TAU : a.t * 13) : 0;
     this.rig.place(this.x, this.y, this.z, this.yaw + spin, this.s * (D.anim === 'human' ? 0.98 : 1), this.dead ? Math.min(1.45, this.deadT * 3.4) * (D.boss ? 0.5 : 1) : 0);
     W.light(this.x, this.y + this.h * 0.6, this.z, this.rig.u.uLt.value); if (D.glow || D.boss) { const l = this.rig.u.uLt.value; l.x = Math.max(l.x, 0.45); l.y = Math.max(l.y, 0.45); l.z = Math.max(l.z, 0.45); }
     const tn = this.rig.u.uTint.value, warn = a && a.phase === 'wind' && a.t / a.len > 0.55 && G.diff.warn ? (a.a.np ? 2 : a.a.k === 'melee' ? 1 : 0) : 0;
@@ -54,9 +58,11 @@ export class Mob {
   brain(dt, dx, dy, dz, dist, d3) {
     const G = this.G, D = this.D, P = G.player, ai = G.diff.ai; this.wants = false; this.guarding = false; this.cool -= dt; for (const k in this.cds) this.cds[k] -= dt; this.poise = Math.max(0, this.poise - dt * (this.big ? 5 : 7));
     if (this.state === 'stagger') { this.st -= dt; this.go(0, 0, 0, dt); if (this.st <= 0) { this.state = 'chase'; this.cool = 0.25; this.open = false; } return; }
+    if (D.folk) return this.folk(dt, dx, dz, dist);
     if (D.passive || (D.neutral && !this.aggro)) { this.graze = this.state === 'graze' ? Math.min(1, (this.graze ?? 0) + dt * 2) : Math.max(0, (this.graze ?? 0) - dt * 3); this.think -= dt;
       if (this.scare > 0) { this.scare -= dt; this.turn(yawTo(-dx, -dz) + Math.sin(this.t) * 0.6, dt, 6); this.go(-Math.sin(this.yaw), -Math.cos(this.yaw), D.speed, dt); return; }
-      if (this.think <= 0) { const r = Math.random(); this.state = r < 0.4 ? 'walk' : r < 0.75 ? 'graze' : 'idle'; this.think = 2 + Math.random() * 4; this.dir = Math.random() * TAU; }
+      if (this.think <= 0) { const r = Math.random(); this.state = r < 0.4 ? 'walk' : r < 0.75 ? 'graze' : 'idle'; this.think = 2 + Math.random() * 4; this.dir = Math.random() * TAU; if (D.fly) { this.state = 'walk'; this.alt = Math.max(G.world.surface(Math.floor(this.x), Math.floor(this.z), 170), P.y - 6) + 5 + Math.random() * 9; } }
+      if (D.fly) this.wantY = clamp((this.alt ?? this.y) - this.y, -1.6, 1.6);
       if (this.state === 'walk') { this.turn(this.dir, dt, 2.5); this.go(-Math.sin(this.yaw), -Math.cos(this.yaw), D.speed * 0.3, dt); if (this.cliff()) { this.vx = this.vz = 0; this.dir += 2; } } else this.go(0, 0, 0, dt); return; }
     // notice the player
     if (!this.aggro) { const sight = (this.big ? 26 : 17) * (G.diff.sight ?? 1); this.seen = P.dead ? 0 : d3 < sight && (d3 < 5 || (Math.abs(dy) < 9 && G.world.clear(this.center(), { x: P.x, y: P.y + 1.5, z: P.z }))) ? this.seen + dt * (d3 < 7 ? 5 : 1.6) : Math.max(0, this.seen - dt);
@@ -79,9 +85,26 @@ export class Mob {
     for (const m of G.mobs) if (m !== this && !m.dead) { const ax = this.x - m.x, az = this.z - m.z, d = Math.hypot(ax, az), n = (this.w + m.w) * 0.62; if (d < n && d > 0.01) { this.vx += (ax / d) * (n - d) * 9 * dt * 6; this.vz += (az / d) * (n - d) * 9 * dt * 6; } }
     this.go(fx, fz, sp, dt); if (!D.fly && P.y > this.y - 3 && this.cliff()) { this.vx *= 0.1; this.vz *= 0.1; }
   }
+  folk(dt, dx, dz, dist) { // villagers keep to their house, and look up when you come near
+    const h = this.o.home; this.think -= dt; if (dist < 6) { this.turn(yawTo(dx, dz), dt, 5); this.go(0, 0, 0, dt); this.near6 = true; return; }
+    if (this.think <= 0) { this.think = 3 + Math.random() * 5; this.state = Math.random() < 0.45 ? 'walk' : 'idle'; const a = Math.random() * TAU; this.goal = h ? { x: h.x + Math.cos(a) * 1.6, z: h.z + Math.sin(a) * 1.6 } : { x: this.x, z: this.z }; }
+    const gx = (this.goal?.x ?? this.x) - this.x, gz = (this.goal?.z ?? this.z) - this.z; if (this.state === 'walk' && Math.hypot(gx, gz) > 0.4) { this.turn(yawTo(gx, gz), dt, 4); this.go(gx, gz, 1.1, dt); } else this.go(0, 0, 0, dt);
+  }
+  blink(a) { // step through the dark, to the side of or behind the hero
+    const G = this.G, P = G.player, c = FXC[this.D.fx] ?? this.D.col ?? [0.8, 0.6, 1], back = P.yaw + (Math.random() < 0.6 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.4, r = 1.6 + this.w * 0.7; G.puff(this.x, this.y + this.h * 0.5, this.z, c, 26);
+    for (let i = 0; i < 10; i++) { const q = back + i * 0.63, x = P.x + Math.sin(q) * r, z = P.z + Math.cos(q) * r, y = this.D.fly ? P.y + 0.3 : G.floor(x, P.y + 1.5, z); if (Math.abs(y - P.y) > 3 || !G.fits(x, y, z, this.h, this.w)) continue; this.x = x; this.z = z; this.y = y + 0.02; this.vx = this.vy = this.vz = 0; break; }
+    this.yaw = yawTo(P.x - this.x, P.z - this.z); this.fade = 0.7; G.puff(this.x, this.y + this.h * 0.5, this.z, c, 26); G.sfx('cast', this, 0.8, 1.4);
+    if (a.then !== undefined) { this.atk = null; this.begin(this.D.atk[a.then]); }
+  }
+  breathe(a, k, dt, dist, face, dy) { // a cone that keeps burning while it lasts
+    const G = this.G, D = this.D, c = FXC[a.fx] ?? D.col ?? [1, 0.6, 0.3], hy = this.y + this.h * (D.anim === 'human' ? 0.8 : 0.62), w = Math.acos(clamp(a.arc, -1, 1));
+    this.turn(face, dt, this.big ? 0.95 : 0.7); this.go(0, 0, 0, dt); k.puff = (k.puff ?? 0) + dt * 95;
+    while (k.puff > 1) { k.puff--; const q = this.yaw + (Math.random() - 0.5) * w * 1.7, v = a.reach * (1.1 + Math.random() * 0.5), e = clamp((G.player.y + 0.9 - hy) / Math.max(3, dist), -0.8, 0.5); G.parts.add(this.x - Math.sin(this.yaw) * this.w * 0.7, hy, this.z - Math.cos(this.yaw) * this.w * 0.7, -Math.sin(q) * v, e * v + (Math.random() - 0.5) * 1.6, -Math.cos(q) * v, 0.16 + Math.random() * 0.2, 0.75, [c[0], c[1] * (0.7 + Math.random() * 0.5), c[2]], 1, -0.4); }
+    k.tick = (k.tick ?? 0.12) - dt; if (k.tick < 0) { k.tick = 0.2; G.sfx('cast', this, 0.35, 0.5); if (dist < a.reach && Math.cos(wrap(face - this.yaw)) > a.arc && dy < this.h + 3 && dy > -5 && G.world.clear(this.center(), { x: G.player.x, y: G.player.y + 1, z: G.player.z })) G.hitPlayer(D.dmg * a.d, this, { fx: a.fx, np: 1, kb: 2, soft: 1 }); }
+  }
   begin(a) { const q = this.G.diff.ai; this.atk = { a, phase: 'wind', t: 0, len: a.t[0] / (a.np ? 1 : 0.9 + 0.1 * q) / (this.phase > 1 ? 1.08 : 1), hit: false }; const i = this.D.atk?.indexOf(a) ?? -1; if (i >= 0) this.cds[i] = a.cd; this.telegraph(a); if (this.big && a.k !== 'phase') this.G.sfx('grunt', this, 0.6, 0.7); }
   telegraph(a) {
-    const G = this.G, P = G.player, c = this.D.col ?? (this.D.fire ? [1, 0.4, 0.1] : [1, 0.25, 0.15]); this.marks = [];
+    const G = this.G, P = G.player, c = FXC[a.fx] ?? this.D.col ?? (this.D.fire ? [1, 0.4, 0.1] : [1, 0.25, 0.15]); this.marks = [];
     if (a.k === 'slam') { const f = this.w * 0.5 + (a.rad ?? 3) * 0.45; this.marks.push({ x: this.x - Math.sin(this.yaw) * f, y: this.y, z: this.z - Math.cos(this.yaw) * f, r: a.rad, follow: f }); }
     if (a.k === 'erupt') for (let i = 0; i < a.n; i++) { const r = i ? 1.5 + Math.random() * 6 : 0, q = Math.random() * TAU, x = P.x + P.vx * 0.35 * (i === 0) + Math.cos(q) * r, z = P.z + P.vz * 0.35 * (i === 0) + Math.sin(q) * r; this.marks.push({ x, y: G.floor(x, P.y + 1.5, z), z, r: a.rad }); }
     for (const m of this.marks) { m.ring = G.R.ring(m.x, m.y, m.z, m.r, c); G.rings.add(m.ring); }
@@ -92,11 +115,11 @@ export class Mob {
     if (k.phase === 'wind') {
       if (u < 0.72) this.turn(face, dt, this.big ? 3.6 : 6.5); this.go(dx, dz, a.k === 'melee' && dist > a.reach * 0.7 ? D.speed * 0.5 : 0, dt);
       for (const m of this.marks) { if (m.follow && u < 0.72) { m.x = this.x - Math.sin(this.yaw) * m.follow; m.z = this.z - Math.cos(this.yaw) * m.follow; m.ring.place(m.x, this.y, m.z, m.r); } m.ring.t(clamp(u, 0, 1)); }
-      if (a.k === 'leap' && u > 0.7 && !k.tgt) { k.tgt = { x: P.x + P.vx * 0.25, z: P.z + P.vz * 0.25 }; k.tgt.y = G.floor(k.tgt.x, P.y + 1.5, k.tgt.z); if (a.rad > 2) { const r = G.R.ring(k.tgt.x, k.tgt.y, k.tgt.z, a.rad, D.col ?? [1, 0.25, 0.15]); G.rings.add(r); this.marks.push({ ...k.tgt, r: a.rad, ring: r }); } }
+      if (a.k === 'leap' && u > 0.7 && !k.tgt) { k.tgt = { x: P.x + P.vx * 0.25, z: P.z + P.vz * 0.25 }; k.tgt.y = G.floor(k.tgt.x, P.y + 1.5, k.tgt.z); if (a.rad > 2) { const r = G.R.ring(k.tgt.x, k.tgt.y, k.tgt.z, a.rad, FXC[a.fx] ?? D.col ?? [1, 0.25, 0.15]); G.rings.add(r); this.marks.push({ ...k.tgt, r: a.rad, ring: r }); } }
       if (u >= 1) { k.phase = 'act'; k.t = 0; k.len = a.t[1]; this.strike(a, k, dx, dy, dz, dist, face); }
     } else if (k.phase === 'act') {
       const dmg = D.dmg * a.d;
-      if (a.lunge) { this.vx = -Math.sin(this.yaw) * a.lunge; this.vz = -Math.cos(this.yaw) * a.lunge; } else if (a.k === 'spin') this.go(dx, dz, D.speed * 1.1, dt); else if (a.k !== 'leap') this.go(0, 0, 0, dt);
+      if (a.lunge) { this.vx = -Math.sin(this.yaw) * a.lunge; this.vz = -Math.cos(this.yaw) * a.lunge; } else if (a.k === 'breath') this.breathe(a, k, dt, dist, face, dy); else if (a.k === 'spin') this.go(dx, dz, a.still ? 0 : D.speed * 1.1, dt); else if (a.k !== 'leap') this.go(0, 0, 0, dt);
       if ((a.k === 'melee' || a.k === 'charge' || a.k === 'spin') && !k.hit) { const reach = (a.k === 'charge' ? this.w * 0.5 + 0.9 : a.reach), ang = Math.cos(wrap(face - this.yaw)); if (dist < reach + 0.35 && (a.k === 'spin' || ang > a.arc) && dy < this.h + 0.6 && dy > -2.2) { k.hit = true; G.hitPlayer(dmg, this, { fx: D.fx, np: a.np, kb: this.big ? 9 : 5 }); } }
       if (a.k === 'spin' && k.hit && k.t - (k.last ?? 0) > 0.45) { k.hit = false; k.last = k.t; }
       if (a.k === 'leap') { const t = k.tgt ?? this, r = Math.max(0.05, k.len - k.t); this.vx = clamp((t.x - this.x) / r, -26, 26); this.vz = clamp((t.z - this.z) / r, -26, 26); if (k.t > k.len * 0.5) this.vy = Math.min(this.vy, -9); }
@@ -110,11 +133,12 @@ export class Mob {
     if (a.k === 'leap') { this.vy = Math.min(13, 6 + dist * 0.35); this.ground = false; this.y += 0.05; }
     if (a.k === 'shoot' || a.k === 'wave') { const pr = a.proj, n = a.n ?? 1, ox = this.x - Math.sin(this.yaw) * this.w * 0.8, oz = this.z - Math.cos(this.yaw) * this.w * 0.8, oy = a.k === 'wave' ? this.y + 0.9 : top, tx = P.x + P.vx * (dist / pr.sp) * 0.55, tz = P.z + P.vz * (dist / pr.sp) * 0.55, fl = Math.hypot(tx - ox, tz - oz) || 1, tt = fl / pr.sp, vy = a.k === 'wave' ? 0 : (P.y + 1 - oy) / tt + (pr.grav ?? 0) * tt * 0.5, base = yawTo(tx - ox, tz - oz);
       for (let i = 0; i < n; i++) { const q = base + (i - (n - 1) / 2) * (a.spread ?? 0); G.shots.push({ x: ox, y: oy, z: oz, vx: -Math.sin(q) * pr.sp, vy, vz: -Math.cos(q) * pr.sp, ...pr, dmg, owner: this, life: 5 }); } G.sfx(pr.arrow ? 'bow' : 'cast', this, 0.6); }
+    if (a.k === 'blink') return this.blink(a); if (a.k === 'breath') G.sfx('roar', this, 0.6, 1.5);
     if (a.k === 'summon') { for (let i = 0; i < a.n; i++) { const q = Math.random() * TAU, x = this.x + Math.cos(q) * 5, z = this.z + Math.sin(q) * 5; const m = G.spawn(a.mob, x, G.floor(x, this.y + 2, z), z, { owner: this }); if (m) { m.aggro = true; m.state = 'chase'; G.puff(m.x, m.y + 1, m.z, D.col ?? [1, 0.5, 0.3], 14); } } G.sfx('roar', this, 0.8, 1); }
     if (a.k === 'phase') { G.shake(0.6); G.blastFx(this.x, this.y, this.z, 7, D.col ?? [1, 0.4, 0.2]); if (dist < 6) G.knock(dx, dz, 9); G.R.pFinal.uniforms.uFlash.value.set(...(D.col ?? [1, 1, 1])).multiplyScalar(0.18); }
   }
   hurt(dmg, poise, dir, o = {}) {
-    if (this.dead) return 0; const G = this.G, D = this.D; if (this.phaseGuard) return 0;
+    if (this.dead || this.D.folk) return 0; const G = this.G, D = this.D; if (this.phaseGuard) return 0;
     if (!o.dot) { dmg *= 1 - (D.armor ?? 0); if (this.guarding && dir && !o.crit && !o.heavy) { dmg *= 0.25; poise *= 0.6; G.sfx('block', this, 0.7); G.sparks(this.x + (G.player.x - this.x) * 0.3, this.y + this.h * 0.6, this.z + (G.player.z - this.z) * 0.3, [1, 0.8, 0.5], 6); } }
     dmg = Math.max(o.dot ? 0 : 1, dmg); this.hp -= dmg; if (!o.dot) this.flash = 1; G.number(this, dmg, o);
     if (D.passive || D.neutral) { this.scare = D.passive ? 5 : 0; if (D.neutral) this.aggro = true; } else if (!this.aggro) { this.aggro = true; if (this.state !== 'stagger') this.state = 'chase'; }
