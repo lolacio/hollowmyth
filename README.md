@@ -2,6 +2,10 @@
 
 A single-player voxel fantasy game that runs in the browser: 16x16 pixel blocks, shader lighting, soulslike combat, dungeons and bosses. Built for touch on iPad and iPhone, with keyboard and mouse as a fallback.
 
+[![Play in your browser](img/play.svg)](https://lolacio.github.io/hollowmyth/)
+
+Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sideways.
+
 ![A meadow at the start of a new world](img/start.jpg)
 
 ## What is in version 0.1
@@ -16,7 +20,7 @@ A single-player voxel fantasy game that runs in the browser: 16x16 pixel blocks,
 
 The long-term goal is at least 100 hours of play. This version is far from that.
 
-## Run it
+## Run it yourself
 
 There is no build step and nothing to install. The game uses JavaScript modules, so it needs a web server; opening `index.html` directly will not work.
 
@@ -28,7 +32,7 @@ Then open http://localhost:8000 in a browser with WebGL 2.
 
 ## Saves
 
-Worlds are saved in the browser you play in. The cloud backup only works in the claude.ai version of the game.
+Worlds are saved in the browser you play in, so clearing that site's data deletes them. The cloud backup only works in the claude.ai version of the game.
 
 ## Where things are
 
