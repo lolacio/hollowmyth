@@ -8,22 +8,26 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 
 ![A meadow at the start of a new world](img/start.jpg)
 
-## What is in version 0.2
+## What is in version 1.0
 
-- Survival and **Creative mode**: fly, take any block or item, place any creature or boss, jump to any realm or dungeon, and fill large boxes with the Builder's Wand
-- Four realms: the Verdant Realm, Emberdeep, Skyreach and the Hollow, with 23 lands, caves, ores and farming
-- 57 creatures, 13 of them bosses, plus rare champions
-- Villages with six traders and a daily bounty board, labyrinths, tombs, citadels, ossuaries and endless Trial Rings
+- Five realms: the Verdant Realm, Emberdeep, Skyreach, the Hollow and The Unwritten, with 28 lands, caves, ores and farming
+- 157 creatures: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
+- 20 bosses, ending with Aeonyx, the First Myth, who fights with the moves of everyone you beat before him
+- 12 roaming Terrors that can kill a new hero in one blow, from the first day
+- 41 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
+- 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
+- 78 quests, two endings, and ten Myth tiers after the story
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
-- Magic staffs, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
-- Four difficulties per world, from Story to Brutal, and seven Myth tiers after the last boss
-- 454 items, crafting, and weapon upgrades to +20
-- A 44-page illustrated guide inside the game
+- Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
+- Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block, item and creature
+- 638 items, crafting, and weapon upgrades to +20
+- A 62-page illustrated guide inside the game
 
 | | |
 | --- | --- |
-| ![Skyreach](img/eyrie.jpg) | ![The Hollow](img/titancourt.jpg) |
-| ![A village](img/village.jpg) | ![Vhalgrym, the Storm Wyrm](img/boss_vhalgrym.jpg) |
+| ![Aeonyx, the First Myth](img/boss_aeonyx.jpg) | ![A roaming Terror](img/terror.jpg) |
+| ![The Unwritten](img/unwritten.jpg) | ![Legendary weapons](img/arsenal.jpg) |
+| ![A Blank Library](img/library.jpg) | ![Lost suits of armour](img/suits.jpg) |
 
 The goal is at least 100 hours of play. Nobody has played it through yet, so the real length is not known.
 
@@ -50,7 +54,11 @@ Worlds are saved in the browser you play in, so clearing that site's data delete
 | `js/worldgen.js`, `js/structures.js` | Terrain, biomes, dungeons |
 | `js/render.js`, `js/shaders.js` | Graphics |
 | `js/systems.js` | Gates, spells, gadgets, shops, bounties, trials, Creative tools |
-| `js/blocks.js`, `js/items.js`, `js/mobs.js`, `js/bestiary.js` | Blocks, items and creatures |
+| `js/blocks.js`, `js/items.js` | Blocks and items |
+| `js/mobs.js`, `js/horde.js` | What every creature can do |
+| `js/firstborn.js`, `js/bestiary.js`, `js/beasts.js`, `js/wilds.js`, `js/embers.js`, `js/skies.js`, `js/hollows.js`, `js/myths.js`, `js/gods.js`, `js/terrors.js` | Creature models |
+| `js/arsenal.js`, `js/legends.js`, `js/carve.js`, `js/suits.js`, `js/specials.js` | Weapon and armour models, special blows |
+| `js/wild.js` | The living world and the Terrors |
 | `js/ui.js`, `js/guide.js`, `js/quests.js` | Menus, guide, quests |
 
 Block numbers are saved inside worlds, so only add new blocks at the end of the list in `js/blocks.js`.
