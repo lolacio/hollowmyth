@@ -318,10 +318,10 @@ void main(){
   else if(vPat==7){ float s=step(.5,fract((g.y+floor(g.x*.5))*.25)); c=mix(a,b,s); c*=.88+.22*r; gl=.35; } // scales
   else if(vPat==8){ c=a; gl=b.r; }                                                         // item pixel
   if(vPat==9){ vec4 t=texture(uTex,vec3(vP.xy,vP.z)); if(t.a<.4) discard; vec4 m=texture(uMat,vec3(vP.xy,vP.z)); c=t.rgb/max(t.a,.5); em=m.z; gl=m.w; }
-  c=pow(c,vec3(2.2)); if(uTint.a<0.){ float q=dot(c,vec3(.4,.45,.15)); c=mix(c,uTint.rgb*(.12+q*.95),-uTint.a); } else c=mix(c,uTint.rgb,uTint.a); vec3 N=normalize(vN);
+  c=pow(c,vec3(2.2)); if(uTint.a<0.){ float q=dot(c,vec3(.4,.45,.15)); c=mix(c,uTint.rgb*(.015+q*sqrt(q)*.8),-uTint.a); } else c=mix(c,uTint.rgb,uTint.a); vec3 N=normalize(vN);
   if(vPat<8){ N=normalize(N+(vec3(r,r2,hash13(g+3.))-.5)*.28); }
   vec3 o=lit(c,N,normalize(vN),vW,uLt,1.,em,gl,0.);
-  vec3 V=normalize(uCam-vW); o+=uTint.rgb*max(uTint.a,0.)*.7; if(uTint.a<0.) o+=uTint.rgb*(.05+1.5*pow(clamp(1.-dot(N,V),0.,1.),2.5)); o+=(uAmb*.5*uLt.a+vec3(.04))*pow(clamp(1.-dot(N,V),0.,1.),3.)*uRim; if(vPat<8) o+=c*(uAmb*uNight*1.1*uLt.a+vec3(.016,.019,.026)*(uCave+uNight*.6))*(.7+.3*dot(N,V));
+  vec3 V=normalize(uCam-vW); o+=uTint.rgb*max(uTint.a,0.)*.7; if(uTint.a<0.) o+=uTint.rgb*(.015+.8*pow(clamp(1.-dot(N,V),0.,1.),3.5)); o+=(uAmb*.5*uLt.a+vec3(.04))*pow(clamp(1.-dot(N,V),0.,1.),3.)*uRim; if(vPat<8) o+=c*(uAmb*uNight*1.1*uLt.a+vec3(.016,.019,.026)*(uCave+uNight*.6))*(.7+.3*dot(N,V));
   oC=vec4(safe(applyFog(o,vW)),1.);
 }`;
 export const ENT_SH_FS = `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uTex; in vec3 vP; flat in int vPat; out vec4 o; void main(){ if(vPat==9&&textureLod(uTex,vP,0.).a<.4) discard; o=vec4(1.); }`;
