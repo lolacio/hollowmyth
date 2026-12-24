@@ -7,6 +7,7 @@ import { ARENAS } from './olympians.js';
 import { TEMPLES, DECK } from './olympus.js';
 import { iconURL } from './itemart.js';
 import { B } from './blocks.js';
+import { TEAR } from './laststand.js';
 
 const { hypot, min, max, round, floor, random, sin, cos, PI, pow } = Math, START = { x: 0.5, y: DECK + 1, z: 30.5 };
 // what Prometheus can kindle in you: [god, name, picture, shelf, levels (0: no end), first price, growth, what it does at level n]
@@ -38,11 +39,11 @@ const M = {
   olyUp(k) { return this.dim === 5 ? this.oly.up[k] ?? 0 : 0; },
   get olyDone() { return !!this.log.bosses?.zeus; },
   // the road opens once every legend of the five realms has fallen
-  get olyNeeds() { return Object.keys(MOBS).filter((k) => MOBS[k].boss && !MOBS[k].terror && !MOBS[k].olymp && !this.log.bosses[k]); },
+  get olyNeeds() { return Object.keys(MOBS).filter((k) => MOBS[k].boss && !MOBS[k].terror && !MOBS[k].olymp && !MOBS[k].hz && !this.log.bosses[k]); },
   get olyReady() { return !!this.oly.in || this.creative || !this.olyNeeds.length; },
   get olyName() { return this.dim === 5 ? TEMPLES[this.olyAt]?.name : null; },
   olyOpened() { return Object.keys(TEMPLES).filter((k) => this.log.bosses[k]).join(';'); },
-  olyFx(k) { return k === 'speed' ? this.olyUp('hermes') * 0.04 : 0; },
+  olyFx(k) { return k === 'speed' ? this.olyUp('hermes') * 0.04 + this.hzUp('comet') * 0.06 : 0; },
   olyMul() { return (1 + this.olyUp('ares') * 0.4) * (1 + this.olyUp('flame') * 0.05) * (1 + this.olyUp('nike') * 0.03 * min(10, this.run?.done ?? 0)); },
   get olyLife() { return this.dim === 5 ? (1 + this.olyUp('athena') * 0.25) * (1 + this.olyUp('flame') * 0.03) : 1; },
   // every blow the hero lands here
@@ -131,10 +132,10 @@ const M = {
     if (!this.olyReady) return; this.fresh = false; const a = O.at ?? START; P.x = a.x; P.y = a.y; P.z = a.z; P.vx = P.vy = P.vz = 0; P.flask = P.flaskTop; this.enter(5, () => { P.x = a.x; P.z = a.z; P.y = this.floor(a.x, a.y + 1, a.z); P.hp = P.maxHp; P.flask = P.flaskTop; this.save(); });
   },
   olyBuy(k) { const O = this.oly, g = GIFTS[k], n = O.up[k] ?? 0, c = giftPrice(k, n); if (!g || (g[4] && n >= g[4]) || (!this.creative && O.k < c)) return false; if (!this.creative) O.k -= c; O.up[k] = n + 1; const P = this.player; if (k === 'athena' || k === 'flame') P.hp = P.maxHp; if (k === 'apollo') P.flask = P.flaskTop; this.sfx('craft', null, 0.7, 1.2); this.save(); return true; },
-  olyMarks() { this.marks = []; for (const k in TEMPLES) if (!this.log.bosses[k]) { const T = TEMPLES[k]; this.marks.push({ x: T.x, z: T.z, y: T.y, col: 'q', label: T.name }); break; } },
+  olyMarks() { this.marks = []; for (const k in TEMPLES) if (!this.log.bosses[k]) { const T = TEMPLES[k]; this.marks.push({ x: T.x, z: T.z, y: T.y, col: 'q', label: T.name }); break; } if (this.olyDone && !this.hzDone) this.marks.push({ x: TEAR.x, z: TEAR.z, y: TEAR.y, col: 'q', label: 'The tear in the sky' }); },
 };
 const U = {
-  olyInit() { const e = document.createElement('div'); e.id = 'olyc'; e.hidden = true; e.addEventListener('click', (v) => { const b = v.target.closest('[data-o]'); if (!b) return; const G = this.G, [a, k] = b.dataset.o.split(':'); G.sfx('ui', null, 0.5); if (a === 'go') G.olyStart(k); if (a === 'god') G.olyBoss(k); if (a === 'next' && G.run) G.run.rest = 0.01; if (a === 'shop') this.open('kleos'); G.cardT = 0; }); document.getElementById('hud').append(e); return e; },
+  olyInit() { const e = document.createElement('div'); e.id = 'olyc'; e.hidden = true; e.addEventListener('click', (v) => { const b = v.target.closest('[data-o]'); if (!b) return; const G = this.G, [a, k] = b.dataset.o.split(':'); G.sfx('ui', null, 0.5); if (a === 'go') G.olyStart(k); if (a === 'god') G.olyBoss(k); if (a === 'next' && G.run) G.run.rest = 0.01; if (a === 'shop') this.open('kleos'); if (a === 'chart') this.open('chart'); if (a === 'hz') G.hzStart(k); if (a === 'hzback') G.hzBack(k); G.cardT = 0; }); document.getElementById('hud').append(e); return e; },
   // what you can do right here, as buttons above the hotbar
   olyCard() {
     const G = this.G, e = (this.olyE ??= this.olyInit()), R = G.run, id = G.olyAt, P = G.player; let h = ''; const god = (k) => `<button class="btn ${G.olyCan(k) ? 'bad' : ''}" data-o="god:${k}" ${G.olyCan(k) ? '' : 'disabled'}>Challenge ${ARENAS[k].duo ?? MOBS[ARENAS[k].boss].name}</button>`;

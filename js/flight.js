@@ -21,7 +21,7 @@ const P = {
     // close the last few steps when you strike
     if (L && this.atk && this.atk.phase !== 'rec') { const g = hypot(L.x - this.x, L.z - this.z) - L.w / 2; if (g > 1.4 && g < 11) { t[0] = to.x * 25; t[1] = to.y * 25; t[2] = to.z * 25; } else if (g <= 1.4) { t[0] *= 0.2; t[2] *= 0.2; t[1] = (L.y + L.h * 0.3 - this.y) * 4; } }
     const k = min(1, dt * (ml > 0.1 || L ? (fast ? 1.9 : 3.4) : 2.6)); for (let i = 0; i < 3; i++) s.v[i] = lerp(s.v[i], t[i], k); if (ml < 0.1 && !L) s.v[1] += sin(s.t * 1.7) * 0.02;
-    if (this.y > 236) s.v[1] = min(s.v[1], (238 - this.y) * 2); const low = G.dim === 2 ? 13 : G.dim === 5 ? 17 : -99; if (this.y < low + 3) s.v[1] = max(s.v[1], (low + 3 - this.y) * 3);
+    if (this.y > (G.dim === 6 ? 214 : 236)) s.v[1] = min(s.v[1], ((G.dim === 6 ? 216 : 238) - this.y) * 2); if (this.y > 236) s.v[1] = min(s.v[1], (238 - this.y) * 2); const low = G.dim === 2 ? 13 : G.dim === 5 ? 17 : G.dim === 6 ? -24 : -99; if (this.y < low + 3) s.v[1] = max(s.v[1], (low + 3 - this.y) * 3);
     // the world has to keep up
     const v = hypot(...s.v), ax = this.x + s.v[0] * 0.55, az = this.z + s.v[2] * 0.55; if (v > 9 && !W.ready(floor(ax), floor(az))) for (let i = 0; i < 3; i++) s.v[i] *= max(0, 1 - dt * 5);
     if (this.roll >= 0) { s.v[0] = this.vx * 1.7; s.v[2] = this.vz * 1.7; } this.vx = s.v[0]; this.vy = s.v[1]; this.vz = s.v[2]; s.sp = v;

@@ -16,7 +16,7 @@ export const ISLES = {}; { let i = 0; for (const k in LAND) { const [deg, far, y
 // where the last five wait: middle, floor, how far the fight reaches, what it is called, and how high and low it goes
 export const LAIRS = {
   mirror: { boss: 'reflection', x: ISLES.mirror.x, z: ISLES.mirror.z, y: 101, r: 40, up: 46, name: 'The Still Mirror' }, grave: { boss: 'vael', x: ISLES.grave.x, z: ISLES.grave.z, y: 96, r: 96, up: 126, low: 22, air: 1, name: 'The Sky’s Grave' },
-  dial: { boss: 'ithra', x: ISLES.dial.x, z: ISLES.dial.z, y: 97, r: 46, up: 60, name: 'The Last Dial' }, wound: { boss: 'karn', x: ISLES.wound.x, z: ISLES.wound.z, y: 91, r: 98, up: 130, low: 14, air: 1, name: 'The Eaten World' },
+  dial: { boss: 'ithra', x: ISLES.dial.x, z: ISLES.dial.z, y: 97, r: 46, up: 60, name: 'The Last Dial' }, wound: { boss: 'karn', x: ISLES.wound.x, z: ISLES.wound.z, y: 91, r: 126, up: 130, low: 14, air: 1, name: 'The Eaten World' },
   heart: { boss: 'oblivar', x: 0, z: 0, y: 85, r: 58, up: 120, name: 'The Heart of the Star' },
 };
 export const ARRIVE = { x: ISLES.camp.x + 0.5, y: 97, z: ISLES.camp.z + 18.5 }, OUT = {}; for (const k in LAIRS) { const L = LAIRS[k], a = atan2(-L.x, -L.z); OUT[k] = k === 'heart' ? { x: 0.5, y: 0, z: 128.5 } : { x: L.x + sin(a) * (L.r + 14), z: L.z + cos(a) * (L.r + 14), y: L.y }; }

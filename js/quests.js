@@ -98,5 +98,5 @@ export const QUESTS = [
   { id: 'myth3', at: 60, t: 'Beat Nyxara on Myth 3', d: 'Choose a Myth at a waystone. Win on each one to unlock the next.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 4 },
   { id: 'myth7', at: 63, t: 'Reach Myth 7', d: 'Nyxara unlocks the first five. After that, only Aeonyx can take you higher.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 7 },
   { id: 'myth10', at: 66, t: 'Reach Myth 10', d: 'The highest there is. Nobody will believe you.', page: 'myth', track: 'firstpage', ok: (G) => (G.log.mythMax ?? 0) >= 10 },
-  { id: 'legend', at: 68, t: 'Fell every legend', d: 'Twenty bosses, twenty names in your index.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.boss && !MOBS[k].terror && !MOBS[k].olymp).length >= 20 },
+  { id: 'legend', at: 68, t: 'Fell every legend', d: 'Twenty bosses, twenty names in your index.', page: 'myth', ok: (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.boss && !MOBS[k].terror && !MOBS[k].olymp && !MOBS[k].hz).length >= 20 },
 ];

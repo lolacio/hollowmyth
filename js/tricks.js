@@ -93,7 +93,7 @@ const M = {
     const K = TRICKS[m.key]; if (!K || m.dead) return; if (m.openT > 0) m.openT -= dt; const k = m.atk, on = k && k.a.k === K.atk.k; K.tick?.(this, m, dt); m.trT = (m.trT ?? K.first ?? K.every[0] * 0.7) - dt;
     if (on) { if (k.phase === 'act') { if (!k.went) { k.went = 1; K.go?.(this, m, k); } K.on?.(this, m, dt, k); } m.trick = K; return; }
     if (m.trick) { m.trick = null; if (m.state !== 'stagger') K.done?.(this, m); }
-    if (m.trT < 0 && !k && m.state === 'chase' && !m.falling && !this.player.dead) { m.trT = K.every[min(m.phase, K.every.length) - 1] * (m.wrath ? 0.7 : 1); m.begin(K.atk); K.wind?.(this, m); }
+    if (m.trT < 0 && !k && m.state === 'chase' && !m.falling && !this.player.dead) { m.trT = K.every[min(m.phase, K.every.length) - 1] * (m.wrath ? 0.7 : 1); m.begin(K.begin ? K.begin(this, m) : K.atk); K.wind?.(this, m); }
   },
   // a line of fire or light that turns round someone. Between or above it you are safe
   spoke(m, k, i, x, y, z, a, len, w, col, d, fx) {

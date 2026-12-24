@@ -11,7 +11,7 @@ import { RIVALS } from './horde.js';
 
 const V = new T.Vector3(), TAU = Math.PI * 2;
 export const wrap = (a) => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
-const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
+export const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 let nextId = 1;
 // the colour of each kind of harm
 export const FXC = { fire: [1, 0.45, 0.12], frost: [0.55, 0.85, 1], venom: [0.5, 1, 0.3], root: [0.45, 0.8, 0.25], storm: [0.5, 0.8, 1], void: [1, 0.35, 0.85], soul: [0.4, 1, 0.8], sun: [1, 0.8, 0.25] };
@@ -42,6 +42,7 @@ export class Mob {
   }
   center() { return { x: this.x, y: this.y + this.h * 0.55, z: this.z }; }
   update(dt) {
+    if (this.D.part) return this.G.partTick(this); if (this.D.mind) return this.G.hugeTick(this, dt);
     const G = this.G, D = this.D, P = this.target, W = G.world; this.age += dt; const ox = this.x, oz = this.z; if (this.life && (this.life -= dt) < 0) { this.gone = true; G.puff(this.x, this.y + this.h * 0.5, this.z, D.col ?? [1, 1, 1], 30); return; } this.t += dt; this.fade = Math.max(0, this.fade - dt * 2.5); this.flash = Math.max(0, this.flash - dt * 5);
     if (this.fx.frost > 0) { this.fx.frost -= dt; dt *= this.big ? 0.8 : 0.55; }
     if (D.regen && !this.dead && !(this.fx.fire > 0)) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * D.regen * dt);
@@ -67,7 +68,7 @@ export class Mob {
     W.light(this.x, this.y + this.h * 0.6, this.z, this.rig.u.uLt.value); if (D.glow || D.boss) { const l = this.rig.u.uLt.value; l.x = Math.max(l.x, 0.45); l.y = Math.max(l.y, 0.45); l.z = Math.max(l.z, 0.45); }
     const tn = this.rig.u.uTint.value, warn = a && a.phase === 'wind' && a.t / a.len > 0.55 && G.diff.warn && !this.pal ? (a.a.np ? 2 : a.a.k === 'melee' ? 1 : 0) : 0;
     if (this.flash > 0) tn.set(1, 0.9, 0.85, this.flash * 0.7); else if (warn) { const k = Math.sin((a.t / a.len - 0.55) * 7) * 0.35; warn === 2 ? tn.set(1, 0.1, 0.05, k) : tn.set(1, 0.85, 0.4, k * 0.7); } else if (this.fx.frost > 0) tn.set(0.4, 0.7, 1, 0.25); else if (this.fx.venom > 0) tn.set(0.4, 1, 0.2, 0.15); else if (this.fx.fire > 0) tn.set(1, 0.4, 0.05, 0.2); else if (this.o.ghost) tn.set(...(D.col ?? [0.7, 0.6, 1]), 0.45); else if (D.phantom) { tn.set(0.85, 0.035, 0.03, -0.82 - Math.sin(this.t * 3) * 0.05); } else tn.w = 0;
-    this.rig.u.uFade.value = this.o.ghost && !this.dead ? 0.45 : this.dead ? clamp((this.deadT - (D.boss ? 1.3 : 0.4)) * (D.boss ? 0.8 : 2), 0, 1) : this.fade;
+    this.rig.u.uFade.value = this.o.ghost && !this.dead ? 0.45 : this.dead ? clamp((this.deadT - (D.boss ? 1.3 : 0.4)) * (D.boss ? 0.8 : 2), 0, 1) : this.fade; if (this.held) G.holdIt(this);
   }
   go(x, z, sp, dt) { const l = Math.hypot(x, z) || 1, k = Math.min(1, dt * (this.big ? 6 : 9)); this.vx = lerp(this.vx, (x / l) * sp, k); this.vz = lerp(this.vz, (z / l) * sp, k); this.wants = sp > 0.2; }
   turn(a, dt, rate = 7) { this.yaw += clamp(wrap(a - this.yaw), -rate * dt, rate * dt); }
@@ -94,7 +95,7 @@ export class Mob {
     if (P.dead || (d3 > 48 && !this.big)) { this.clearMarks(); this.aggro = false; this.seen = 0; this.atk = null; this.state = 'idle'; return; }
     if (this.atk) return this.attacking(dt, dx, dy, dz, dist);
     const face = yawTo(dx, dz); this.turn(face, dt, D.slow ? 1.15 : this.big ? 4 : 8);
-    if (D.fly) { const g = this.keepY ?? (this.keepY = 1.6 + Math.random() * 1.6); this.wantY = clamp(P.y + g - this.y, -2.4, 2.4); }
+    if (D.fly) { const g = this.keepY ?? (this.keepY = 1.6 + Math.random() * 1.6); this.wantY = D.hz ? clamp((P.y + g - this.y) * 1.6, -11, 11) : clamp(P.y + g - this.y, -2.4, 2.4); }
     // phases
     if (D.phases && this.phase <= D.phases.length && this.hp / this.maxHp < D.phases[this.phase - 1]) { this.phase++; this.begin({ p: 'roar', k: 'phase', t: [0.7, 0.6, 0.3], d: 0, reach: 0, r: [0, 99] }); G.sfx('roar', this, 1, 0.8); return; }
     // pick an attack
@@ -172,10 +173,11 @@ export class Mob {
     if (a.k === 'phase') { G.shake(0.6); G.blastFx(this.x, this.y, this.z, 7, D.col ?? [1, 0.4, 0.2]); if (dist < 6 && P === G.player) G.knock(dx, dz, 9); G.R.pFinal.uniforms.uFlash.value.set(...(D.col ?? [1, 1, 1])).multiplyScalar(0.18); }
   }
   hurt(dmg, poise, dir, o = {}) {
+    if (this.D.part) return this.G.partHurt(this, dmg, poise, dir, o); if (this.D.huge && !o.part) return 0;
     if (this.dead || (this.D.folk && !this.pal)) return 0; const G = this.G, D = this.D; if (this.pal) o = { ...o, env: 1 }; if (o.by?.pal) this.byHero = (this.byHero ?? 0) + dmg; if (this.phaseGuard || (this.reb && this.state === 'reborn')) return 0; if (!o.by && !o.env) { this.byHero = (this.byHero ?? 0) + dmg; if (!o.dot || !G.fought) G.fought = { m: this, t: 8 }; else if (G.fought.m === this) G.fought.t = 8; }
-    if (D.olymp && G.dim === 5 && !o.env && (!o.by || o.by.pal)) { dmg = G.olyHit(this, dmg, o); poise *= 1 + G.olyUp('atlas') * 0.16; } if (D.weak && !o.dot && !o.by) dmg = G.weakHit(this, dmg, o);
+    if (D.hz && G.dim === 6 && !o.env && (!o.by || o.by.pal)) dmg = G.hzHit(this, dmg, o); if (D.olymp && G.dim === 5 && !o.env && (!o.by || o.by.pal)) { dmg = G.olyHit(this, dmg, o); poise *= 1 + G.olyUp('atlas') * 0.16; } if (D.weak && !o.dot && !o.by) dmg = G.weakHit(this, dmg, o);
     if (!o.dot) { dmg *= 1 - (D.armor ?? 0); if (this.guarding && dir && !o.crit && !o.heavy) { dmg *= 0.25; poise *= 0.6; G.sfx('block', this, 0.7); G.sparks(this.x + (G.player.x - this.x) * 0.3, this.y + this.h * 0.6, this.z + (G.player.z - this.z) * 0.3, [1, 0.8, 0.5], 6); } }
-    dmg = Math.max(o.dot ? 0 : 1, dmg); this.hp -= dmg; if (!o.dot) this.flash = 1; if (this.pal) G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06); else if (!o.by || o.by.pal) G.number(this, dmg, o.by ? { ...o, pal: 1 } : o); else G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06);
+    dmg = Math.max(o.dot ? 0 : 1, dmg); this.hp -= dmg; if (!o.dot) this.flash = 1; if (this.pal) G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06); else if (!o.by || o.by.pal) G.number(o.part ?? this, dmg, o.by ? { ...o, pal: 1 } : o); else G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06);
     if (o.by) { if (D.passive) { this.scare = 5; this.fear = o.by; for (const m of this.pack?.m ?? []) { m.scare = 5; m.fear = o.by; } } else if (!this.aggro && !this.foe) this.foe = o.by; if (this.hp <= 0) return this.die(o.by); } else if (o.env) { if (this.hp <= 0) return this.die(o.by); } else { this.foe = null; if (D.passive) { this.fear = null; for (const m of this.pack?.m ?? []) if (m !== this) { m.scare = 4; m.fear = null; } } else if (!this.aggro) this.alert();
     if (D.passive || D.neutral) { this.scare = D.passive ? 5 : 0; if (D.neutral) this.aggro = true; } else if (!this.aggro) { this.aggro = true; if (this.state !== 'stagger') this.state = 'chase'; }
     if (this.hp <= 0) return this.die(); }
@@ -183,11 +185,11 @@ export class Mob {
     this.poise += poise; if (poise && this.poise > (D.poise ?? 8) && this.state !== 'stagger') this.stagger(this.big ? 2.4 : 1.1, true);
   }
   stagger(t, open) { this.poise = 0; this.state = 'stagger'; this.st = t; this.open = open; this.clearMarks(); this.atk = null; this.G.sfx('stagger', this, 0.8, this.big ? 0.7 : 1); }
-  die(by) { const G = this.G, D = this.D; if (this.pal) return G.palDown(this);
+  die(by) { const G = this.G, D = this.D; if (D.part) { this.gone = true; return; } if (this.pal) return G.palDown(this);
     if (D.reborn && !this.reb && !this.o.ghost) { this.reb = 1; this.hp = Math.round(this.maxHp * (D.boss ? 0.4 : 0.5)); this.clearMarks(); this.atk = null; this.poise = 0; this.fade = 1; G.blastFx(this.x, this.y, this.z, D.boss ? 9 : 3.5, FXC.fire); for (let i = 0; i < 60; i++) G.parts.add(this.x + (Math.random() - 0.5) * this.w * 2, this.y + Math.random() * 2, this.z + (Math.random() - 0.5) * this.w * 2, 0, 5 + Math.random() * 6, 0, 0.18, 1, [1, 0.55, 0.15], 1, -2); G.sfx('roar', this, 1, 1.2); G.shake(0.6); if (D.boss) G.ui.banner('She Rises From the Ash', D.name, 'boss'); this.state = 'chase'; this.cool = 1.2; return; }
     if (D.splits && !this.o.scale) for (let i = 0; i < 2; i++) { const q = Math.random() * TAU, x = this.x + Math.cos(q), z = this.z + Math.sin(q), m = G.spawn(this.key, x, G.floor(x, this.y + 1, z), z, { scale: 0.62, boost: 0.3 }); if (m) { m.aggro = this.aggro; m.foe = this.foe; m.state = 'chase'; m.vy = 6; m.vx = Math.cos(q) * 5; m.vz = Math.sin(q) * 5; m.pack = this.pack; if (this.src) m.owner = this; } }
     if (by && (this.byHero ?? 0) < this.maxHp * 0.25) this.taken = by; this.state = 'dead'; this.deadT = 0; this.atk = null; this.clearMarks(); G.onKill(this); }
-  free() { this.clearMarks(); this.rig.free(); }
+  free() { this.clearMarks(); if (this.H) this.G.hugeBeams(this); this.held?.free(); this.rig.free(); }
 }
 
 export class Drop {

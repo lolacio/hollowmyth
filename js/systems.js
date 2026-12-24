@@ -34,8 +34,11 @@ const M = {
   // ---- modes
   get creative() { return this.meta?.mode === 'creative'; },
   setMode(m) { const P = this.player; this.meta.mode = m; if (m === 'creative') { this.meta.touched = 1; P.hp = P.maxHp; P.venom = P.burn = P.slow = P.hex = 0; } else if (P.flying) { P.flying = false; } document.body.classList.toggle('creative', m === 'creative'); document.body.classList.toggle('flying', !!P.flying); this.inv.free = m === 'creative'; this.ui.stale = true; this.ui.reset(); },
-  later(t, f) { this.timers.push({ t, f, w: this.world }); },
-  runTimers(dt) { for (const q of this.timers) if ((q.t -= dt) <= 0 && q.w === this.world) q.f(); this.timers = this.timers.filter((q) => q.t > 0 && q.w === this.world); },
+  later(t, f) { this.timers.push({ t: t + (this.over ?? 0), f, w: this.world }); },
+  // what is started by a timer begins where that timer ended, so slow frames neither rush nor delay it
+  runTimers(dt) {
+    for (const q of this.timers) q.t -= dt; for (let i = 0; i < 40; i++) { const due = this.timers.filter((q) => q.t <= 0); if (!due.length) break; this.timers = this.timers.filter((q) => q.t > 0); for (const q of due) if (q.w === this.world) { this.over = Math.max(-0.2, q.t); try { q.f(); } finally { this.over = 0; } } } this.timers = this.timers.filter((q) => q.w === this.world);
+  },
 
   // ---- Myth tiers and mastery
   get myth() { return this.log?.myth ?? 0; },
@@ -46,7 +49,7 @@ const M = {
   // ---- falling out of the world
   fellOut() {
     const P = this.player; if (P.flying || (this.creative && this.dim !== 2)) { P.y = Math.max(P.y, this.dim === 2 ? 10 : 2); P.vy = Math.max(0, P.vy); return; }
-    const s = this.safe; if (P.ride) P.dismount(); if (!this.creative) { this.hurtRaw(P.maxHp * (this.dim === 2 ? 0.35 : this.dim === 5 ? 0.2 : 9), 'void'); if (P.dead) { P.vx = P.vy = P.vz = 0; return; } }
+    const s = this.safe; if (P.ride) P.dismount(); if (!this.creative) { this.hurtRaw(P.maxHp * (this.dim === 2 ? 0.35 : this.dim > 4 ? 0.2 : 9), 'void'); if (P.dead) { P.vx = P.vy = P.vz = 0; return; } }
     if (s) { P.x = s.x; P.y = s.y + 0.1; P.z = s.z; } P.vx = P.vy = P.vz = 0; P.gliding = false; P.pull = null; P.iframe = 1.5; this.R.pFinal.uniforms.uFlash.value.set(0.5, 0.6, 0.8); this.sfx('gate', null, 0.5, 1.4); this.unstick(); if (!this.creative) this.ui.toast('The wind throws you back');
   },
 
