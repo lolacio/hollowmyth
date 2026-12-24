@@ -7,6 +7,7 @@ import { STRUCTS } from './structures.js';
 import { BIOMES } from './worldgen.js';
 import { TERROR_DIM } from './horde.js';
 import { pinName } from './marks.js';
+import './eggs.js';
 
 export const MAXTRACK = 6, TCOL = ['#ff9b52', '#e58cff', '#a8f06a', '#6ad0ff', '#ff8fa8', '#f4f0e0'];
 const DIM_OF = (i) => (i < 11 ? 0 : i < 15 ? 1 : i < 19 ? 2 : i < 23 ? 3 : 4), BX = Object.fromEntries(BIOMES.map((b, i) => [b.key, i]));

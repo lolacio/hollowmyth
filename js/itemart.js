@@ -92,6 +92,21 @@ const MISC = {
 function meat(I, p) { I.disc(8.5, 6.5, 5, (x, y, d) => p[d > 0.75 ? 0 : d > 0.4 ? 1 : 2]); I.line(3, 12, 5, 10, hex('#f0e6d0'), 2); I.s(2, 13, hex('#f8f2e2')); I.s(3, 14, hex('#f8f2e2')); }
 function bowl(I, c, d, e = 0) { for (let y = 0; y < 6; y++) for (let x = y >> 1; x < 12 - (y >> 1); x++) I.s(2 + x, 7 + y, WOOD[y < 2 ? 1 : 0]); for (let x = 1; x < 11; x++) { I.s(2 + x, 6, hex(c), e); I.s(2 + x, 7, hex(c), e); } for (const x of [4, 7, 10]) I.s(x, 6, hex(d), e); I.line(5, 3, 5, 4, [220, 220, 220]); I.line(9, 2, 9, 4, [220, 220, 220]); }
 
+// spawn eggs: the creature's colours as shell, blotches and marks. Bosses wear a crown, Terrors horns and burning cracks, champions a gold band
+const ROWS = [[6, 9], [5, 10], [4, 11], [4, 11], [3, 12], [3, 12], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12], [4, 11], [6, 9]], SMALL = [[6, 9], [5, 10], [4, 11], [3, 12], [3, 12], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12], [4, 11], [6, 9]];
+function egg(I, p, it) {
+  const big = it.rank === 'boss' || it.rank === 'terror', R = big ? SMALL : ROWS, top = big ? 4 : 1, n = R.length, r = I.r, on = (x, y) => y >= 0 && y < n && x >= R[y][0] && x <= R[y][1], lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, lift = (c, k) => c.map((v) => Math.min(255, v + k));
+  let a = p[0], b = p[1], c = p[2]; if (lum(a) < 46) a = lift(a, 46 - lum(a)); if (Math.abs(lum(a) - lum(b)) + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 0.4 < 34) b = b.map((v) => (lum(a) > 120 ? v * 0.62 : Math.min(255, v * 1.35 + 34)));
+  const lit = (x, y, k) => { const d = Math.hypot((x - 5.6) / 9, (y - n * 0.3) / (n * 0.86)); return k.map((v) => Math.min(255, Math.max(0, v * (1.2 - d * 0.62)))); }, put = (x, y, k, e = 0) => on(x, y) && I.s(x, y + top, e ? k : lit(x, y, k), e);
+  for (let y = 0; y < n; y++) for (let x = R[y][0]; x <= R[y][1]; x++) put(x, y, a);
+  const at = []; for (let t = 0; t < 90 && at.length < 6; t++) { const x = 2 + Math.floor(r() * 12), y = 1 + Math.floor(r() * (n - 2)); if (on(x, y) && at.every((q) => Math.hypot(q[0] - x, q[1] - y) > 3.7)) at.push([x, y]); }
+  at.forEach(([x, y], i) => { put(x, y, b); put(x + 1, y, b); put(x, y + 1, b); if (i % 3 !== 2) put(x + 1, y + 1, b); if (i % 3 === 0) { put(x - 1, y, b); put(x, y - 1, b); } });
+  if (it.rank === 'terror') { for (const [x, y] of [[8, 1], [7, 2], [8, 3], [9, 4], [8, 5], [7, 6], [7, 7], [6, 8], [10, 5], [11, 6], [6, 3], [5, 4]]) put(x, y, c, 1); for (const [x, y, k] of [[4, 5, 1], [3, 4, 1], [2, 3, 2], [2, 2, 2], [3, 1, 3], [5, 4, 1]]) for (const X of [x, 15 - x]) I.s(X, y, hex(['', '#5a4c42', '#a8977c', '#f0e4c8'][k])); }
+  else { let k = 0; for (let t = 0; t < 60 && k < 4; t++) { const x = 3 + Math.floor(r() * 10), y = 2 + Math.floor(r() * (n - 4)); if (on(x, y) && on(x + 1, y) && at.every((q) => Math.hypot(q[0] - x, q[1] - y) > 1.5)) { put(x, y, c, it.lit); k++; } } }
+  if (it.rank === 'boss') { I.art(['3..33..3', '3.3223.3', '32222223', '2a2aa2a2', '11111111'], { 1: [hex('#a86a10'), 0.2], 2: [hex('#f0b830'), 0.5], 3: [hex('#fff0a0'), 0.8], a: [c, 1] }, 4, 0); }
+  if (it.rank === 'champ') for (let x = 0; x < 16; x++) if (on(x, 6)) { put(x, 6, hex('#ffe08a')); put(x, 7, x === 7 || x === 8 ? c : hex('#d69c24'), x === 7 || x === 8 ? 1 : 0); }
+  if (it.rank === 'folk') for (let x = 0; x < 16; x++) if (on(x, 6)) { put(x, 6, hex('#e9dcc0')); put(x, 7, hex(x % 2 ? '#e9dcc0' : '#b04a3a')); put(x, 8, hex('#e9dcc0')); }
+}
 const cache = new Map();
 export function iconPixels(key) {      // -> array of 256 {c:[r,g,b], e} or null
   if (cache.has(key)) return cache.get(key);
@@ -100,7 +115,7 @@ export function iconPixels(key) {      // -> array of 256 {c:[r,g,b], e} or null
   else {
     const p = pl(it.pal ?? '6b4c2f 8a6641 a98654 c9a878'), g = it.glow ?? 0; while (p.length < 4) p.push(p[p.length - 1]);
     if (MISC[key]) MISC[key](I); else if (it.shape) DRAW[it.shape](I, p, g);
-    else if (it.kind === 'tool') DRAW[it.tool](I, p, g); else if (it.kind === 'weapon') DRAW[it.cls](I, p, g); else if (it.kind === 'bow') DRAW.bow(I, p, g); else if (it.kind === 'staff') DRAW.staff(I, p, g); else if (it.kind === 'potion') DRAW.vial(I, p, g); else if (it.kind === 'armor') { DRAW[it.slot](I, p, g); const s = it.slot, dot = (L, c, e = 0) => { for (const [x, y] of L) { I.s(x, y, c, e); I.s(15 - x, y, c, e); } };
+    else if (it.kind === 'tool') DRAW[it.tool](I, p, g); else if (it.kind === 'weapon') DRAW[it.cls](I, p, g); else if (it.kind === 'bow') DRAW.bow(I, p, g); else if (it.kind === 'staff') DRAW.staff(I, p, g); else if (it.kind === 'potion') DRAW.vial(I, p, g); else if (it.kind === 'egg') egg(I, p, it); else if (it.kind === 'armor') { DRAW[it.slot](I, p, g); const s = it.slot, dot = (L, c, e = 0) => { for (const [x, y] of L) { I.s(x, y, c, e); I.s(15 - x, y, c, e); } };
       if (it.mat === 'wildking') { if (s === 'helm') dot([[4, 2], [3, 1], [2, 0], [2, 2], [1, 1], [5, 1]], p[3]); if (s === 'chest') { dot([[2, 3], [3, 2], [4, 3], [3, 4], [2, 5]], p[3]); I.s(7, 7, hex('#7ab83a')); I.s(8, 7, hex('#7ab83a')); } if (s === 'boots') dot([[3, 12], [5, 12]], p[3]); }
       if (it.mat === 'tidelord') { if (s === 'helm') dot([[4, 2], [4, 1], [7, 1], [7, 0], [6, 2], [2, 3]], hex('#ff8a9a'), 0.4); if (s === 'chest') dot([[2, 2], [3, 1], [4, 2]], p[3], 0.3); }
       if (it.mat === 'phoenix') { if (s === 'helm') { for (const [x, y] of [[7, 2], [8, 1], [9, 0], [8, 2], [10, 1], [9, 2], [11, 2]]) I.s(x, y, p[(x + y) % 2 + 2], g); } if (s === 'chest') dot([[2, 4], [1, 3], [0, 2], [2, 6], [1, 6], [1, 5], [0, 4]], p[2], g); if (s === 'boots') dot([[2, 6], [1, 5]], p[2], g); }

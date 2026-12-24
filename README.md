@@ -28,7 +28,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - 79 quests, two endings, and ten Myth tiers after the story
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
-- Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block, item and creature
+- Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block and item, and a spawn egg for each of the 207 creatures and bosses
 - A real 3x3 crafting table with drag and drop, and a recipe book you can search
 - 640 items, 370 recipes, and weapon upgrades to +20
 - An 88-page illustrated guide inside the game, sorted into sections, with a 25-part walkthrough from the first log to the last boss
