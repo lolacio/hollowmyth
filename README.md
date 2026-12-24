@@ -37,7 +37,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - 44 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
 - Your own waypoints and named areas, kept on the map until you remove them and shown in the world as you play
-- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 935 things you can discover
+- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 1,107 things you can discover
 - Beds: craft one from the wool of your sheep, sleep through the night, level up there, and wake up beside it when you die
 - A scope with 4x and 10x zoom that tells you how strong a creature far away is, compared to you
 - Crouching: slow and quiet, safe at every edge, and enemies notice you from half as far

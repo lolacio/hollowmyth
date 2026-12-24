@@ -152,7 +152,7 @@ body.menu #toasts{bottom:auto;top:calc(26px + var(--t))}
 @media (max-width:760px) and (orientation:portrait){.bag{padding:12px 14px;gap:12px;grid-template-columns:minmax(0,1fr)}.bag.chest{grid-template-columns:minmax(0,1fr)}.bag .grid,.bag .grid.six{grid-template-columns:repeat(8,minmax(0,1fr))}.bag .grid .slot{width:auto;height:auto;aspect-ratio:1}.bag .worn{grid-template-columns:repeat(6,42px);justify-content:space-between}}
 @media (min-width:761px) and (orientation:portrait){#foe{top:calc(206px + var(--t))}}@media (max-width:760px) and (orientation:portrait){#note{top:calc(324px + var(--t))!important}}
 @media (max-height:480px) and (orientation:landscape){#hud:has(#foe.on) #buffs{translate:0 70px}}
-.page figure.ui img{width:auto;max-width:100%;height:auto;max-height:none;max-width:min(100%,620px)}
+.page figure.ui img{width:auto;max-width:100%;height:auto;max-height:none;max-width:min(100%,620px)}@media (max-height:480px){.page figure.ui img{width:auto;max-height:240px;object-fit:contain}}
 
 /* scope, auto-run, sleep */
 #pads [data-act=scope]{--x:112px;--y:284px;width:54px;height:54px}#pads [data-act=run]{--x:196px;--y:202px;width:54px;height:54px}#pads [data-act=crouch]{--x:224px;--y:24px;width:54px;height:54px}#pads button.lit{background:#7fe3d44d;border-color:var(--rune)}
