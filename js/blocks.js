@@ -18,7 +18,7 @@ function def(key, name, o = {}) {
     shape: o.shape ?? 'cube', solid: o.solid ?? true, cutout: !!o.cutout, light: o.light ?? null,
     hard: o.hard ?? 1, tool: o.tool ?? null, tier: o.tier ?? 0, drop: o.drop === undefined ? key : o.drop,
     wave: o.wave ?? 0, liquid: !!o.liquid, use: o.use ?? null, xp: o.xp ?? 0, snd: o.snd ?? 'stone', rot: !!o.rot,
-    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null, boxes: o.boxes ?? null, climb: !!o.climb,
+    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null, boxes: o.boxes ?? null, climb: !!o.climb, ward: o.ward ?? null, tough: o.tough ?? 1,
   };
   b.opaque = o.opaque ?? (b.solid && b.shape === 'cube' && !b.cutout);
   BLOCKS.push(b); B[key] = id;
@@ -222,6 +222,16 @@ export const BEDS = {}, STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 { const PIL = [[2, 9, 1, 14, 11, 7], [9, 9, 2, 15, 11, 14], [2, 9, 9, 14, 11, 15], [1, 9, 2, 7, 11, 14]], LEG = [[[0, 0, 0, 3, 3, 3], [13, 0, 0, 16, 3, 3]], [[13, 0, 0, 16, 3, 3], [13, 0, 13, 16, 3, 16]], [[0, 0, 13, 3, 3, 16], [13, 0, 13, 16, 3, 16]], [[0, 0, 0, 3, 3, 3], [0, 0, 13, 3, 3, 16]]];
   for (const head of [0, 1]) for (const d of [0, 1, 2, 3]) { const key = 'bed' + (head ? '_head' : '') + (d ? '_' + d : ''), id = def(key, 'Bed', { t: [head ? 'bed_top_' + d : 'bed_top', 'oak_planks', head ? 'bed_side_h' : 'bed_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], boxes: [[0, 3, 0, 16, 9, 16], ...LEG[head ? d : (d + 2) & 3], ...(head ? [PIL[d]] : [])], hard: 0.6, tool: 'axe', snd: 'wood', drop: 'bed', hidden: !!(head || d), use: 'bed' }); BEDS[id] = { head, d }; } }
 export const bedId = (head, d) => B['bed' + (head ? '_head' : '') + (d ? '_' + d : '')];
+
+// defences for the red nights. ward: what the block does, tough: how much longer it holds against claws
+{ const sp = []; for (const [x, z, h] of [[2, 2, 7], [7, 1, 6], [12, 3, 8], [4, 6, 8], [9, 6, 9], [13, 8, 6], [1, 10, 6], [6, 11, 8], [11, 12, 7], [3, 13, 7], [8, 14, 6]]) sp.push([x, 2, z, x + 2, 2 + h * 0.6, z + 2], [x + 0.5, 2 + h * 0.6, z + 0.5, x + 1.5, 2 + h, z + 1.5]);
+  const trap = (k, n, o) => def(k, n, { t: [k, 'ward_side', 'ward_side'], shape: 'box', box: [0, 0, 0, 16, 2, 16], hard: 1.2, tool: 'pickaxe', ...o }), gun = (k, n, o) => def(k, n, { t: ['ward_top', 'ward_side', 'ward_side'], shape: 'box', box: [2, 0, 2, 14, 11, 14], boxes: [[1, 0, 1, 15, 3, 15], [3, 3, 3, 13, 4, 13], [5, 4, 5, 11, 9, 11], [3, 9, 3, 13, 11, 13]], hard: 2.4, tool: 'pickaxe', tough: 3, ...o });
+  trap('spike_trap', 'Iron Spikes', { boxes: [[0, 0, 0, 16, 2, 16], ...sp], ward: 'spike' }); trap('flame_trap', 'Flame Vent', { ward: 'flame', light: [5, 2, 1] }); trap('frost_trap', 'Frost Rune', { ward: 'chill', light: [1, 3, 4] });
+  def('barricade', 'Spiked Barricade', { t: ['palisade_top', 'palisade_top', 'palisade'], shape: 'box', box: [0, 0, 0, 16, 16, 16], boxes: [[0, 4, 5, 16, 7, 11], [5, 10, 0, 11, 13, 16], ...[[1, 1], [11, 1], [1, 11], [11, 11]].flatMap(([x, z]) => [[x, 0, z, x + 4, 14, z + 4], [x + 1, 14, z + 1, x + 3, 16, z + 3]]), [6, 0, 6, 10, 15, 10]], hard: 2.6, tool: 'axe', snd: 'wood', tough: 4, ward: 'thorn' });
+  gun('bolt_turret', 'Bolt Turret', { ward: 'bolt' }); gun('ember_turret', 'Ember Turret', { ward: 'ember', light: [6, 4, 1] }); gun('storm_turret', 'Storm Coil', { ward: 'storm', light: [3, 5, 6] }); }
+// what falls from the sky
+def('meteor_rock', 'Meteor Rock', { hard: 3.2, tool: 'pickaxe', tier: 1, rot: true, light: [4, 2, 0] });
+def('skyiron_ore', 'Skyiron Ore', { hard: 4, tool: 'pickaxe', tier: 2, drop: ['skyiron_lump', 1, 2], extra: ['star_glass', 0, 1], light: [5, 9, 14], xp: 12, glow: true });
 
 export const boxesOf = (b) => b.boxes ?? (b.box ? [b.box] : null);
 

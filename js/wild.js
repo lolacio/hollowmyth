@@ -18,7 +18,7 @@ const W = {
     const P = this.player, W = this.world, c = this.crowd; if (P.dead || this.boss || this.trial || !c || (this.creative && !this.opts.spawns)) return; if (this.mobs.length >= this.mobCap) return;
     if (this.dim === 0 && !this.cave && !this.creative && this.flock()) return;
     let foes = 0, pas = 0; for (const m of this.mobs) { if (m.dead || m.D.folk || m.src || m.D.terror) continue; if (m.D.passive) pas++; else foes++; }
-    const cap = this.diff.cap * 1.7 * c, calm = this.dim === 0 && !this.night && !this.cave;
+    const storm = this.wxFoes(), cap = this.diff.cap * 1.7 * c, calm = this.dim === 0 && !this.night && !this.cave;
     if (!this.cave && foes < cap - 7 && Math.random() < 0.011 * c && this.clock > 200) if (this.skirmish()) return;
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * 6.283, r = (this.cave ? 20 : 28) + Math.random() * 24, x = Math.floor(P.x + Math.cos(a) * r) + 0.5, z = Math.floor(P.z + Math.sin(a) * r) + 0.5; if (!W.ready(Math.floor(x), Math.floor(z))) continue; const bk = NAMES(W.gen.biome(Math.floor(x), Math.floor(z))); let list, y;
@@ -28,7 +28,7 @@ const W = {
       } else {
         y = W.surface(Math.floor(x), Math.floor(z), Math.min(H - 2, Math.floor(P.y) + 40)); if (this.dim === 2 && y < 20) continue; if (W.block(Math.floor(x), y, Math.floor(z)).liquid || W.block(Math.floor(x), y - 1, Math.floor(z)).liquid) continue;
         if (pas < (this.dim === 0 || this.dim === 2 ? 13 : 7) * c && Math.random() < (calm ? 0.62 : 0.3)) list = SPAWNS[PASSIVE[this.dim]]?.[bk];
-        if (!list?.length) { if (calm) { if (foes >= 7 * c || Math.random() > (P.level < 4 ? 0.12 : 0.3)) continue; list = SPAWNS.dayFoe[bk]; } else { if (foes >= cap * (this.dim ? 0.85 : 1) || (this.dim && Math.random() < 0.4)) return; list = SPAWNS[FOES[this.dim]][bk]; if (!this.dim) { const l = W.light(x, y + 0.5, z, this.lv); if (Math.max(l.x, l.y, l.z) > 0.5) continue; } } }
+        if (!list?.length) { if (calm) { if (foes >= (storm ? 9 : 7) * c || Math.random() > (P.level < 4 ? 0.12 : 0.3) * (storm ? 1.6 : 1)) continue; list = storm && Math.random() < 0.7 ? storm : SPAWNS.dayFoe[bk]; } else { if (foes >= cap * (this.dim ? 0.85 : 1) || (this.dim && Math.random() < 0.4)) return; list = storm && Math.random() < 0.45 ? storm : SPAWNS[FOES[this.dim]][bk]; if (!this.dim) { const l = W.light(x, y + 0.5, z, this.lv); if (Math.max(l.x, l.y, l.z) > 0.5) continue; } } }
       }
       if (!list?.length) continue; const k = this.variety(list), D = MOBS[k]; if (P.level < 5 && this.clock < DAY * 0.9 && k === 'revenant') continue; if (this.cave && D.passive && pas >= 6 * c) continue; if (!this.fits(x, y, z, D.h, D.w)) continue; if (!D.passive && this.safeAt(x, z)) continue; if (this.group(k, x, y, z).length) (this.lately = [k, ...(this.lately ?? [])]).length = Math.min(6, this.lately.length); return;
     }

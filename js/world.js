@@ -58,7 +58,7 @@ export class World {
     if (y < 1 || y >= H) return false;
     const cx = x >> 4, cz = z >> 4, c = this.chunkAt(cx, cz); if (!c?.blocks) return false;
     const i = cidx(x & 15, y, z & 15), old = c.blocks[i]; if (old === id) return false;
-    c.blocks[i] = id;
+    c.blocks[i] = id; this.placed?.(x, y, z, id, old);
     if (record) { const k = chunkKey(cx, cz); let m = this.edits.get(k); if (!m) this.edits.set(k, (m = new Map())); m.set(i, id); this.edited?.(k); }
     const lx = x & 15, lz = z & 15, now = performance.now();
     this.mark(cx, cz, 0);

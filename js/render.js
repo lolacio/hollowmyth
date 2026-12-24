@@ -27,7 +27,7 @@ export class Renderer {
     const tx = buildTextures(), arr = (d) => { const t = new T.DataArrayTexture(d, 16, 16, tx.n); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.anisotropy = 16; return t; };
     this.U = {
       uTime: u(0), uCam: u(c3(0, 0, 0)), uSunDir: u(c3(0, 1, 0)), uLightDir: u(c3(0, 1, 0)), uSunCol: u(c3(3, 3, 3)), uAmb: u(c3(1, 1, 1)), uZen: u(c3(0.1, 0.3, 0.8)), uHor: u(c3(0.6, 0.7, 0.9)), uGlow: u(c3(1, 0.5, 0.2)),
-      uNight: u(0), uFogD: u(0.006), uDim: u(0), uUnder: u(0), uCave: u(0), uNoise: u(noise), uCloud: u(0.5), uAurora: u(0), uHeld: u(0),
+      uNight: u(0), uFogD: u(0.006), uDim: u(0), uUnder: u(0), uCave: u(0), uNoise: u(noise), uCloud: u(0.5), uAurora: u(0), uHeld: u(0), uStorm: u(0), uWet: u(0), uSnow: u(0), uBlood: u(0),
       uTex: u(arr(tx.color)), uMat: u(arr(tx.mat)), uSh0: u(null), uSh1: u(null), uSM0: u(new T.Matrix4()), uSM1: u(new T.Matrix4()), uShOn: u(1), uShTexel: u(1 / 2048), uLVP: u(new T.Matrix4()), uShadowPass: u(0),
       uScene: u(null), uDepth: u(null), uInvVP: u(new T.Matrix4()), uVP: u(new T.Matrix4()), uRes: u(new T.Vector2()), uSSR: u(1), uRayAmt: u(1),
     };
@@ -138,6 +138,39 @@ export class Renderer {
     this.crack = new T.Mesh(new T.BoxGeometry(1, 1, 1), this.mat(vs, fs, u, { transparent: true, depthTest: false, depthWrite: false })); this.crack.frustumCulled = false; this.crack.visible = false; this.crack.renderOrder = 6; this.water.add(this.crack); this.crackU = u;
   }
 
+  // what falls from the sky: thousands of drops that the graphics chip moves on its own
+  precipMesh() {
+    const N = 5200, q = new T.BufferGeometry(), g = new T.InstancedBufferGeometry(), b = new Float32Array(N * 4), r = rng(77); q.setAttribute('position', new T.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setAttribute('position', q.attributes.position); g.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < b.length; i++) b[i] = r(); g.setAttribute('iB', new T.InstancedBufferAttribute(b, 4)); g.instanceCount = 0;
+    const u = (v) => ({ value: v }), rd = this.roof = new Float32Array(64 * 64).fill(-99), rt = this.roofT = new T.DataTexture(rd, 64, 64, T.RedFormat, T.FloatType); rt.magFilter = rt.minFilter = T.NearestFilter; rt.needsUpdate = true; this.roofK = new Float64Array(64 * 64).fill(NaN); this.roofQ = []; this.roofI = 0;
+    this.preU = { uRoof: u(rt), uPo: u(c3(0, 0, 0)), uPv: u(c3(0, -20, 0)), uPs: u(new T.Vector4(0.02, 0.6, 0, 0)), uPc: u(new T.Vector4(1, 1, 1, 0.4)), uPb: u(c3(46, 26, 46)) };
+    this.pre = new T.Mesh(g, this.mat(S.PRE_VS, S.PRE_FS, this.preU, { transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide })); this.pre.frustumCulled = false; this.pre.visible = false; this.pre.renderOrder = 8; this.water.add(this.pre); this.preN = N;
+  }
+  precip(dt, D, amt, world, P) {
+    if (!this.pre) this.precipMesh(); const m = this.pre, on = amt > 0.02 && !!D.fall; m.visible = on; if (!on || !world) return; const U = this.preU, F = D.fall, v = D.v, B = U.uPb.value, o = U.uPo.value;
+    if (this.roofW !== world) { this.roofW = world; this.roofK.fill(NaN); this.roof.fill(999); this.roofQ.length = 0; this.roofC = null; }
+    // the columns around you: those that just came into reach first, then all of them again and again, because blocks change
+    const X = Math.floor(P.x), Z = Math.floor(P.z), key = X + ',' + Z; if (key !== this.roofC) { this.roofC = key; this.roofQ.length = 0; for (let i = -32; i < 32; i++) for (let k = -32; k < 32; k++) { const x = X + i, z = Z + k, j = (x & 63) + 64 * (z & 63); if (this.roofK[j] !== x * 1e6 + z) this.roofQ.push(x, z, i * i + k * k); } if (this.roofQ.length > 3000) { const a = []; for (let i = 0; i < this.roofQ.length; i += 3) a.push([this.roofQ[i], this.roofQ[i + 1], this.roofQ[i + 2]]); a.sort((p, q) => q[2] - p[2]); this.roofQ = a.flat(); } }
+    const top = Math.min(188, Math.floor(P.y) + 34), col = (x, z) => { const j = (x & 63) + 64 * (z & 63); if (!world.ready(x, z)) { this.roof[j] = 999; return; } let y = top; for (; y > 1; y--) { const b = world.block(x, y, z); if (b.solid || b.liquid || b.key.endsWith('_leaves')) break; } this.roof[j] = y + (y > 1 ? 1 : -40); this.roofK[j] = x * 1e6 + z; };
+    for (let n = 0; n < 260 && this.roofQ.length; n++) { this.roofQ.pop(); const z = this.roofQ.pop(), x = this.roofQ.pop(); col(x, z); } for (let n = 0; n < 40; n++) { const i = (this.roofI = (this.roofI + 1) & 4095), dx = i & 63, dz = i >> 6; col(X - 32 + dx, Z - 32 + dz); } this.roofT.needsUpdate = true;
+    const flat = Math.abs(v[1]) < 2 && v[0] > 9; B.set(flat ? 40 : 42, flat ? 14 : 24, flat ? 40 : 42); o.x = (o.x + v[0] * dt) % (B.x * 4); o.y = (o.y + v[1] * dt) % (B.y * 4); o.z = (o.z + v[2] * dt) % (B.z * 4); U.uPv.value.set(...v); U.uPs.value.set(F.size[0], F.size[1], F.sway, F.kind); U.uPc.value.set(...F.col, F.kind === 0 ? (flat ? 0.7 : 0.5) : 0.95);
+    m.geometry.instanceCount = Math.round(this.preN * amt * ({ low: 0.4, medium: 0.65, high: 0.85, ultra: 1 }[this.qKey] ?? 0.8));
+  }
+  bolt(x, y, z, o = {}) {
+    const p = [], k = [], ix = [], seg = (a, b, w, f) => { for (const [i, j] of [[1, 0], [0, 1]]) { const n = p.length / 3; p.push(a[0] - i * w, a[1], a[2] - j * w, a[0] + i * w, a[1], a[2] + j * w, b[0] + i * w, b[1], b[2] + j * w, b[0] - i * w, b[1], b[2] - j * w); k.push(0, f, 1, f, 1, f, 0, f); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); } }, H = o.h ?? 78, W = o.w ?? 0.55;
+    const run = (a, dx, dz, len, w, f, lvl) => { let c = a; const n = Math.ceil(len / 3.4); for (let i = 0; i < n; i++) { const e = [c[0] + dx + (Math.random() - 0.5) * 3.2, c[1] - len / n, c[2] + dz + (Math.random() - 0.5) * 3.2]; if (!lvl && i === n - 1) { e[0] = x; e[1] = y; e[2] = z; } seg(c, e, w, f); if (lvl < 2 && Math.random() < 0.2) run(e, (Math.random() - 0.5) * 3.6, (Math.random() - 0.5) * 3.6, len * (0.18 + Math.random() * 0.22), w * 0.5, f * 0.6, lvl + 1); c = e; } };
+    const sx = x + (Math.random() - 0.5) * 22, sz = z + (Math.random() - 0.5) * 22; run([sx, y + H, sz], (x - sx) / (H / 3.4), (z - sz) / (H / 3.4), H, W, 1, 0);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('k', new T.BufferAttribute(new Float32Array(k), 2)); g.setIndex(ix); const u = { uFade2: { value: 1 }, uCol3: { value: c3(...(o.col ?? [0.62, 0.8, 1])) } }, m = new T.Mesh(g, this.mat(S.BOLT_VS, S.BOLT_FS, u, { transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 7; this.water.add(m); (this.bolts ??= []).push({ m, u, t: 0, len: o.len ?? 0.42 });
+  }
+  // clouds, haze, wet ground and lightning laid over the light of the hour
+  weather(A, red) {
+    const U = this.U, open = 1 - this.caveAmt, over = A.over * open, L = U.uHor.value, lum = Math.max(0.02, L.x * 0.3 + L.y * 0.5 + L.z * 0.2), haze = clamp(Math.max(A.over * 0.8, A.vis * 26), 0, 0.94) * open, mixv = (v, c, t) => v.set(lerp(v.x, c[0], t), lerp(v.y, c[1], t), lerp(v.z, c[2], t));
+    U.uStorm.value = over; U.uWet.value = A.wet; U.uSnow.value = A.snow; const nt = U.uNight.value; U.uSunCol.value.multiplyScalar(1 - A.dim * open * lerp(0.94, 0.45, nt)); const n = A.col[0] * 0.3 + A.col[1] * 0.5 + A.col[2] * 0.2, bright = lum * Math.min(1.15, 0.35 + n), c = A.col.map((v) => (v / n) * bright);
+    mixv(U.uHor.value, c, haze); mixv(U.uZen.value, c.map((v) => v * 0.72), haze); U.uGlow.value.multiplyScalar(1 - haze * 0.9); const a = U.uAmb.value, am = a.x * 0.3 + a.y * 0.5 + a.z * 0.2; mixv(a, [am * 0.95, am * 0.99, am * 1.06], A.over * 0.6 * open); a.multiplyScalar(1 - A.dim * lerp(0.28, -0.35, nt) * open);
+    if (A.vis > 0.0005) U.uFogD.value = Math.max(U.uFogD.value, lerp(U.uFogD.value, A.vis, open)); if (A.vis * 26 > 0.6 || A.over > 0.6) U.uRayAmt.value *= 1 - A.dim * 0.9;
+    if (red > 0) { const k = red * U.uNight.value; mixv(U.uSunCol.value, [0.46, 0.1, 0.075], k * 0.9); mixv(U.uHor.value, [0.15, 0.022, 0.02], k * 0.85); mixv(U.uZen.value, [0.035, 0.006, 0.012], k * 0.85); mixv(U.uAmb.value, [0.115, 0.05, 0.062], k * 0.8); U.uAurora.value *= 1 - k; } U.uBlood.value = red;
+    if (A.flash > 0) { const f = A.flash * open; U.uAmb.value.addScalar(f * 1.5); U.uHor.value.addScalar(f * 0.55); U.uZen.value.addScalar(f * 0.35); }
+  }
+
   // time: 0..1, 0.25 = noon-ish sunrise offset handled by caller. dim 0 or 1.
   atmosphere(time, dim, dt, env) {
     const U = this.U, a = time * Math.PI * 2, sun = c3(Math.cos(a), Math.sin(a), 0.38).normalize(); let e = sun.y;
@@ -199,6 +232,7 @@ export class Renderer {
 
   render(dt) {
     const g = this.gl, U = this.U, cam = this.cam; g.info.reset();
+    if (this.bolts?.length) this.bolts = this.bolts.filter((b) => { b.t += dt; const q = b.t / b.len; if (q < 1) { b.u.uFade2.value = q < 0.18 ? 1 : q < 0.3 ? 0.35 : q < 0.42 ? 0.95 : (1 - q) * 1.2; return true; } this.water.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); return false; });
     U.uTime.value += dt; cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld);
     U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInvVP.value.copy(U.uVP.value).invert();
     const f = c3(0, 0, -1).applyQuaternion(cam.quaternion); this.shadows(U.uCam.value.clone().addScaledVector(c3(f.x, 0, f.z), 12));

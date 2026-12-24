@@ -15,6 +15,7 @@ export const QUESTS = [
   { id: 'camp', t: 'Clear a Gnarl camp', d: 'Find a camp of thatched tents and break its soul brazier by defeating every Gnarl it calls.', page: 'dungeons', track: 'camp', ok: (G) => (G.log.stat.spawners ?? 0) >= 1 },
   { id: 'iron', t: 'Wear iron', d: 'Iron lies below ground, best under height 50. Craft an iron pickaxe and an iron cuirass.', page: 'ores', ok: (G) => has(G, 'iron_pickaxe') && has(G, 'iron_chest') },
   { id: 'level', t: 'Grow stronger', d: 'Spend echoes at a waystone to raise a stat 5 times.', page: 'levels', track: 'waystone', ok: (G) => G.player.level >= 6 },
+  { id: 'pal', at: 9, t: 'Win over a companion', d: 'Hold raw meat or berries near a fox, or wear a Gloomwolf down below 40% health and hold raw meat. Then tap Use until it follows you.', page: 'pals', ok: (G) => (G.log.stat.tamed ?? 0) > 0 },
   { id: 'eldhorn', t: 'Defeat Eldhorn, the Rootbound King', d: 'Craft a Verdant Offering, carry it to a Heartgrove and place it on the altar.', page: 'eldhorn', track: 'grove', ok: (G) => boss(G, 'eldhorn') },
   { id: 'anvil', t: 'Build a Runed Anvil', d: 'Rune shards come from purple crystals in caves. The anvil upgrades weapons and forges the strongest metals.', page: 'upgrades', ok: (G) => has(G, 'anvil') },
   { id: 'barrow', t: 'Conquer a Barrow Crypt', d: 'Descend a crypt and defeat the Barrow Warden in its last hall.', page: 'dungeons', track: 'barrow', ok: (G) => (G.log.kills.warden ?? 0) >= 1 },

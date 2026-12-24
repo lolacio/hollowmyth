@@ -5,7 +5,7 @@ import { icon, nameOf } from './ui.js';
 import { canTrack } from './codex.js';
 import { shapeOf, kindOf, onTable, setsOn, made, couldBe } from './shapes.js';
 const $ = (i) => document.getElementById(i), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const CATS = ['All', 'Tools', 'Weapons', 'Armour', 'Stations', 'Blocks', 'Materials', 'Food', 'Potions', 'Charms', 'Summons', 'Smelting', 'Brewing'], ATCAT = { Smelting: 'smelt', Brewing: 'brew' };
+const CATS = ['All', 'Tools', 'Weapons', 'Armour', 'Stations', 'Defence', 'Blocks', 'Materials', 'Food', 'Potions', 'Charms', 'Summons', 'Smelting', 'Brewing'], ATCAT = { Smelting: 'smelt', Brewing: 'brew' };
 const NEAR = { brew: 'Needs a cauldron nearby', hand: 'Made by hand', craft: 'Needs a workbench nearby', smelt: 'Needs a furnace nearby', anvil: 'Needs a runed anvil nearby' }, HERE = { brew: 'Cauldron in reach', craft: 'Workbench in reach', smelt: 'Furnace in reach. Fuel is used from your bag', anvil: 'Runed anvil in reach', hand: 'Made by hand' };
 const VERB = { smelt: 'Smelt', brew: 'Brew' }, PIN = '<svg viewBox="0 0 24 24"><path d="M12 21c5-6 7-8.500 7-12a7 7 0 0 0-14 0c0 3.500 2 6 7 12zM12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg>';
 const inner = (s) => (s ? `<img src="${icon(s.k)}" alt="${esc(nameOf(s.k))}">${s.n > 1 ? `<em>${s.n}</em>` : ''}${s.lv ? `<u>+${s.lv}</u>` : ''}` : '');
