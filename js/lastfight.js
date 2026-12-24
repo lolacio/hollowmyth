@@ -47,7 +47,7 @@ const L3 = {
       }
     },
     done(G, m) { if (m.lastV === 'rewind' && m.hist) { const h = m.hist[0] ?? m.hp, to = clamp(h, m.hp + m.maxHp * 0.05, m.hp + m.maxHp * 0.13); m.hp = min(m.maxHp, to); G.R.pFinal.uniforms.uFlash.value.set(1.2, 1, 0.6); G.sfx('heal', m, 1, 0.6); G.shake(0.8); G.ui.banner('Undone', 'She took back the last minute', 'boss'); } if (m.lastV === 'clock') m.cool = 1; },
-    tick(G, m, dt) { m.hsT = (m.hsT ?? 0) - dt; if (m.hsT < 0) { m.hsT = 2; (m.hist ??= []).push(m.hp); if (m.hist.length > 10) m.hist.shift(); } if (m.atk?.a.k !== 'hours') { G.dull = max(0, (G.dull ?? 0) - dt * 2); m.keepY = 1.4; } if (m.falling) m.y = max(LAIRS.dial.y + 2, m.y); } },
+    tick(G, m, dt) { m.hsT = (m.hsT ?? 0) - dt; if (m.hsT < 0) { m.hsT = 2; (m.hist ??= []).push(m.hp); if (m.hist.length > 10) m.hist.shift(); } if (m.atk?.a.k !== 'hours' || m.atk.a.v === 'clock') G.dull = max(0, (G.dull ?? 0) - dt * 2); if (m.atk?.a.k !== 'hours') m.keepY = 1.4; if (m.falling) m.y = max(LAIRS.dial.y + 2, m.y); } },
 };
 // ================= Oblivar. He says a word and it is so
 const WORDS = {

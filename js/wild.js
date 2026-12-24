@@ -92,7 +92,7 @@ const W = {
     if (A.length > 90) A.splice(0, A.length - 90);
   },
   comeBack() {
-    const P = this.player, W = this.world, L = this.log; if (!L.left?.length || P.dead) return; const packs = (this.packs ??= new Map()); L.left = L.left.filter((r) => {
+    const P = this.player, W = this.world, L = this.log; if (!L.left?.length || P.dead || (this.boss && this.dim > 4)) return; const packs = (this.packs ??= new Map()); L.left = L.left.filter((r) => {
       const D = MOBS[r.k]; if (!D || this.clock - r.t > DAY * 3) return false; if (r.d !== this.dim) return true; const d = Math.hypot(r.x - P.x, r.y - P.y, r.z - P.z); if (d > 66 || !W.ready(Math.floor(r.x), Math.floor(r.z)) || (!D.passive && (d < 14 || this.safeAt(r.x, r.z)))) return true;
       let y = r.y + 0.02; for (let i = 0; i < 6 && !this.fits(r.x, y, r.z, D.h, D.w); i++) y++; const o = {}; if (r.c) o.champ = 1; if (r.s) o.scale = r.s; if (r.b) o.boost = r.b; const m = this.spawn(r.k, r.x, y, r.z, o); if (!m) return true; m.hp = Math.max(1, m.maxHp * r.h); if (r.keep) m.keep = 1; if (r.l) m.loot = r.l; if (r.f) m.fed = r.f; if (r.p) { let q = packs.get(r.p); if (!q) packs.set(r.p, (q = { m: [] })); m.pack = q; q.m.push(m); } return false; });
   },
