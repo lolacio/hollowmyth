@@ -23,6 +23,7 @@ export class Mob {
     this.state = 'idle'; this.think = 0; this.walk = 0; this.sp = 0; this.cds = {}; this.cool = 0.6; this.poise = 0; this.flash = 0; this.fx = {}; this.age = 0; this.phase = 1; this.home = o.home ?? null; this.fade = D.boss ? 0 : 1; this.t = Math.random() * 9; this.owner = o.owner ?? null; this.strafe = 1; this.aggro = false; this.seen = 0; this.o = o;
   }
   get dead() { return this.state === 'dead'; }
+  get fury() { return this.D.rage ? 1 + this.D.rage * (1 - this.hp / this.maxHp) : 1; }
   // who it is fighting: the hero, unless a rival has its attention
   get target() { const f = this.foe; if (f && (f.dead || f.gone)) this.foe = null; return this.foe ?? this.G.player; }
   harm(P, dmg, o) { if (this.o.ghost) dmg *= 0.4; return P === this.G.player ? this.G.hitPlayer(dmg, this, o) : P.struck(dmg, this, o); }
@@ -92,7 +93,7 @@ export class Mob {
     if (this.foe) { if (d3 > 32) { this.foe = null; this.atk = null; this.clearMarks(); this.state = 'idle'; return; } } else if (D.terror) { this.lost = hd < 8 || G.world.clear(this.center(), { x: hero.x, y: hero.y + 1.5, z: hero.z }) ? 0 : (this.lost ?? 0) + dt; if (hero.dead || hd > 62 || this.lost > 7) { this.aggro = false; this.seen = -4; this.atk = null; this.clearMarks(); this.state = 'idle'; this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.25); if (!hero.dead) G.ui.toast(`${D.name.split(',')[0]} has lost you`); return; } this.smash(); }
     if (P.dead || (d3 > 48 && !this.big)) { this.clearMarks(); this.aggro = false; this.seen = 0; this.atk = null; this.state = 'idle'; return; }
     if (this.atk) return this.attacking(dt, dx, dy, dz, dist);
-    const face = yawTo(dx, dz); this.turn(face, dt, this.big ? 4 : 8);
+    const face = yawTo(dx, dz); this.turn(face, dt, D.slow ? 1.15 : this.big ? 4 : 8);
     if (D.fly) { const g = this.keepY ?? (this.keepY = 1.6 + Math.random() * 1.6); this.wantY = clamp(P.y + g - this.y, -2.4, 2.4); }
     // phases
     if (D.phases && this.phase <= D.phases.length && this.hp / this.maxHp < D.phases[this.phase - 1]) { this.phase++; this.begin({ p: 'roar', k: 'phase', t: [0.7, 0.6, 0.3], d: 0, reach: 0, r: [0, 99] }); G.sfx('roar', this, 1, 0.8); return; }
@@ -103,7 +104,7 @@ export class Mob {
     }
     if (this.horde) G.bash(this, dt);
     // footwork
-    let sp = D.speed * (0.92 + 0.12 * ai), fx = dx, fz = dz; const near = D.keep ?? (this.w * 0.5 + 1.5 * Math.max(1, this.s * 0.8));
+    let sp = D.speed * (0.92 + 0.12 * ai) * this.fury, fx = dx, fz = dz; const near = D.keep ?? (this.w * 0.5 + 1.5 * Math.max(1, this.s * 0.8));
     if (D.keep && dist < D.keep - 2) { fx = -dx; fz = -dz; sp *= 0.75; } else if (dist < near + 0.4) { if ((this.think -= dt) < 0) { this.think = 0.8 + Math.random() * 1.6; this.strafe = Math.random() < 0.5 ? 1 : -1; } fx = -dz * this.strafe + dx * 0.12 * Math.sign(dist - near); fz = dx * this.strafe + dz * 0.12 * Math.sign(dist - near); sp *= this.D.anim === 'human' || D.keep ? 0.34 : 0.15; this.guarding = D.guard && Math.sin(this.t * 1.3 + this.id) > 1 - D.guard * 2.2; }
     for (const m of G.mobs) if (m !== this && !m.dead) { const ax = this.x - m.x, az = this.z - m.z, d = Math.hypot(ax, az), n = (this.w + m.w) * 0.62; if (d < n && d > 0.01) { this.vx += (ax / d) * (n - d) * 9 * dt * 6; this.vz += (az / d) * (n - d) * 9 * dt * 6; } }
     this.go(fx, fz, sp, dt); if (!D.fly && P.y > this.y - 3 && this.cliff()) { this.vx *= 0.1; this.vz *= 0.1; }
@@ -113,6 +114,7 @@ export class Mob {
   }
   folk(dt, dx, dz, dist) { // villagers keep to their house, and look up when you come near
     const h = this.o.home; this.think -= dt; if (dist < 6) { this.turn(yawTo(dx, dz), dt, 5); this.go(0, 0, 0, dt); this.near6 = true; return; }
+    if (this.D.folk === 'titan') return this.go(0, 0, 0, dt);
     if (this.think <= 0) { this.think = 3 + Math.random() * 5; this.state = Math.random() < 0.45 ? 'walk' : 'idle'; const a = Math.random() * TAU; this.goal = h ? { x: h.x + Math.cos(a) * 1.6, z: h.z + Math.sin(a) * 1.6 } : { x: this.x, z: this.z }; }
     const gx = (this.goal?.x ?? this.x) - this.x, gz = (this.goal?.z ?? this.z) - this.z; if (this.state === 'walk' && Math.hypot(gx, gz) > 0.4) { this.turn(yawTo(gx, gz), dt, 4); this.go(gx, gz, 1.1, dt); } else this.go(0, 0, 0, dt);
   }
@@ -128,7 +130,7 @@ export class Mob {
     while (k.puff > 1) { k.puff--; const q = this.yaw + (Math.random() - 0.5) * w * 1.7, v = a.reach * (1.1 + Math.random() * 0.5), e = clamp((this.target.y + 0.9 - hy) / Math.max(3, dist), -0.8, 0.5); G.parts.add(this.x - Math.sin(this.yaw) * this.w * 0.7, hy, this.z - Math.cos(this.yaw) * this.w * 0.7, -Math.sin(q) * v, e * v + (Math.random() - 0.5) * 1.6, -Math.cos(q) * v, 0.16 + Math.random() * 0.2, 0.75, [c[0], c[1] * (0.7 + Math.random() * 0.5), c[2]], 1, -0.4); }
     k.tick = (k.tick ?? 0.12) - dt; if (k.tick < 0) { k.tick = 0.2; G.sfx('cast', this, 0.35, 0.5); if (dist < a.reach && Math.cos(wrap(face - this.yaw)) > a.arc && dy < this.h + 3 && dy > -5 && G.world.clear(this.center(), { x: this.target.x, y: this.target.y + 1, z: this.target.z })) this.harm(this.target, D.dmg * a.d, { fx: a.fx, np: 1, kb: 2, soft: 1 }); }
   }
-  begin(a) { const q = this.G.diff.ai; this.atk = { a, phase: 'wind', t: 0, len: a.t[0] / (a.np ? 1 : 0.9 + 0.1 * q) / (this.phase > 1 ? 1.08 : 1), hit: false }; const i = this.D.atk?.indexOf(a) ?? -1; if (i >= 0) this.cds[i] = a.cd; this.telegraph(a); if (a.echo) this.G.ui.toast(`It fights like ${MOBS[a.echo].name.split(',')[0]}`); if (this.big && a.k !== 'phase') this.G.sfx('grunt', this, 0.6, 0.7); }
+  begin(a) { const q = this.G.diff.ai; this.atk = { a, phase: 'wind', t: 0, len: a.t[0] / (a.np ? 1 : 0.9 + 0.1 * q) / (this.phase > 1 ? 1.08 : 1) / this.fury, hit: false }; const i = this.D.atk?.indexOf(a) ?? -1; if (i >= 0) this.cds[i] = a.cd; this.telegraph(a); if (a.echo) this.G.ui.toast(`It fights like ${MOBS[a.echo].name.split(',')[0]}`); if (this.big && a.k !== 'phase') this.G.sfx('grunt', this, 0.6, 0.7); }
   telegraph(a) {
     const G = this.G, P = this.target; let c = FXC[a.fx] ?? this.D.col ?? (this.D.fire ? [1, 0.4, 0.1] : [1, 0.25, 0.15]); this.marks = []; if (this.pal) c = [0.4, 1, 0.65];
     if (a.k === 'slam') { const f = this.w * 0.5 + (a.rad ?? 3) * 0.45; this.marks.push({ x: this.x - Math.sin(this.yaw) * f, y: this.y, z: this.z - Math.cos(this.yaw) * f, r: a.rad, follow: f }); }
@@ -140,7 +142,7 @@ export class Mob {
   attacking(dt, dx, dy, dz, dist) {
     const G = this.G, D = this.D, P = this.target, k = this.atk, a = k.a, first = k.t === 0; k.t += dt; const face = yawTo(dx, dz), u = k.t / k.len; this.wantY = 0;
     if (k.phase === 'wind') {
-      if (u < 0.72) this.turn(face, dt, this.big ? 3.6 : 6.5); this.go(dx, dz, a.k === 'melee' && dist > a.reach * 0.7 ? D.speed * 0.5 : 0, dt);
+      if (u < 0.72) this.turn(face, dt, D.slow ? 1.3 : this.big ? 3.6 : 6.5); this.go(dx, dz, a.k === 'melee' && dist > a.reach * 0.7 ? D.speed * 0.5 : 0, dt);
       for (const m of this.marks) { if (m.follow && u < 0.72) { m.x = this.x - Math.sin(this.yaw) * m.follow; m.z = this.z - Math.cos(this.yaw) * m.follow; m.ring.place(m.x, this.y, m.z, m.r); } m.ring.t(clamp(u, 0, 1) * (a.k === 'pull' ? 0.4 : 1)); if (a.rain && u > 0.5) { const c = FXC[a.fx] ?? D.col ?? [1, 0.7, 0.4], q = (u - 0.5) * 2; for (let i = 0; i < 2; i++) G.parts.add(m.x + (Math.random() - 0.5) * 0.5 + (1 - q) * 3, m.y + (1 - q) * 17 + Math.random(), m.z + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.26, 0.3, c, 1, 0); } }
       if (a.k === 'leap' && u > 0.7 && !k.tgt) { k.tgt = { x: P.x + P.vx * 0.25, z: P.z + P.vz * 0.25 }; k.tgt.y = G.floor(k.tgt.x, P.y + 1.5, k.tgt.z); if (a.rad > 2) { const r = G.R.ring(k.tgt.x, k.tgt.y, k.tgt.z, a.rad, FXC[a.fx] ?? D.col ?? [1, 0.25, 0.15]); G.rings.add(r); this.marks.push({ ...k.tgt, r: a.rad, ring: r }); } }
       if (u >= 1) { k.phase = 'act'; k.t = 0; k.len = a.t[1]; this.strike(a, k, dx, dy, dz, dist, face); }
@@ -150,7 +152,7 @@ export class Mob {
       if ((a.k === 'melee' || a.k === 'charge' || a.k === 'spin') && !k.hit) { const reach = (a.k === 'charge' ? this.w * 0.5 + 0.9 : a.reach), ang = Math.cos(wrap(face - this.yaw)); if (dist < reach + 0.35 && (a.k === 'spin' || ang > a.arc) && dy < this.h + 0.6 && dy > -2.2) { k.hit = true; this.harm(P, dmg, { fx: D.fx, np: a.np, kb: this.big ? 9 : 5 }); } }
       if (a.k === 'spin' && k.hit && k.t - (k.last ?? 0) > 0.45) { k.hit = false; k.last = k.t; }
       if (a.k === 'leap') { const t = k.tgt ?? this, r = Math.max(0.05, k.len - k.t); this.vx = clamp((t.x - this.x) / r, -26, 26); this.vz = clamp((t.z - this.z) / r, -26, 26); if (k.t > k.len * 0.5) this.vy = Math.min(this.vy, -9); }
-      if (k.t >= k.len) { if (a.k === 'leap') { this.vx = this.vz = 0; G.blast(this.x, this.y, this.z, a.rad, dmg, this, a); } if (a.k === 'pull' && a.rad) G.blast(this.x, this.y, this.z, a.rad, dmg, this, a); this.clearMarks(); k.phase = 'rec'; k.t = 0; k.len = a.t[2] / (0.85 + 0.15 * G.diff.ai); }
+      if (k.t >= k.len) { if (a.k === 'leap') { this.vx = this.vz = 0; G.blast(this.x, this.y, this.z, a.rad, dmg, this, a); } if (a.k === 'pull' && a.rad) G.blast(this.x, this.y, this.z, a.rad, dmg, this, a); this.clearMarks(); k.phase = 'rec'; k.t = 0; k.len = a.t[2] / (0.85 + 0.15 * G.diff.ai) / this.fury; }
     } else { this.go(0, 0, 0, dt); if (a.chain !== undefined && u > 0.4 && dist < a.reach + 1.6 && Math.random() < 0.5 + 0.2 * G.diff.ai && !k.done && (this.combo ?? 0) < 4) { this.combo = (this.combo ?? 0) + 1; this.atk = null; this.begin(D.atk[a.chain]); return; } k.done = u > 0.4; if (u >= 1) { this.atk = null; this.combo = 0; this.cool = (this.big ? 0.35 : 0.9) * (0.6 + Math.random() * 0.8) / G.diff.ai; } }
   }
   tow(a, k, P, dt, dist, dx, dz) { // everything near is dragged in, unless it rolls
@@ -171,6 +173,7 @@ export class Mob {
   }
   hurt(dmg, poise, dir, o = {}) {
     if (this.dead || (this.D.folk && !this.pal)) return 0; const G = this.G, D = this.D; if (this.pal) o = { ...o, env: 1 }; if (o.by?.pal) this.byHero = (this.byHero ?? 0) + dmg; if (this.phaseGuard || (this.reb && this.state === 'reborn')) return 0; if (!o.by && !o.env) { this.byHero = (this.byHero ?? 0) + dmg; if (!o.dot || !G.fought) G.fought = { m: this, t: 8 }; else if (G.fought.m === this) G.fought.t = 8; }
+    if (D.olymp && G.dim === 5 && !o.env && (!o.by || o.by.pal)) { dmg = G.olyHit(this, dmg, o); poise *= 1 + G.olyUp('atlas') * 0.16; } if (D.weak && !o.dot && !o.by) dmg = G.weakHit(this, dmg, o);
     if (!o.dot) { dmg *= 1 - (D.armor ?? 0); if (this.guarding && dir && !o.crit && !o.heavy) { dmg *= 0.25; poise *= 0.6; G.sfx('block', this, 0.7); G.sparks(this.x + (G.player.x - this.x) * 0.3, this.y + this.h * 0.6, this.z + (G.player.z - this.z) * 0.3, [1, 0.8, 0.5], 6); } }
     dmg = Math.max(o.dot ? 0 : 1, dmg); this.hp -= dmg; if (!o.dot) this.flash = 1; if (this.pal) G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06); else if (!o.by || o.by.pal) G.number(this, dmg, o.by ? { ...o, pal: 1 } : o); else G.parts.burst(this.x, this.y + this.h * 0.6, this.z, [0.55, 0.08, 0.07], 5, 2.4, 0.06);
     if (o.by) { if (D.passive) { this.scare = 5; this.fear = o.by; for (const m of this.pack?.m ?? []) { m.scare = 5; m.fear = o.by; } } else if (!this.aggro && !this.foe) this.foe = o.by; if (this.hp <= 0) return this.die(o.by); } else if (o.env) { if (this.hp <= 0) return this.die(o.by); } else { this.foe = null; if (D.passive) { this.fear = null; for (const m of this.pack?.m ?? []) if (m !== this) { m.scare = 4; m.fear = null; } } else if (!this.aggro) this.alert();

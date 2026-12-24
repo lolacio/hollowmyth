@@ -55,7 +55,7 @@ export class World {
   }
   ready(x, z) { return !!this.chunkAt(x >> 4, z >> 4)?.has; }
   set(x, y, z, id, record = true) {
-    if (y < 1 || y >= H) return false;
+    if (y < 1 || y >= H || (this.locked && record)) return false;
     const cx = x >> 4, cz = z >> 4, c = this.chunkAt(cx, cz); if (!c?.blocks) return false;
     const i = cidx(x & 15, y, z & 15), old = c.blocks[i]; if (old === id) return false;
     c.blocks[i] = id; this.placed?.(x, y, z, id, old);

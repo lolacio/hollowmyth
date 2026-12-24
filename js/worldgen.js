@@ -150,7 +150,7 @@ export class WorldGen {
   }
 
   generate(cx, cz) {
-    if (this.dim === 5) { const out = new Uint16Array(256 * H); return { blocks: out, specials: buildOlympus(out, cx, cz) }; }
+    if (this.dim === 5) { const out = new Uint16Array(256 * H); return { blocks: out, specials: buildOlympus(out, cx, cz, this.avoid) }; }
     const out = new Uint16Array(16 * 16 * H), col = this.chunkCols(cx, cz);
     const X0 = cx * 16, Z0 = cz * 16;
     this.fillBase(out, col, X0, Z0);

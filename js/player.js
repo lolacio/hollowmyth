@@ -24,10 +24,11 @@ export class Player {
   }
   get level() { const s = this.stats; return 1 + s.vigor + s.endurance + s.might + s.finesse + s.spirit; }
   get cost() { return Math.round(70 * Math.pow(1.09, this.level - 1) + this.level * 12); }
-  get maxHp() { return Math.max(30, 100 + this.stats.vigor * 9 + this.fx('hp')); }
+  get maxHp() { return Math.round(Math.max(30, 100 + this.stats.vigor * 9 + this.fx('hp')) * this.G.olyLife); }
+  get flaskTop() { return this.flaskMax + this.G.olyUp('apollo'); }
   get maxFo() { return 60 + this.stats.spirit * 5 + this.fx('focus'); }
-  get maxSt() { return 100 + this.stats.endurance * 4; }
-  fx(k) { let v = 0; for (const c of this.G.inv.charms) if (c) v += ITEMS[c].fx[k] ?? 0; for (const b in this.buffs) if (this.buffs[b] > 0) v += BUFFS[b]?.fx[k] ?? 0; v += this.G.palFx(k); const s = this.set; if (s) v += SETS[s][0][k] ?? 0; return v; }
+  get maxSt() { return Math.round((100 + this.stats.endurance * 4) * (1 + this.G.olyFx('speed'))); }
+  fx(k) { let v = 0; for (const c of this.G.inv.charms) if (c) v += ITEMS[c].fx[k] ?? 0; for (const b in this.buffs) if (this.buffs[b] > 0) v += BUFFS[b]?.fx[k] ?? 0; v += this.G.palFx(k) + this.G.olyFx(k); const s = this.set; if (s) v += SETS[s][0][k] ?? 0; return v; }
   // four pieces of one metal wake its set bonus
   get set() { const A = this.G.inv.armor, m = A.helm && ITEMS[A.helm].mat; return m && SETS[m] && ['chest', 'legs', 'boots'].every((s) => A[s] && ITEMS[A[s]].mat === m) ? m : null; }
   get defence() { let d = 0; for (const s in this.G.inv.armor) { const k = this.G.inv.armor[s]; if (k) d += ITEMS[k].def; } return Math.min(0.86, (d + this.fx('def')) / 100); }
@@ -83,7 +84,7 @@ export class Player {
     if (feet.key === 'lava' || body.key === 'lava') { G.hurtRaw(26 * dt * Math.max(0.1, 1 - this.fx('fire')), 'lava', true); this.burn = 1; } if (feet.key === 'cactus' || W.block(Math.floor(this.x + this.vx * 0.02 + 0.32 * Math.sign(wx)), Math.floor(this.y + 0.5), Math.floor(this.z + 0.32 * Math.sign(wz))).key === 'cactus') G.hurtRaw(6 * dt, 'cactus', true);
     if (head.key === 'water' && !this.fx('breath')) { this.air -= dt; if (this.air < 0) G.hurtRaw(12 * dt, 'drown', true); } else this.air = Math.min(12, this.air + dt * 6); G.under = head.key === 'lava' ? 2 : head.key === 'water' ? 1 : 0;
     const gate = feet.use === 'gate' ? feet : body.use === 'gate' ? body : null; if (gate) G.inGate(dt, gate.key); else G.gateT = 0;
-    if (this.y < (G.dim === 2 ? 10 : -12)) G.fellOut();
+    if (this.y < (G.dim === 2 ? 10 : G.dim === 5 ? 14 : -12)) G.fellOut();
     // actions
     if (I.take('dodge')) this.ride ? this.dismount() : this.flying || climb ? 0 : this.dodge(wx, wz, ml); if (I.take('lock')) this.lock ? (this.lock = null) : this.findLock(); if (I.take('flask')) this.drink(); if (I.take('scope')) G.setScope(G.scope ? (G.scope < 5 ? 10 : 0) : 4); if (I.take('run')) { I.auto = !I.auto; G.ui.toast(I.auto ? 'Running on your own. Touch the stick to stop' : 'Auto-run off'); } document.querySelector('[data-act=run]').classList.toggle('lit', !!I.auto); document.querySelector('[data-act=crouch]').classList.toggle('lit', !!this.crouch); if (G.scope && (this.atk || this.roll >= 0 || this.stun > 0 || this.dead)) G.setScope(0); if (I.take('view')) { this.third = !this.third; G.ui.toast(this.third ? 'Third-person view' : 'First-person view'); }
     if (I.guard && !this.flying && !this.ride && !climb && !this.atk && this.roll < 0 && this.stun <= 0 && this.eat <= 0) { this.guard = this.guard > 0 ? this.guard + dt : dt; } else this.guard = 0;
@@ -133,6 +134,7 @@ export class Player {
   }
   dig(dt, I) {
     const G = this.G, t = this.target, cr = G.R.crack, u = G.R.crackU; if (!t || this.dead) { cr.visible = false; this.prog = 0; if (this.mining && !I.attack) this.mining = false; return; }
+    if (G.world.locked) { cr.visible = false; this.prog = 0; if (this.mining && I.attack && !this.toldO) { this.toldO = 1; G.ui.toast('Nothing here can be broken or built. This is the road of the gods'); } return; }
     const b = BLOCKS[t.id], bx = blockBox(b); cr.visible = !b.liquid; u.uPos.value.set(t.x, t.y, t.z); u.uMin.value.set(bx[0], bx[1], bx[2]); u.uMax.value.set(bx[3], bx[4], bx[5]);
     if (G.creative) { u.uProg.value = 0; this.brk = (this.brk ?? 0) - dt; if (this.mining && !this.atk) { this.swing = (this.swing + dt * 4) % 1; if (this.brk <= 0) { this.brk = 0.2; G.breakBlock(t.x, t.y, t.z, false); } } return; }
     const k = t.x + ',' + t.y + ',' + t.z; if (!this.mining || this.atk) { this.prog = this.digK === k ? Math.max(0, (this.prog ?? 0) - dt * 2) : 0; u.uProg.value = this.prog; this.digK = k; return; } if (this.digK !== k) { this.digK = k; this.prog = 0; }
@@ -151,7 +153,7 @@ export class Player {
     if (d.kind === 'tool' && d.tool === 'shovel' && t && t.ny === 1 && ['dirt', 'grass', 'amber_grass', 'mire_grass', 'glim_grass', 'sky_grass', 'sky_soil', 'gilt_grass', 'gilt_soil', 'dream_grass', 'star_grass'].includes(BLOCKS[t.id].key)) { W.set(t.x, t.y, t.z, B.farm_soil); return G.sfx('dig_grass', null, 0.5); }
     if (d.kind === 'seed' && t && BLOCKS[t.id].key === 'farm_soil' && W.get(t.x, t.y + 1, t.z) === 0) { W.set(t.x, t.y + 1, t.z, B.wheat0); G.crops[G.dim][`${t.x},${t.y + 1},${t.z}`] = G.clock; G.inv.use(this.sel); return G.sfx('place', null, 0.4); }
     if (d.kind === 'armor' || d.kind === 'charm') return G.equip(this.sel); if (d.kind === 'use') return G.useItem(this.sel); if (d.kind === 'egg') return G.hatch(d.mob); if (d.kind === 'quest') { if (t && BLOCKS[t.id].key === 'altar') return; return G.ui.toast(d.desc); }
-    if (d.kind === 'block' && t) { const r = BLOCKS[t.id].repl; const x = t.x + (r ? 0 : t.nx), y = t.y + (r ? 0 : t.ny), z = t.z + (r ? 0 : t.nz), nb = BLOCKS[d.block], old = W.block(x, y, z); if (!old.repl || y < 1 || y >= H - 1) return; const q = blockBox(nb); if (nb.solid) { const hit = (e) => e.x + e.w / 2 > x + q[0] && e.x - e.w / 2 < x + q[3] && e.y + e.h > y + q[1] + 0.01 && e.y < y + q[4] - 0.01 && e.z + e.w / 2 > z + q[2] && e.z - e.w / 2 < z + q[5]; if (hit(this) || G.mobs.some((m) => !m.dead && hit(m))) return; } if (nb.shape === 'cross' && !W.block(x, y - 1, z).solid) return;
+    if (d.kind === 'block' && G.world.locked) return G.ui.toast('Nothing here can be broken or built. This is the road of the gods'); if (d.kind === 'block' && t) { const r = BLOCKS[t.id].repl; const x = t.x + (r ? 0 : t.nx), y = t.y + (r ? 0 : t.ny), z = t.z + (r ? 0 : t.nz), nb = BLOCKS[d.block], old = W.block(x, y, z); if (!old.repl || y < 1 || y >= H - 1) return; const q = blockBox(nb); if (nb.solid) { const hit = (e) => e.x + e.w / 2 > x + q[0] && e.x - e.w / 2 < x + q[3] && e.y + e.h > y + q[1] + 0.01 && e.y < y + q[4] - 0.01 && e.z + e.w / 2 > z + q[2] && e.z - e.w / 2 < z + q[5]; if (hit(this) || G.mobs.some((m) => !m.dead && hit(m))) return; } if (nb.shape === 'cross' && !W.block(x, y - 1, z).solid) return;
       let id = nb.id; const f = Math.abs(Math.sin(this.yaw)) > Math.abs(Math.cos(this.yaw)) ? (Math.sin(this.yaw) > 0 ? 3 : 1) : Math.cos(this.yaw) > 0 ? 0 : 2; // 0 north, 1 east, 2 south, 3 west
       if (nb.key === 'torch') { const q = torchHold((i, j, k) => W.block(x + i, y + j, z + k), r || t.ny ? -1 : t.nx ? (t.nx > 0 ? 3 : 1) : t.nz > 0 ? 0 : 2); if (q < 0) return G.ui.toast('A torch needs a wall or the ground to hold it'); if (q < 4) id = HANG[q]; }
       if (TURN[id]) { let q = f; if (nb.climb) { if (!r && !t.ny) q = t.nx ? (t.nx > 0 ? 3 : 1) : t.nz > 0 ? 0 : 2; const [a, c] = [[0, -1], [1, 0], [0, 1], [-1, 0]][q]; if (!W.block(x + a, y, z + c).solid) return G.ui.toast('A ladder needs a wall behind it'); } id = TURN[id][q]; }

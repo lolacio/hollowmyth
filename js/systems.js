@@ -39,14 +39,14 @@ const M = {
 
   // ---- Myth tiers and mastery
   get myth() { return this.log?.myth ?? 0; },
-  get mythHp() { return 1 + this.myth * 0.45; },
-  get mythDmg() { return 1 + this.myth * 0.2; },
+  get mythHp() { return this.dim > 4 ? 1 : 1 + this.myth * 0.45; },
+  get mythDmg() { return this.dim > 4 ? 1 : 1 + this.myth * 0.2; },
   rank(k) { const n = this.log.kills[k] ?? 0, R = MOBS[k]?.boss || MOBS[k]?.elite ? BOSS_RANKS : RANKS; return R.filter((q) => n >= q).length; },
 
   // ---- falling out of the world
   fellOut() {
     const P = this.player; if (P.flying || (this.creative && this.dim !== 2)) { P.y = Math.max(P.y, this.dim === 2 ? 10 : 2); P.vy = Math.max(0, P.vy); return; }
-    const s = this.safe; if (P.ride) P.dismount(); if (!this.creative) { this.hurtRaw(P.maxHp * (this.dim === 2 ? 0.35 : 9), 'void'); if (P.dead) { P.vx = P.vy = P.vz = 0; return; } }
+    const s = this.safe; if (P.ride) P.dismount(); if (!this.creative) { this.hurtRaw(P.maxHp * (this.dim === 2 ? 0.35 : this.dim === 5 ? 0.2 : 9), 'void'); if (P.dead) { P.vx = P.vy = P.vz = 0; return; } }
     if (s) { P.x = s.x; P.y = s.y + 0.1; P.z = s.z; } P.vx = P.vy = P.vz = 0; P.gliding = false; P.pull = null; P.iframe = 1.5; this.R.pFinal.uniforms.uFlash.value.set(0.5, 0.6, 0.8); this.sfx('gate', null, 0.5, 1.4); this.unstick(); if (!this.creative) this.ui.toast('The wind throws you back');
   },
 
@@ -117,7 +117,7 @@ const M = {
   tame(m) { const P = this.player, it = P.item; this.inv.use(P.sel); m.fed = (m.fed ?? 0) + 1; m.scare = 0; this.parts.burst(m.x, m.y + 1.6, m.z, [1, 0.4, 0.5], 12, 1.4, 0.08, 1, -1, 0.9); this.sfx('eat', null, 0.6); if (m.fed < 3) return this.ui.toast(m.fed === 1 ? 'It sniffs your hand and stays' : 'It is almost yours'); m.gone = true; this.log.steed = 1; this.ui.banner('A Steed of Your Own', 'Call it again any time with a Steed Whistle', 'soft'); this.sfx('quest'); P.mount(); },
 
   // ---- villagers, bounties
-  talk(m) { const r = m.D.folk; this.log.met ??= {}; if (!this.log.met[r]) this.log.met[r] = 1; this.sfx('ui', null, 0.5, 0.8); this.ui.open('shop', { role: r }); return true; },
+  talk(m) { const r = m.D.folk; if (r === 'titan') { this.sfx('ui', null, 0.5, 0.8); this.ui.open('kleos'); return true; } this.log.met ??= {}; if (!this.log.met[r]) this.log.met[r] = 1; this.sfx('ui', null, 0.5, 0.8); this.ui.open('shop', { role: r }); return true; },
   buy(role, i) { const [k, n, price] = SHOPS[role].t[i], P = this.player; if (!this.creative && P.echoes < price) return false; const left = this.inv.add(k, n); if (left === n) { this.ui.toast('Your bag is full'); return false; } if (left) this.dropItem({ k, n: left }, P.dir()); if (!this.creative) P.echoes -= price; this.sfx('craft', null, 0.7); this.log.stat.bought = (this.log.stat.bought ?? 0) + 1; return true; },
   // three contracts a day at every board, always for creatures of realms you have reached
   bounties(t) {

@@ -100,8 +100,8 @@ export function statue(F, S, kind, o = {}) {
 const STATUES = [[-34, 1, 'athena'], [-34, -1, 'poseidon'], [-330, 1, 'nike'], [-330, -1, 'atlas'], [-610, 1, 'hermes'], [-655, -1, 'zeus'], [-800, 1, 'atlas'], [-960, -1, 'nike'], [-1110, 1, 'athena'], [-1240, -1, 'hermes'], [-1360, 1, 'zeus'], [-1360, -1, 'poseidon']];
 // what stands where. A temple's front looks at the road. r: arena radius, out: where you wait
 export const TEMPLES = {
-  talos: { name: 'The Bronze Gate', god: 'talos', x: 0, z: -196, rot: 0, r: 33, y: DECK + 1, out: [9, -139], hearth: [15, -141] },
-  ares: { name: 'The Colosseum of Ares', god: 'ares', x: 104, z: -470, rot: 1, r: 31, y: DECK + 1, out: [21, -462], hearth: [22, -456] },
+  talos: { name: 'The Bronze Gate', god: 'talos', x: 0, z: -196, rot: 0, r: 33, y: DECK + 1, out: [4, -141], hearth: [15, -141] },
+  ares: { name: 'The Colosseum of Ares', god: 'ares', x: 104, z: -470, rot: 1, r: 31, y: DECK + 1, out: [12, -456], hearth: [22, -456] },
 };
 const near = (z, l) => l.some(([a, b]) => z >= a && z <= b);
 const GAPS = [[-242, -146], [-498, -442], [30, 90]];           // no colonnade here
@@ -137,7 +137,7 @@ function arrival(F) {
 export function hearth(F, x, z, y) { if (!F.hit(x - 8, z - 8, x + 8, z + 8)) return; F.drum(x, z, y, y, 6.4, B.oly_brick); F.drum(x, z, y, y, 5.4, (a, h, b, d) => (d < 2 ? B.oly_ichor : d < 3 ? B.oly_gold : B.oly_floor)); for (let k = 0; k < 8; k++) { const q = (k / 8) * TAU + PI / 8; F.fill(x + round(cos(q) * 5), y + 1, z + round(sin(q) * 5), x + round(cos(q) * 5), y + 8, z + round(sin(q) * 5), B.oly_col); F.set(x + round(cos(q) * 5), y + 8, z + round(sin(q) * 5), B.oly_capital); } F.drum(x, z, y + 9, y + 9, 6.2, (a, h, b, d) => (d > 5.2 ? B.oly_meander : B.oly_coffer)); for (let j = 0; j < 5; j++) F.drum(x, z, y + 10 + j, y + 10 + j, sqrt(33 - j * j * 1.3), (a, h, b, d) => (d > sqrt(33 - j * j * 1.3) - 1.9 ? B.oly_gold_tile : -1)); F.fill(x, y + 15, z, x, y + 17, z, B.oly_gold); F.set(x, y + 18, z, B.oly_flame); F.drum(x, z, y + 1, y + 1, 1.6, B.oly_bronze); F.drum(x, z, y + 2, y + 2, 1.2, B.oly_flame); }
 
 // ---- Talos: a fortress of bronze across the road
-function bronzeGate(F0) {
+function bronzeGate(F0, open) {
   const T = TEMPLES.talos, F = F0.at(T.x, DECK, T.z, 0); if (!F.hit(-74, -62, 74, 62)) return; const R = 45;
   F.drum(0, 0, 1 - DECK, -1, R + 3, (a, y, b, d) => { const q = mod(round((atan2(b, a) / TAU) * 24 * 12), 12), Y = y + DECK; return d < R - 3 ? (Y > 30 ? B.oly_brick : -1) : Y > 36 ? (Y === 38 ? B.oly_meander : B.oly_marble) : q < 3 ? B.oly_bronze_col : Y > 30 || Y < 5 ? B.oly_brick : d > R + 1.4 ? -1 : B.oly_brick; });
   // the forge yard, with rivers of ichor in the floor
@@ -153,7 +153,7 @@ function bronzeGate(F0) {
       for (let q = 0; q < 10; q++) { const an = (q / 10) * TAU; G.fill(X + round(cos(an) * r), th + 3, round(sin(an) * r), X + round(cos(an) * r), th + 9, round(sin(an) * r), B.oly_bronze_col); } G.drum(X, 0, th + 3, th + 7, r * 0.55, (a, y, b, d) => (y > th + 5 ? B.oly_flame : B.oly_bronze)); G.drum(X, 0, th + 10, th + 10, r + 1.6, B.oly_gold); for (let j = 0; j < r; j++) G.drum(X, 0, th + 11 + j, th + 11 + j, sqrt(max(0.5, (r + 0.6) ** 2 - (j * 1.02) ** 2)), (a, y, b, d) => (mod(round((atan2(b, a) / TAU) * 24), 3) === 0 ? B.oly_gold : B.oly_bronze)); G.fill(X, th + 11 + r, 0, X, th + 20 + r, 0, B.oly_gold);
     }
     if (big) { // the great doors, cast with a sun and studs. They open when Talos falls
-      G.fill(-w, 1, 0, w, hh + w, 0, (a, y) => { const q = abs(a); if (y >= hh + sqrt(max(0, w * w - q * q))) return -1; const d = hypot(a, y - 34), an = atan2(y - 34, a); return q === 0 ? B.oly_shade : d < 4 ? B.oly_ichor : d < 5.4 ? B.oly_gold : d < 11 && cos(an * 12) > 0.1 + d * 0.05 ? B.oly_gold : abs(d - 12.4) < 0.7 ? B.oly_gold : mod(y, 8) === 0 || q === w ? B.oly_bronze_rivet : mod(y, 8) === 4 && mod(q, 4) === 2 ? B.oly_gold : B.oly_verdigris; });
+      if (!open) G.fill(-w, 1, 0, w, hh + w, 0, (a, y) => { const q = abs(a); if (y >= hh + sqrt(max(0, w * w - q * q))) return -1; const d = hypot(a, y - 34), an = atan2(y - 34, a); return q === 0 ? B.oly_shade : d < 4 ? B.oly_ichor : d < 5.4 ? B.oly_gold : d < 11 && cos(an * 12) > 0.1 + d * 0.05 ? B.oly_gold : abs(d - 12.4) < 0.7 ? B.oly_gold : mod(y, 8) === 0 || q === w ? B.oly_bronze_rivet : mod(y, 8) === 4 && mod(q, 4) === 2 ? B.oly_gold : B.oly_verdigris; });
       // above the doors: four bronze horses pull the sun
       for (let i = 0; i < 4; i++) { const x = -13.5 + i * 9, y = Ht + 1, m = B.oly_gold, e = B.oly_bronze; G.egg([x, y + 9, 1], [2.6, 3.2, 5.6], m); G.limb([x, y + 11, 5], [x, y + 18, 8.6], 2.4, 1.6, m); G.limb([x, y + 18, 8.6], [x, y + 16.4, 13], 1.7, 1.1, m); G.limb([x, y + 12, 3.4], [x, y + 20, 7], 0.8, 0.8, e); for (const s2 of [-1, 1]) { G.limb([x + s2 * 1.6, y + 8, 5], [x + s2 * 1.8, y + 6.6, 10], 1.2, 0.8, m); G.limb([x + s2 * 1.8, y + 6.6, 10], [x + s2 * 1.8, y + 3, 9], 0.8, 0.8, e); G.limb([x + s2 * 1.6, y + 8, -3.6], [x + s2 * 1.6, y, -5], 1.4, 0.9, m); } G.limb([x, y + 10, -4.6], [x, y + 5, -8], 1, 0.5, e); } G.fill(-6, Ht + 3, -8, 6, Ht + 8, -6, (a, y) => (abs(a) === 6 || y === Ht + 8 ? B.oly_gold : B.oly_bronze)); G.egg([0, Ht + 24, -7], [9, 9, 2.2], B.oly_light); for (let i = 0; i < 16; i++) { const q = (i / 16) * TAU; G.limb([cos(q) * 10.5, Ht + 24 + sin(q) * 10.5, -7], [cos(q) * (i & 1 ? 14 : 18), Ht + 24 + sin(q) * (i & 1 ? 14 : 18), -7], 1.3, 0.5, B.oly_gold); }
     }
@@ -254,16 +254,16 @@ function age(F) {
   const out = F.out; F.cols(F.X0, F.Z0, F.X0 + 15, F.Z0 + 15, (x, z, i) => { const a = abs(x); let wild = a > 76; if (wild) for (const q in TEMPLES) { const T = TEMPLES[q]; if (T.x * x > 0 && abs(z - T.z) < 104 || (!T.x && hypot(x, z - T.z) < 100)) wild = false; } const n = N1.n2(x / 9, z / 9), m = N2.n2(x / 23, z / 23);
     for (let y = 1; y < H; y++) { const v = out[i + y]; if (!v || !AGE[v]) continue; if (v !== B.old_brick && !wild && !(WORN.has(v) && (y < DECK - 4 || m + N1.n2((x + z) / 7, y / 7) * 0.75 + (y > DECK + 20 ? 0.1 : 0) > 0.36))) continue; let t = AGE[v]; if (t === B.old_brick) t = OLDB[n + N2.n2((x - z) / 6, y / 8) * 1.1 > 0.28 ? 2 : (hash2(x * 3 + y, z, 6) % 11 === 0 ? 3 : 0)]; out[i + y] = t; } });
 }
-function ivy(F) { F.cols(-29, Z1, 29, 40, (x, z, i) => { const a = abs(x); if (a !== 20 && a !== 28 && a !== 22 && a !== 26) return; const q = hash2(x, z, 21), g = N1.n2(z / 11, x), n = g > 0.16 && q % 5 < 3 ? round((g - 0.1) * 22) + (q >> 5) % 6 : 0; for (let y = DECK + (a === 20 || a === 28 ? 26 : 21), k = 0; k < n; k++, y--) if (!F.out[i + y]) F.out[i + y] = B.oly_ivy; }); }
+function ivy(F) { F.cols(-29, Z1, 29, 40, (x, z, i) => { const a = abs(x); if (a !== 20 && a !== 28 && a !== 22 && a !== 26) return; const q = hash2(x, z, 21), g = N1.n2(z / 11, x), n = g > 0.16 && q % 5 < 3 ? round((g - 0.1) * 22) + (q >> 5) % 6 : 0; for (let y = DECK + (a === 20 || a === 28 ? 26 : 21), k = 0; k < n; k++, y--) if (!F.out[i + y]) { if (!k && !F.out[i + y + 1]) break; F.out[i + y] = B.oly_ivy; } }); }
 
-export function buildOlympus(out, cx, cz) {
+export function buildOlympus(out, cx, cz, open) {
   const F = new Frame(out, cx * 16, cz * 16), specials = []; if (abs(F.X0 + 8) > 320 || F.Z0 > Z0 + 60 || F.Z0 + 16 < Z1 - 60) return specials;
   // torn banks of cloud below
   F.cols(-250, Z1 - 60, 250, Z0 + 60, (x, z, i) => { const n = sin(x * 0.041 + sin(z * 0.023) * 2) + sin(z * 0.037 + 1.7 + sin(x * 0.019) * 2) + sin((x + z) * 0.013); if (n > 1.05) { const t = min(5, floor((n - 1.05) * 6) + 1); for (let y = 7 - (t >> 2); y < 7 + t; y++) out[i + y] = B.cloud; } });
   mountains(F); for (let i = 0; i < 17; i++) for (const k of [-1, 1]) { const z = 20 - i * 96 - (hash2(i, k, 8) % 40); waterfall(F, k, z, 2 + (hash2(i, k, 9) % 4)); }
   for (const [z, k, kind, o] of NICHES) niche(F, z, k, kind, o); for (const [z, k] of FRONTS) cliffTemple(F, z, k);
   for (const [z, k] of TITANS) statue(F.at(k * 126, -152, z, k > 0 ? 1 : 3), 232, 'atlas', { reach: 1, bare: 1, c: { m: B.old_statue, d: B.old_shade, g: B.oly_bronze, l: B.oly_ichor } });
-  colossi(F); for (const [z, y, b] of VIADUCTS) viaduct(F, z, y, b); road(F); arrival(F); bronzeGate(F); colosseum(F);
+  colossi(F); for (const [z, y, b] of VIADUCTS) viaduct(F, z, y, b); road(F); arrival(F); bronzeGate(F, open?.has('talos')); colosseum(F);
   age(F); ivy(F); for (const k of [-1, 1]) { chain(F, [k * 42, DECK + 100, -242], [k * 118, 150, -318], 16, 8); chain(F, [k * 26, DECK + 52, -152], [k * 112, 128, -88], 12, 6); }
   for (const k in TEMPLES) { const T = TEMPLES[k]; hearth(F, T.hearth[0], T.hearth[1], DECK); }
   return specials;

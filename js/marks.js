@@ -4,7 +4,7 @@ import { DIMS } from './worldgen.js';
 
 export const INKS = ['#ffe9b0', '#ff9b52', '#ff7f8c', '#e58cff', '#6ad0ff', '#7fe3b0', '#c4e86a'];
 export const SIZES = [['Small', 20], ['Medium', 45], ['Large', 90], ['Huge', 180]];
-const MAXPIN = 200, MAXAREA = 60, REALM = ['Verdant Realm', 'Emberdeep', 'Skyreach', 'The Hollow', 'The Unwritten'];
+const MAXPIN = 200, MAXAREA = 60, REALM = ['Verdant Realm', 'Emberdeep', 'Skyreach', 'The Hollow', 'The Unwritten', 'Olympus', 'The Last Horizon'];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), $ = (i) => document.getElementById(i);
 export const pinName = (p) => p.n || (PINS.find((q) => q[0] === p.i) ?? PINS[0])[1];
 export const areaName = (a) => a.n || 'Unnamed area';
