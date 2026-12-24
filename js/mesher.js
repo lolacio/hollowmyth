@@ -120,7 +120,7 @@ export function mesh(chunks, cx, cz) {
           for (let c = 0; c < 4; c++) corner(j, f, f.c[c], c);
           const lit = sk[0] + sk[1] + sk[2] + sk[3] > 0, out = lit ? LITB : DARK;
           const rot = b.rot && (q === 2 || q === 3 || b.layers[0] === b.layers[2]) ? ROT[hash2(x + cx * 16, z + cz * 16, y) & 3] : ROT[0];
-          const w1 = (b.layers[f.t] | (f.k << 10) | (b.wave << 13) | (b.use === 'gate' ? 2 << 15 : 0)) >>> 0;
+          const w1 = (b.layers[f.t] | (f.k << 10) | (b.wave << 13) | (b.use === 'gate' ? 2 << 15 : b.fall ? 3 << 15 : 0)) >>> 0;
           const flip = ao[0] + ao[2] < ao[1] + ao[3];
           for (let c = 0; c < 4; c++) { const n = flip ? (c + 1) & 3 : c, p = f.c[n], uv = UV[rot[n]]; out.push(pk((x + p[0]) * 16, (y + p[1]) * 16, (z + p[2]) * 16, ao[n]), w1, (lv[n] | (uv[0] << 20) | (uv[1] << 25)) >>> 0); }
         }

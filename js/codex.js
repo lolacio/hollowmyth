@@ -46,7 +46,7 @@ export const nm = (k) => GROUP_NAMES[k] ?? ITEMS[k].name;
 
 const C = {
   // ---- the record of what you have found
-  codexInit() { const L = this.log; L.beasts ??= {}; L.places ??= {}; for (const d of [0, 1, 2, 3, 4]) L.places[d] ??= {}; L.trk = (L.trk ?? []).filter((t) => (t.t === 'mob' ? MOBS[t.k] : t.t === 'item' ? ITEMS[t.k] : t.t === 'place' ? STRUCTS[t.k] : t.t === 'land' ? t.k in BX : true)); L.pins ??= []; L.areas ??= []; this.areaIn = null; this.areaT = 0; this.trkR = {}; this.trkN = 0; this.bioC = {}; },
+  codexInit() { const L = this.log; L.beasts ??= {}; L.places ??= {}; for (const d of [0, 1, 2, 3, 4, 5, 6]) L.places[d] ??= {}; L.trk = (L.trk ?? []).filter((t) => (t.t === 'mob' ? MOBS[t.k] : t.t === 'item' ? ITEMS[t.k] : t.t === 'place' ? STRUCTS[t.k] : t.t === 'land' ? t.k in BX : true)); L.pins ??= []; L.areas ??= []; this.areaIn = null; this.areaT = 0; this.trkR = {}; this.trkN = 0; this.bioC = {}; },
   found(t, k) { const L = this.log; if (t === 'mob') return !!(L.beasts[k] || L.kills[k] || L.bosses[k] || (MOBS[k].folk && L.met?.[MOBS[k].folk])); if (t === 'land') return !!L.seen[k]; if (t === 'item') return !!L.got[k]; if (t === 'place') return (k === 'waystone' && L.ways.length > 0) || [0, 1, 2, 3, 4].some((d) => Object.keys(L.places[d]).some((q) => L.places[d][q] && q.startsWith(k + '@'))) || (DWELL[k] ?? '').split(' ').some((m) => m && (L.bosses[m] || (MOBS[m].elite && L.kills[m]))); return true; },
   // once a second: creatures in view and places close by go into the index
   look1() {

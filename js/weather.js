@@ -29,7 +29,7 @@ const SKY = { storm: [['thunderbird', 3, 1], ['storm_djinn', 2, 1], ['volt_orb',
 const COLD = new Set(['frostfell', 'peaks']);
 // what a front means in one place
 function local(front, dim, bk) {
-  if (dim === 1) return front === 'fierce' || front === 'cold' ? 'ash' : 'clear'; if (dim === 3) return front === 'fair' ? 'clear' : 'souls'; if (dim === 4) return front === 'fair' ? 'clear' : 'stars';
+  if (dim === 5) return 'clear'; if (dim === 1) return front === 'fierce' || front === 'cold' ? 'ash' : 'clear'; if (dim === 3) return front === 'fair' ? 'clear' : 'souls'; if (dim === 4) return front === 'fair' ? 'clear' : 'stars';
   if (dim === 0 && bk === 'desert') return front === 'fierce' ? 'sand' : 'clear'; if (dim === 0 && COLD.has(bk)) return { fair: 'flurry', wet: 'snow', cold: 'snow', fierce: 'blizzard' }[front];
   return { fair: 'clear', wet: 'rain', cold: 'snow', fierce: 'storm' }[front];
 }

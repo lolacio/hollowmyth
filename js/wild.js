@@ -15,7 +15,7 @@ const W = {
   get crowd() { return this.opts.crowd ?? 1; },
   get mobCap() { return Math.round(26 + 28 * this.crowd); },
   naturalSpawn() {
-    const P = this.player, W = this.world, c = this.crowd; if (P.dead || this.boss || this.trial || !c || (this.creative && !this.opts.spawns)) return; if (this.mobs.length >= this.mobCap) return;
+    if (this.dim > 4) return; const P = this.player, W = this.world, c = this.crowd; if (P.dead || this.boss || this.trial || !c || (this.creative && !this.opts.spawns)) return; if (this.mobs.length >= this.mobCap) return;
     if (this.dim === 0 && !this.cave && !this.creative && this.flock()) return;
     let foes = 0, pas = 0; for (const m of this.mobs) { if (m.dead || m.D.folk || m.src || m.D.terror) continue; if (m.D.passive) pas++; else foes++; }
     const storm = this.wxFoes(), cap = this.diff.cap * 1.7 * c, calm = this.dim === 0 && !this.night && !this.cave;
@@ -50,7 +50,7 @@ const W = {
   },
   // two sides that hate each other meet, and you happen to be near
   skirmish(force) {
-    const P = this.player, W = this.world; for (let t = 0; t < 8; t++) {
+    if (this.dim > 4) return;    const P = this.player, W = this.world; for (let t = 0; t < 8; t++) {
       const a = Math.random() * 6.283, r = 30 + Math.random() * 12, x = Math.floor(P.x + Math.cos(a) * r) + 0.5, z = Math.floor(P.z + Math.sin(a) * r) + 0.5; if (!W.ready(Math.floor(x), Math.floor(z)) || this.safeAt(x, z, 24)) continue; const bk = NAMES(W.gen.biome(Math.floor(x), Math.floor(z))), L = (this.dim ? SPAWNS[FOES[this.dim]][bk] : [...(SPAWNS.dayFoe[bk] ?? []), ...(SPAWNS.night[bk] ?? [])]) ?? [], ks = [...new Set(L.map((l) => l[0]))].filter((k) => MOBS[k].side && !MOBS[k].neutral && MOBS[k].hp < 2200);
       const pairs = ks.flatMap((p) => ks.filter((q) => p < q && RIVALS[MOBS[p].side]?.includes(MOBS[q].side)).map((q) => [p, q])); if (!pairs.length) continue; const [p, q] = pairs[(Math.random() * pairs.length) | 0], y = W.surface(Math.floor(x), Math.floor(z)); if (this.dim === 2 && y < 20) continue; const b = Math.random() * 6.283, X = x + Math.cos(b) * 9, Z = z + Math.sin(b) * 9, Y = W.surface(Math.floor(X), Math.floor(Z)); if (Math.abs(Y - y) > 4 || !this.fits(x, y, z, MOBS[p].h, MOBS[p].w) || !this.fits(X, Y, Z, MOBS[q].h, MOBS[q].w) || W.block(Math.floor(x), y - 1, Math.floor(z)).liquid || W.block(Math.floor(X), Y - 1, Math.floor(Z)).liquid) continue;
       const strength = (k, n) => MOBS[k].hp * MOBS[k].dmg * n * n, np = Math.max(1, MOBS[p].pack ? 3 : 1), nq = clamp(Math.round(Math.sqrt(strength(p, np) / strength(q, 1))), 1, 5), A = this.group(p, x, y, z, { n: np }), C = this.group(q, X, Y, Z, { n: nq }); if (!A.length || !C.length) return true; A.forEach((m, i) => (m.foe = C[i % C.length])); C.forEach((m, i) => (m.foe = A[i % A.length])); return true;
@@ -61,7 +61,7 @@ const W = {
 
   // ---- Terrors. Each has a place on the map even while you are far away, and drifts through its own lands
   runTerrors() {
-    if (this.creative && !this.opts.spawns) return; const P = this.player, W = this.world, L = (this.log.terrors ??= {}); this.tlive ??= {};
+    if (this.dim > 4) return;    if (this.creative && !this.opts.spawns) return; const P = this.player, W = this.world, L = (this.log.terrors ??= {}); this.tlive ??= {};
     for (const k of TERRORS) {
       if (TERROR_DIM[k] !== this.dim) continue; const D = MOBS[k]; let t = L[k]; const m = this.tlive[k];
       if (m) { if (m.gone || m.dead) { this.tlive[k] = null; if (!m.dead && t) { t.x = m.x; t.z = m.z; } } else { t.x = m.x; t.z = m.z; if (m.aggro) t.met = this.clock; if ((D.night && !this.night && !m.aggro) || Math.hypot(m.x - P.x, m.z - P.z) > 150) m.gone = true; } continue; }

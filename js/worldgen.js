@@ -2,6 +2,7 @@
 import { Noise, hash2, rng, smooth, clamp, lerp } from './noise.js';
 import { B, H, SEA, cidx } from './blocks.js';
 import { Structures } from './structures.js';
+import { buildOlympus, DECK } from './olympus.js';
 
 export const BIOMES = [
   { key: 'ocean', name: 'Sunken Coast' }, { key: 'beach', name: 'Pale Shore' }, { key: 'meadow', name: 'Verdant Meadow' },
@@ -12,6 +13,7 @@ export const BIOMES = [
   { key: 'skymeadow', name: 'Gilded Meadows' }, { key: 'auricgrove', name: 'The Auric Grove' }, { key: 'stormcrags', name: 'Storm Crags' }, { key: 'cloudsea', name: 'The Cloudsea' },
   { key: 'bonewastes', name: 'The Bone Wastes' }, { key: 'gloomwood', name: 'The Gloomwood' }, { key: 'titangrave', name: "Titan's Grave" }, { key: 'shatterdark', name: 'The Shattered Dark' },
   { key: 'goldenbough', name: 'The Goldenbough' }, { key: 'inksea', name: 'The Sea of Ink' }, { key: 'starfall', name: 'Starfall Steppe' }, { key: 'pantheon', name: 'The Shattered Pantheon' }, { key: 'everbloom', name: 'The Everbloom' },
+  { key: 'olympus', name: 'The Road of the Gods' },
 ];
 const [OCEAN, BEACH, MEADOW, ELDER, SILVER, AMBER, DESERT, FROST, MIRE, PEAKS, GLIM, ASHL, CINDER, SPIRES, MAGMA, SKYM, AURIC, CRAGS, CSEA, WASTE, GLOOM, TITAN, SHATTER, GOLD, INKS, STAR, PANTH, DREAM] = BIOMES.map((_, i) => i);
 export const DIMS = [
@@ -20,10 +22,11 @@ export const DIMS = [
   { key: 'skyreach', name: 'Skyreach, the Shattered Heights' },
   { key: 'hollow', name: 'The Hollow, Realm Beneath Death' },
   { key: 'unwritten', name: 'The Unwritten, Where Myths Begin' },
+  { key: 'olympus', name: 'Olympus, the Road of the Gods' },
 ];
 export const LAVA_SEA = 34, CLOUD_Y = 64;
 // liquid level of each realm, and the lowest ground a structure may stand on
-export const SEAS = [SEA, LAVA_SEA, 0, 46, 58], MINY = [SEA + 2, 42, 66, 50, 62];
+export const SEAS = [SEA, LAVA_SEA, 0, 46, 58, 0], MINY = [SEA + 2, 42, 66, 50, 62, 0];
 
 // ore table: block, tries per chunk, vein size, minY, maxY
 const ORES = [
@@ -47,6 +50,7 @@ export class WorldGen {
   }
   // terrain height and biome for one column
   raw(x, z) {
+    if (this.dim === 5) return [DECK, 28];
     if (this.dim) return this.dim === 1 ? this.rawEmber(x, z) : this.dim === 2 ? this.rawSky(x, z) : this.dim === 3 ? this.rawHollow(x, z) : this.rawMyth(x, z);
     const c = this.nC.fbm2(x / 760, z / 760, 4) + 0.13;
     const hill = this.nH.fbm2(x / 190, z / 190, 4);
@@ -133,6 +137,7 @@ export class WorldGen {
   caveMouth(x, z) { return this.nD.n2(x / 70 + 300, z / 70) > 0.28; }
 
   spawnPoint() {
+    if (this.dim === 5) return [0, DECK + 1, 30];
     if (this.dim === 1) { for (let r = 0; r < 500; r += 16) for (let a = 0; a < 10; a++) { const x = Math.round(Math.cos(a * 0.628) * r), z = Math.round(Math.sin(a * 0.628) * r), h = this.height(x, z); if (h > 42 && h < 80 && Math.abs(this.height(x + 5, z) - h) < 3 && Math.abs(this.height(x, z + 5) - h) < 3) return [x, h + 1, z]; } return [0, Math.max(45, this.height(0, 0)) + 1, 0]; }
     if (this.dim > 1) { for (let r = 0; r < 900; r += 14) for (let a = 0; a < 12; a++) { const x = Math.round(Math.cos(a * 0.5236) * r), z = Math.round(Math.sin(a * 0.5236) * r), h = this.height(x, z); if (h >= this.minY && h < 126 && !this.caveMouth(x, z) && [[6, 0], [-6, 0], [0, 6], [0, -6]].every(([i, k]) => Math.abs(this.height(x + i, z + k) - h) < 4)) return [x, h + 1, z]; } return [0, Math.max(90, this.height(0, 0)) + 1, 0]; }
     for (let r = 0; r < 900; r += 12) for (let a = 0; a < 16; a++) {
@@ -145,6 +150,7 @@ export class WorldGen {
   }
 
   generate(cx, cz) {
+    if (this.dim === 5) { const out = new Uint16Array(256 * H); return { blocks: out, specials: buildOlympus(out, cx, cz) }; }
     const out = new Uint16Array(16 * 16 * H), col = this.chunkCols(cx, cz);
     const X0 = cx * 16, Z0 = cz * 16;
     this.fillBase(out, col, X0, Z0);

@@ -14,6 +14,14 @@ const MAXQ = 60000;
 const c3 = (r, g, b) => new T.Vector3(r, g, b);
 const mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
+const OLY_SKY = [
+  { at: 0, sun: [0.62, 0.40, -0.52], col: [3.5, 2.35, 1.25], amb: [0.60, 0.62, 0.86], zen: [0.10, 0.27, 0.68], hor: [1.0, 0.74, 0.50], glow: [1.5, 0.72, 0.24], night: 0, cloud: 0.46, ray: 1.1, exp: 0.84 },
+  { at: 420, sun: [0.42, 0.72, 0.30], col: [3.5, 3.05, 2.4], amb: [0.62, 0.74, 1.0], zen: [0.07, 0.25, 0.74], hor: [0.66, 0.78, 0.94], glow: [0.6, 0.42, 0.2], night: 0, cloud: 0.48, ray: 0.6, exp: 0.74 },
+  { at: 760, sun: [-0.55, 0.42, -0.2], col: [3.5, 2.5, 1.45], amb: [0.60, 0.62, 0.84], zen: [0.10, 0.26, 0.66], hor: [0.95, 0.76, 0.56], glow: [1.2, 0.62, 0.24], night: 0, cloud: 0.5, ray: 0.9, exp: 0.82 },
+  { at: 980, sun: [-0.72, 0.13, -0.66], col: [3.5, 1.35, 0.5], amb: [0.56, 0.42, 0.62], zen: [0.16, 0.13, 0.42], hor: [1.05, 0.44, 0.26], glow: [2.0, 0.75, 0.25], night: 0.06, cloud: 0.52, ray: 1.5, exp: 1.0 },
+  { at: 1180, sun: [-0.4, -0.34, 0.5], col: [0.34, 0.44, 0.8], amb: [0.10, 0.12, 0.24], zen: [0.010, 0.014, 0.05], hor: [0.06, 0.07, 0.16], glow: [0.2, 0.1, 0.25], night: 1, cloud: 0.4, ray: 1.0, exp: 1.9 },
+  { at: 1400, sun: [0.3, -0.5, 0.5], col: [0.5, 0.52, 0.95], amb: [0.16, 0.18, 0.34], zen: [0.03, 0.035, 0.09], hor: [0.17, 0.17, 0.30], glow: [0.4, 0.3, 0.6], night: 0.7, cloud: 0.8, ray: 0.8, exp: 1.6 },
+];
 export class Renderer {
   constructor(canvas) {
     this.gl = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -190,6 +198,10 @@ export class Renderer {
       const s = c3(0.42, 0.40, -0.70).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
       U.uSunCol.value.set(2.5, 1.75, 1.12); U.uAmb.value.set(0.50, 0.50, 0.80); U.uZen.value.set(0.035, 0.030, 0.17); U.uHor.value.set(0.30, 0.21, 0.42); U.uGlow.value.set(1.0, 0.50, 0.17); U.uNight.value = 0; U.uCloud.value = 0.36; U.uAurora.value = 0; U.uFogD.value = 0.0032 * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = 1.0;
       this.exposure = lerp(this.exposure, 1.0 + this.caveAmt * 0.6, Math.min(1, dt)); return;
+    }
+    if (dim === 5) { // the day passes as you walk: morning at the gate, sunset, night over Hades, a storm at the throne
+      const K = OLY_SKY, z = -(env.z ?? 0); let i = 0; while (i < K.length - 2 && z > K[i + 1].at) i++; const A = K[i], C = K[i + 1], t = smooth(0, 1, clamp((z - A.at) / (C.at - A.at), 0, 1)), m = (k) => mixc(A[k], C[k], t), f = (k) => lerp(A[k], C[k], t), S = m('sun'), s = c3(...S).normalize(), night = f('night');
+      U.uSunDir.value.copy(s); U.uLightDir.value.copy(s.y < 0.03 ? s.clone().negate() : s); U.uSunCol.value.set(...m('col')); U.uAmb.value.set(...m('amb')); U.uZen.value.set(...m('zen')); U.uHor.value.set(...m('hor')); U.uGlow.value.set(...m('glow')); U.uNight.value = night; U.uCloud.value = f('cloud'); U.uAurora.value = 0; U.uFogD.value = 0.0019 * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = f('ray'); this.exposure = lerp(this.exposure, f('exp') + this.caveAmt * 0.5, Math.min(1, dt)); return;
     }
     const day = smooth(-0.1, 0.22, e), low = Math.exp(-Math.pow((e - 0.04) / 0.17, 2)), night = 1 - smooth(-0.2, 0.02, e);
     let zen = mixc([0.006, 0.010, 0.030], [0.085, 0.25, 0.70], day), hor = mixc([0.022, 0.034, 0.075], [0.52, 0.70, 0.92], day);

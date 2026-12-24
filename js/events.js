@@ -19,7 +19,7 @@ const E = {
   clearEvents() { this.comet?.rig.free(); this.comet = null; this.invader = null; this.wander = null; },
   // once a second
   eventTick() {
-    const L = this.evLog, P = this.player, c = L.cur; if (c) { this.eventNow(c); return; } if (this.clock < L.next || P.dead || this.boss || this.trial || this.host || this.cave || (this.creative && !this.opts.spawns) || (this.dim === 0 && this.redDay === Math.floor(this.clock / DAY) && (this.clock / DAY) % 1 > 0.42)) return;
+    if (this.dim > 4) return;    const L = this.evLog, P = this.player, c = L.cur; if (c) { this.eventNow(c); return; } if (this.clock < L.next || P.dead || this.boss || this.trial || this.host || this.cave || (this.creative && !this.opts.spawns) || (this.dim === 0 && this.redDay === Math.floor(this.clock / DAY) && (this.clock / DAY) % 1 > 0.42)) return;
     const o = ['meteor', 'merchant']; if (P.level >= 7 && !this.creative && this.baseD(P.x, P.z) > 120) o.push('invader', 'invader'); const k = o.filter((q) => q !== L.last)[(Math.random() * o.filter((q) => q !== L.last).length) | 0]; if (this.callEvent(k)) { L.last = k; L.n++; } else L.next = this.clock + 25;
   },
   endEvent() { const L = this.evLog; L.cur = null; L.next = this.clock + 480 + Math.random() * 560; },
