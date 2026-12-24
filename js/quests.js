@@ -73,6 +73,8 @@ export const QUESTS = [
   { id: 'olywaves', t: 'Clear 5 waves in a temple', d: 'Walk into the arena of the Bronze Gate and begin the waves. Falling pays too. Spend your Kleos with Prometheus, outside.', page: 'aeonyx', ok: (G) => Object.values(G.log.oly?.best ?? {}).some((n) => n >= 5) || boss(G, 'talos') },
   { id: 'talos', t: 'Fell Talos', d: 'Clear wave 10 at the Bronze Gate to call him. He turns slowly, and the nail is in his heel.', page: 'aeonyx', ok: (G) => boss(G, 'talos') },
   { id: 'ares', t: 'Fell Ares', d: 'Through the great doors and into the sand. He gets faster as he bleeds.', page: 'aeonyx', ok: (G) => boss(G, 'ares') },
+  { id: 'medusa', t: 'Fell Medusa', d: 'When her eyes begin to glow, turn your back. Sword arm first, curiosity later.', page: 'aeonyx', ok: (G) => boss(G, 'medusa') },
+  { id: 'poseidon', t: 'Fell Poseidon', d: 'When the tide comes in, the water steals your stamina. Five shoals stay dry.', page: 'aeonyx', ok: (G) => boss(G, 'poseidon') },
   { id: 'hunter', at: 20, ch: 'The Hunt: Terrors', t: 'Fell your first Terror', d: 'Twelve named horrors walk the realms. A skull on your compass means one is close. Come back when you are ready.', page: 'terrors', ok: (G) => terrors(G) >= 1 },
   { id: 'hollowhorn', at: 22, t: 'Hunt Hollowhorn', d: 'He walks the woods of the Verdant Realm at the edge of your sight. His antlers make the first piece of a king’s armour.', page: 'terrors', ok: (G) => boss(G, 'hollowhorn') },
   { id: 'hunter4', at: 34, t: 'Fell four different Terrors', d: 'Five roam the Verdant Realm, two Emberdeep, two Skyreach, two the Hollow and one The Unwritten.', page: 'terrors', ok: (G) => terrors(G) >= 4 },

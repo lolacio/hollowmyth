@@ -3,6 +3,7 @@ import { MOBS } from './mobs.js';
 import { ARENAS } from './olympians.js';
 import { TEMPLES, DECK } from './olympus.js';
 import { iconURL } from './itemart.js';
+import { B } from './blocks.js';
 
 const { hypot, min, max, round, floor, random, sin, cos, PI, pow } = Math, START = { x: 0.5, y: DECK + 1, z: 30.5 };
 // what Prometheus can kindle in you: [god, name, picture, shelf, levels (0: no end), first price, growth, what it does at level n]
@@ -83,10 +84,10 @@ const M = {
     if (this.boss || !this.olyCan(id)) return; const T = TEMPLES[id], A = ARENAS[id], P = this.player; if (this.run) this.olyEnd('god'); this.revs = this.olyUp('hades'); this.olyShield(); const a = Math.atan2(T.z - P.z, T.x - P.x), x = T.x + cos(a) * 9, z = T.z + sin(a) * 9;
     const m = this.startBoss({ id: 'oly' + id, k: 'oly', arena: T.r, oly: id }, A.boss, x, T.y, z); m.keep = 1; m.y += 30; m.vy = -14; m.cool = 2.4; m.falling = 1; this.olyPaid = null;
   },
-  olyWon(m) { const id = this.boss?.s.oly; if (!id) return; const O = this.oly, first = !O.won?.[id], v = round((first ? 3000 : 900) * ARENAS[id].kleos * (1 + 0.1 * (O.up.dionysus ?? 0))); (O.won ??= {})[id] = (O.won[id] ?? 0) + 1; O.k += v; O.all = (O.all ?? 0) + v; this.ward5 = 0; this.later(3.2, () => { this.ui.banner(`+${v.toLocaleString('en')} Kleos`, first && id === 'talos' ? 'The great doors are opening' : 'The gods have noticed you', 'gold'); if (first && id === 'talos') this.doors5 = { t: 0, c: 0 }; }); this.save(); },
+  olyWon(m) { const id = this.boss?.s.oly; if (!id) return; const O = this.oly, first = !O.won?.[id], v = round((first ? 3000 : 900) * ARENAS[id].kleos * (1 + 0.1 * (O.up.dionysus ?? 0))); (O.won ??= {})[id] = (O.won[id] ?? 0) + 1; O.k += v; O.all = (O.all ?? 0) + v; this.ward5 = 0; this.later(3.2, () => { this.ui.banner(`+${v.toLocaleString('en')} Kleos`, first ? (id === 'talos' ? 'The great doors are opening' : 'The road is open') : 'The gods have noticed you', 'gold'); if (first) this.doors5 = { t: 0, c: 0, id }; }); this.save(); },
   // the great bronze doors slide apart, one column at a time
   olyDoors(dt) {
-    const D = this.doors5; if (!D) return; D.t += dt; const W = this.world; if (!D.set) { D.set = 1; W.avoid = this.olyOpened(); } if (D.t < D.c * 0.32) return; const c = D.c++; if (c > 14) { this.doors5 = null; return; } for (const x of c ? [-c, c] : [0]) for (let y = DECK + 1; y < DECK + 74; y++) if (y - DECK < 58 + Math.sqrt(max(0, 196 - c * c))) W.set(x, y, -242, 0, false); this.shake(0.25); this.sfx('boom', { x: 0, z: -242 }, 0.8, 0.45); for (let i = 0; i < 40; i++) this.parts.add((random() < 0.5 ? -c : c) + random(), DECK + 1 + random() * 60, -241.4, (random() - 0.5) * 2, -1, random() * 3, 0.16, 1.4, i % 3 ? [0.75, 0.6, 0.35] : [1, 0.75, 0.3], i % 3 ? 0 : 1, 4);
+    const D = this.doors5; if (!D) return; D.t += dt; const W = this.world; if (!D.set) { D.set = 1; W.avoid = this.olyOpened(); } if (D.t < D.c * 0.32) return; const c = D.c++, T = TEMPLES[D.id], tl = D.id === 'talos', gz = tl ? -242 : T.gate; if (gz === undefined || c > (tl ? 14 : 25)) { this.doors5 = null; return; } for (const x of c ? [-c, c] : [0]) for (let y = DECK + 1; y < DECK + (tl ? 74 : 32); y++) if (tl ? y - DECK < 58 + Math.sqrt(max(0, 196 - c * c)) : W.get(x, y, gz) === B.oly_barrier) W.set(x, y, gz, 0, false); this.shake(0.25); this.sfx('boom', { x: 0, z: gz }, 0.8, 0.45); for (let i = 0; i < 40; i++) this.parts.add((random() < 0.5 ? -c : c) + random(), DECK + 1 + random() * (tl ? 60 : 30), gz + 0.6, (random() - 0.5) * 2, -1, random() * 3, 0.16, 1.4, i % 3 ? [0.75, 0.6, 0.35] : [1, 0.75, 0.3], i % 3 ? 0 : 1, 4);
   },
 
   // ---- every frame on the road
@@ -100,9 +101,10 @@ const M = {
       else if (R.n > R.done) { R.done = R.n; O.run.n = R.done; R.rest = 9; P.flask = min(P.flaskTop, P.flask + 1); const c = R.done === 10 && (O.best[R.id] ?? 0) < 10; if (R.done > (O.best[R.id] ?? 0)) O.best[R.id] = R.done; this.ui.banner(`Wave ${R.done} Cleared`, c ? `${MOBS[R.A.boss].name} has seen enough. You can call him now` : `${round(kleosFor(R.done) * R.A.kleos).toLocaleString('en')} Kleos so far`, c ? 'gold' : 'soft'); this.sfx('quest', null, 0.7); this.saveT = 99; }
       else if (R.rest > 0) { R.rest -= dt; if (R.rest <= 0) this.olyNext(); } else if ((R.wait -= dt) < 0) this.olyNext();
     }
-    const b = this.boss; if (b?.s.oly) { const T = TEMPLES[b.s.oly]; for (const m of this.mobs) if ((m === b.m || m.owner === b.m) && !m.dead) this.olyPen(m, T); if (b.m.falling && b.m.ground) { b.m.falling = 0; this.blastFx(b.m.x, b.m.y, b.m.z, 12, b.m.D.col); this.shake(1.2); this.sfx('boom', b.m, 1.2, 0.5); }
+    this.runTide(dt); const b = this.boss; if (!b) this.dull = 0; if (b?.s.oly) { const T = (b.T = TEMPLES[b.s.oly]); this.runTrick(b.m, dt); for (const m of this.mobs) if ((m === b.m || m.owner === b.m) && !m.dead) this.olyPen(m, T); if (b.m.falling && b.m.ground) { b.m.falling = 0; this.blastFx(b.m.x, b.m.y, b.m.z, 12, b.m.D.col); this.shake(1.2); this.sfx('boom', b.m, 1.2, 0.5); }
       // no god lets you walk away
       const x = P.x - T.x, z = P.z - T.z, d = hypot(x, z), lim = T.r + 0.6; if (!P.dead && d > lim) { P.x = T.x + (x / d) * lim; P.z = T.z + (z / d) * lim; for (let i = 0; i < 5; i++) { const q = (random() - 0.5) * 5; this.parts.add(P.x - (z / d) * q, P.y + random() * 3, P.z + (x / d) * q, 0, 0.6, 0, 0.12, 0.5, [1, 0.82, 0.4], 1, 0); } } }
+    if (!this.creative && !P.dead) for (const k in TEMPLES) { const T = TEMPLES[k]; if (this.log.bosses[k] || this.doors5?.id === k) continue; const g = (T.gate ?? T.z - T.r - 13) + 1.2; if (P.z < g) { P.z = g; P.vz = max(0, P.vz); if (!((this.wallT ?? 0) > this.clock)) { this.wallT = this.clock + 6; this.ui.toast(`The road stays closed until ${MOBS[ARENAS[k].boss].name} falls`); } } break; }
     this.olyTitan(dt); this.cardT = (this.cardT ?? 0) - dt; if (this.cardT < 0) { this.cardT = 0.2; this.ui.olyCard(); }
   },
   olyPen(m, T) { const x = m.x - T.x, z = m.z - T.z, d = hypot(x, z), l = T.r - m.w * 0.4; if (d > l) { m.x = T.x + (x / d) * l; m.z = T.z + (z / d) * l; } if (m.y < T.y - 5) { m.x = T.x; m.z = T.z; m.y = T.y + 1; m.vy = 0; } },

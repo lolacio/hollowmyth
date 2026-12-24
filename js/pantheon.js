@@ -22,6 +22,7 @@ export function addPantheon(M, K) {
   const rag = (b, cols, w, len, n = 6, o = {}) => { for (let i = 0; i < n; i++) { const L = len * (0.72 + 0.32 * abs(sin(i * 2.7 + 1))), W = (2 * w) / n; b.box('cape', [-w + i * W, 23.4 - L, 2.7 + (i & 1) * 0.45], [W + 0.1, L, 0.7], cols[i % cols.length], Bk(cols[(i + 1) % cols.length])); if (o.trim) b.box('cape', [-w + i * W, 23.2 - L, 2.6 + (i & 1) * 0.45], [W + 0.1, 1, 0.9], o.trim, Pl(G2)); } b.box('cape', [-w, 21.8, 2.2], [2 * w, 2.4, 1.8], cols[0], Bk(cols[1])); };
   const chainOf = (b, bone, P, n, c = IR2, s = 1.5) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), m = P.length - 1, q = min(m - 1, Math.floor(t * m)), u = t * m - q, p = [0, 1, 2].map((j) => P[q][j] + (P[q + 1][j] - P[q][j]) * u); b.box(bone, [p[0] - s * (i & 1 ? 0.5 : 0.22), p[1] - s * 0.62, p[2] - s * (i & 1 ? 0.22 : 0.5)], [i & 1 ? s : s * 0.44, s * 1.24, i & 1 ? s * 0.44 : s], c, Pl('a8a4b0')); } };
 
+  K.ol = { crest, helm, cuirass, strips, greaves, bracers, limbs, hoplon, spear, rag, chainOf };
   // ================= the Bronze Gate
   // ---- Automaton: Hephaestus built them to guard an empty gate
   M.automaton = (b) => {

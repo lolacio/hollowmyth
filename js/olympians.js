@@ -1,9 +1,9 @@
 // The numbers of Olympus: what stands in the arenas of the gods, how it fights and what it leaves behind. Data only.
 import { FIRE, BONE, BOLT } from './shot.js';
-import { A, J, P, two, duel, smash, stab, jump, cast, erupt, breath, rush, spin, wave, call, pounce, ram, WAVE } from './horde.js';
+import { A, J, P, two, duel, smash, stab, jump, cast, erupt, breath, rush, spin, wave, call, blink, pounce, ram, WAVE } from './horde.js';
 
-const QUILL = P([1, 0.75, 0.35], 27, 0.14, { arrow: 1, grav: 1.5 }), ICHOR = P([1, 0.62, 0.15], 16, 0.42, { fx: 'fire' }), SLAG = P([1, 0.5, 0.12], 15, 0.5, { grav: 9, fx: 'fire', blast: 2.4 }), DREAD = P([0.65, 0.42, 1], 14, 0.32, { home: 1.2, fx: 'void' }), WARSPEAR = P([1, 0.42, 0.14], 30, 0.3, { arrow: 1, fx: 'fire' }), BOULDER = P([0.85, 0.6, 0.3], 19, 0.9, { grav: 11, blast: 4.2 });
-const RED = [1, 0.3, 0.12], GOLD = [1, 0.72, 0.25], VIO = [0.65, 0.42, 1];
+const QUILL = P([1, 0.75, 0.35], 27, 0.14, { arrow: 1, grav: 1.5 }), ICHOR = P([1, 0.62, 0.15], 16, 0.42, { fx: 'fire' }), SLAG = P([1, 0.5, 0.12], 15, 0.5, { grav: 9, fx: 'fire', blast: 2.4 }), DREAD = P([0.65, 0.42, 1], 14, 0.32, { home: 1.2, fx: 'void' }), WARSPEAR = P([1, 0.42, 0.14], 30, 0.3, { arrow: 1, fx: 'fire' }), STING = P([0.7, 1, 0.25], 31, 0.17, { arrow: 1, grav: 1, fx: 'venom' }), VENOM = P([0.6, 1, 0.2], 16, 0.4, { grav: 7, fx: 'venom', blast: 2.6 }), JAVELIN = P([0.5, 1, 0.95], 28, 0.26, { arrow: 1, fx: 'frost' }), SONG = P([1, 0.6, 0.75], 11, 0.34, { home: 1.9, fx: 'void' }), WATER = P([0.35, 0.9, 1], 17, 0.5, { fx: 'frost', blast: 2.2 }), BOULDER = P([0.85, 0.6, 0.3], 19, 0.9, { grav: 11, blast: 4.2 });
+const RED = [1, 0.3, 0.12], GOLD = [1, 0.72, 0.25], VIO = [0.65, 0.42, 1], GRN = [0.62, 1, 0.25], SEA = [0.35, 0.95, 1], CORAL = [1, 0.55, 0.42];
 // key: [name, anim, scale, width, height, hp, speed, damage, poise, echoes, options, attacks]
 const S = {
   // ---- the Bronze Gate
@@ -17,6 +17,17 @@ const S = {
   war_centaur: ['War Centaur', 'centaur', 1.36, 1.5, 3, 4900, 7.4, 550, 200, 620, { armor: 0.1, col: RED }, J(rush(21, 6, 18, { np: 1 }), stab(0, 6.5, 7, { cd: 1.8 }), [A('sweepR', 'melee', [0, 5], [0.55, 0.16, 0.5], 1.1, { reach: 5.4, arc: -0.2 })], cast({ ...BONE, col: [1, 0.6, 0.3], sp: 32 }, 3, 0.1, 5, {}, 'cast'))],
   deimos: ['Deimos, Terror of War', 'human', 1.9, 1.4, 3.9, 13500, 6.2, 640, 420, 2600, { elite: 1, armor: 0.12, fx: 'fire', col: RED, title: 'He runs in front of his father' }, J(duel(5.4, 1.15), spin(5.4, 1.5, { cd: 6 }), jump(5, 18, 4, { np: 1, cd: 5 }), wave(RED, 3, { cd: 5 }, 'fire'))],
   phobos: ['Phobos, Fear of War', 'human', 1.9, 1.4, 3.9, 13500, 5.4, 640, 420, 2600, { elite: 1, armor: 0.12, guard: 0.3, fx: 'void', col: VIO, title: 'Every army he meets has already lost' }, J(duel(5.6, 1), cast(DREAD, 7, 0.34, 4.5), erupt(8, 1.9, 'void', { cd: 7 }), stab(5, 13, 18), smash(4.4, { ring: 12 }))],
+  // ---- Medusa's garden
+  petrified: ['Petrified Hoplite', 'human', 1.14, 0.9, 2.3, 4300, 3.9, 560, 220, 460, { guard: 0.3, armor: 0.26, col: GRN }, J(duel(3.8, 0.85), smash(2.8, { cd: 5, ring: 6 }), stab(3, 8, 12))],
+  lamia: ['Lamia', 'naga', 1.16, 1.1, 2.3, 3300, 6.2, 540, 100, 440, { fx: 'venom', col: GRN }, J(two(3.8, 1.2), duel(3.8, 1.2), stab(4, 10, 16), cast(VENOM, 1, 0, 5))],
+  chrysaor: ['Chrysaor’s Boar', 'quad', 1.4, 1.7, 2.3, 6400, 6.6, 620, 260, 820, { armor: 0.18, col: GOLD }, J(ram(21, { np: 1 }), [A('bite', 'melee', [0, 3.4], [0.4, 0.14, 0.5], 1, { reach: 3.8 })], jump(6, 18, 3.4, { np: 1, cd: 5, ring: 9 }, 'pounce'))],
+  stheno: ['Stheno the Forceful', 'naga', 1.9, 2, 4.3, 19000, 6, 740, 520, 3600, { elite: 1, armor: 0.14, fx: 'venom', col: GOLD, title: 'The sister who cannot die, and is tired of it' }, J(duel(6, 1.05), spin(6, 1.6, { cd: 6 }), jump(6, 20, 5, { np: 1, ring: 13, cd: 6 }), erupt(8, 2, 'venom', { cd: 8 }))],
+  euryale: ['Euryale the Far-Roaming', 'naga', 1.9, 2, 4.3, 18000, 6.4, 740, 460, 3600, { elite: 1, armor: 0.12, fx: 'frost', col: SEA, title: 'Her cry is the last thing sailors write down' }, J(stab(4, 14, 22, { cd: 2 }), two(5.8, 1.1), cast(SONG, 7, 0.4, 5), wave(SEA, 5, { cd: 5 }, 'frost'), blink({ cd: 9 }))],
+  // ---- Poseidon's drowned halls
+  triton: ['Triton', 'human', 1.16, 0.9, 2.4, 4200, 5.2, 600, 160, 520, { guard: 0.34, armor: 0.12, fx: 'frost', col: SEA }, J(stab(0, 8, 13, { cd: 1.6 }), duel(4.4, 1), cast(JAVELIN, 1, 0, 4, {}, 'overhead'))],
+  siren: ['Siren', 'fly', 1.14, 1.1, 2.2, 2900, 7, 540, 60, 500, { fly: 1, keep: 9, fx: 'void', col: CORAL }, J(cast(SONG, 3, 0.4, 2.6), erupt(3, 1.8, 'void', { cd: 6 }), jump(4, 12, 2, { cd: 6 }))],
+  hippokampos: ['Hippokampos', 'quad', 1.3, 1.6, 2.9, 6800, 7.8, 640, 220, 900, { armor: 0.1, fx: 'frost', col: SEA }, J(ram(23, { np: 1 }), breath(9, 0.76, 'frost', { cd: 6 }), wave(SEA, 1, { cd: 5 }, 'frost', 'pounce'))],
+  scylla: ['Scylla', 'hydra', 1.5, 3.4, 5, 26000, 4.4, 820, 640, 4800, { elite: 1, armor: 0.14, fx: 'frost', col: CORAL, title: 'She takes one man for every mouth' }, J([A('bite', 'melee', [0, 6.6], [0.42, 0.16, 0.3], 1, { reach: 7.4, chain: 0 })], cast(WATER, 5, 0.34, 4), breath(12, 0.6, 'frost', { cd: 7 }), smash(6, { ring: 15, cd: 6 }, 'pounce'), call('siren', 2, { cd: 34 }))],
 };
 const B = {
   talos: ['Talos', 'human', 6.4, 5, 13.4, 90000, 4.6, 820, 900, 60000, { armor: 0.3, title: 'The bronze giant who was only ever told to wait', big: 1, slow: 1, fx: 'fire', col: GOLD, phases: [0.66, 0.33], weak: { bone: 'shinR', at: [0, 0.9, 0.4], r: 2.4, k: 3.3, say: 'The nail in his heel' } },
@@ -25,11 +36,19 @@ const B = {
   ares: ['Ares', 'human', 2.35, 1.7, 4.9, 130000, 5.8, 940, 640, 90000, { armor: 0.26, title: 'God of War. He gets faster as he bleeds', fx: 'fire', col: RED, phases: [0.7, 0.35], rage: 0.55 },
     J([A('sweepR', 'melee', [0, 7.4], [0.62, 0.16, 0.18], 0.95, { reach: 8, arc: -0.25, chain: 1 }), A('sweepL', 'melee', [0, 7.4], [0.36, 0.16, 0.16], 0.95, { reach: 8, arc: -0.25, chain: 2 }), A('thrust', 'melee', [0, 9], [0.42, 0.18, 0.2], 1.05, { reach: 8.6, arc: 0.6, lunge: 14, chain: 3 }), A('overhead', 'slam', [0, 8], [0.7, 0.14, 0.85], 1.4, { rad: 4.6, np: 1, ring: 14 })], stab(6, 19, 27, { reach: 8, cd: 3.4, t: [0.55, 0.22, 0.6] }), [A('overhead', 'slam', [0, 6.6], [0.95, 0.14, 0.75], 1.4, { rad: 5, np: 1, ring: 16, cd: 4 })], cast(WARSPEAR, 1, 0, 4, { r: [9, 50], t: [0.7, 0.16, 0.4], d: 1.2 }, 'overhead'), jump(8, 30, 5.4, { np: 1, ring: 18, cd: 7 }),
       cast(WARSPEAR, 7, 0.5, 8, { r: [6, 50], ph: 2 }), wave(RED, 3, { cd: 5, ph: 2, r: [4, 40] }, 'fire'), [A('sweepR', 'spin', [0, 9], [0.8, 1.6, 0.7], 0.75, { cd: 9, reach: 8, np: 1, ph: 2 })], [A('roar', 'erupt', [0, 60], [1, 0.3, 0.5], 1, { cd: 8, n: 16, rad: 2.4, ph: 3, fx: 'fire' })], call('spartoi', 3, { cd: 40, ph: 2 }))],
+  medusa: ['Medusa', 'naga', 2.35, 2.4, 5.2, 180000, 6, 1050, 640, 130000, { armor: 0.2, title: 'Do not look', fx: 'venom', col: GRN, phases: [0.66, 0.33], gaze: 13 },
+    J([A('sweepR', 'melee', [0, 7], [0.55, 0.16, 0.2], 0.9, { reach: 7.8, arc: -0.25, chain: 1 }), A('sweepL', 'melee', [0, 7], [0.36, 0.16, 0.2], 0.9, { reach: 7.8, arc: -0.25, chain: 2 }), A('sweepR', 'spin', [0, 8], [0.6, 0.7, 0.7], 1.1, { reach: 8.8, np: 1 })], cast(STING, 3, 0.09, 2, { r: [6, 60], t: [0.6, 0.14, 0.35] }, 'shoot'), cast(STING, 9, 0.62, 6, { r: [5, 60], t: [0.85, 0.16, 0.5] }, 'shoot'), rush(24, 8, 26, { np: 1, cd: 6 }), erupt(9, 2.2, 'venom', { cd: 8 }), breath(13, 0.66, 'venom', { cd: 10 }),
+      [A('cast', 'erupt', [0, 60], [1, 0.3, 0.5], 1, { cd: 9, n: 14, rad: 2.2, ph: 2, fx: 'venom', rain: 1 })], call('lamia', 2, { cd: 36, ph: 2 }), blink({ cd: 8, ph: 3, then: 0, abs: 1 }))],
+  poseidon: ['Poseidon', 'human', 2.7, 2, 5.6, 240000, 5.4, 1200, 760, 190000, { armor: 0.24, title: 'Earth-shaker. The sea stands up', fx: 'frost', col: SEA, phases: [0.7, 0.35], flood: 34 },
+    J([A('thrust', 'melee', [0, 9], [0.6, 0.18, 0.24], 1, { reach: 9.4, arc: 0.55, lunge: 10, chain: 1 }), A('sweepR', 'melee', [0, 8.6], [0.42, 0.18, 0.2], 0.95, { reach: 9.4, arc: -0.25, chain: 2 }), A('overhead', 'slam', [0, 9], [0.8, 0.14, 0.9], 1.4, { rad: 5.4, np: 1, ring: 20 })], stab(8, 22, 26, { reach: 9, cd: 4, t: [0.6, 0.24, 0.6] }), smash(6, { ring: 24, cd: 5 }), wave(SEA, 5, { cd: 4, r: [5, 60], spread: 0.36 }, 'frost'), cast(WATER, 5, 0.3, 5, { r: [7, 60] }),
+      [A('roar', 'pull', [4, 24], [1, 1.7, 0.8], 1.3, { reach: 24, rad: 5.4, cd: 13, np: 1, ph: 2 })], [A('roar', 'erupt', [0, 60], [1.1, 0.3, 0.5], 1.1, { cd: 9, n: 15, rad: 2.6, ph: 2, fx: 'frost' })], jump(9, 34, 6.5, { np: 1, ring: 26, cd: 10, ph: 2 }), wave(SEA, 11, { cd: 8, r: [0, 60], spread: 0.571, ph: 3 }, 'frost', 'roar'), call('hippokampos', 1, { cd: 44, ph: 3 }))],
 };
 // who comes in which arena: [creature, weight, first wave], and the minis of every fifth wave
 export const ARENAS = {
   talos: { mobs: [['automaton', 3, 1], ['stymphalian', 2, 2], ['khalkotauros', 1, 4]], minis: ['brontes'], boss: 'talos', kleos: 1 },
   ares: { mobs: [['spartoi', 3, 1], ['myrmidon', 2.4, 2], ['war_centaur', 1.2, 4]], minis: ['deimos', 'phobos'], boss: 'ares', kleos: 1.3 },
+  medusa: { mobs: [['petrified', 3, 1], ['lamia', 2.4, 2], ['chrysaor', 1, 4]], minis: ['stheno', 'euryale'], boss: 'medusa', kleos: 1.7 },
+  poseidon: { mobs: [['triton', 3, 1], ['siren', 2, 2], ['hippokampos', 1.1, 4]], minis: ['scylla'], boss: 'poseidon', kleos: 2.1 },
 };
 export const OLYMPIANS = [...Object.keys(S), ...Object.keys(B)];
 export function addOlympians(M) {
