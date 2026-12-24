@@ -17,10 +17,10 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
   // ---- dragging
   // slots are named b0 (bag), x0 (chest), ahelm (worn), c0 (charm). `new:key` comes from the Creative catalogue, h0 is its hotbar
   grab(e) {
-    if (this.dg || (e.button ?? 0) > 0 || !['bag', 'chest'].includes(this.panel)) return; const s = e.target.closest?.('[data-slot]'), n = this.panel === 'bag' && this.tab === 'all' && !s ? e.target.closest?.('[data-do=take],[data-do=hsel]') : null; if (!s && !n) return;
-    const key = s ? s.dataset.slot : n.dataset.do === 'take' ? 'new:' + n.dataset.v : 'b' + n.dataset.v, it = key.startsWith('new:') ? { k: key.slice(4), n: ITEMS[key.slice(4)].stack } : this.at(key); if (!it) return;
+    if (this.dg || this.pt || (e.button ?? 0) > 0 || !['bag', 'chest'].includes(this.panel)) return; const s = e.target.closest?.('[data-slot]'); if (this.paint(e, s?.dataset.slot)) return; const n = this.panel === 'bag' && this.tab === 'all' && !s ? e.target.closest?.('[data-do=take],[data-do=hsel]') : null; if (!s && !n) return;
+    const key = s ? s.dataset.slot : n.dataset.do === 'take' ? 'new:' + n.dataset.v : 'b' + n.dataset.v, it = key.startsWith('new:') ? { k: key.slice(4), n: ITEMS[key.slice(4)].stack } : this.benchOn() ? (key[0] === 'b' ? this.bagView()[+key.slice(1)] : key[0] === 't' ? this.tbl[+key.slice(1)] : this.tableOut()) : this.at(key); if (!it) return;
     const d = (this.dg = { id: e.pointerId, from: key, it, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', el: s ?? n, half: false, wait: key.startsWith('new:') && e.pointerType !== 'mouse' }); this.noClick = false;
-    d.timer = setTimeout(() => { if (this.dg !== d || d.on) return; if (!d.wait && it.n > 1) d.half = true; d.wait = false; this.lift(d); }, d.wait ? 230 : 380);
+    d.timer = setTimeout(() => { if (this.dg !== d || d.on) return; if (!d.wait && it.n > 1 && key[0] !== 'r') d.half = true; d.wait = false; this.lift(d); }, d.wait ? 230 : 380);
   },
   lift(d) {
     d.on = true; this.dragging = true; const n = d.half ? Math.ceil(d.it.n / 2) : d.it.n, g = (this.ghost ??= document.createElement('div')); g.id = 'ghost'; g.innerHTML = `<img src="${icon(d.it.k)}" alt="">${n > 1 ? `<em>${n}</em>` : ''}`; document.body.append(g); this.el.classList.add('drag'); d.el.classList.add('lifted'); const h = this.el.querySelector('.win>header'); if (h && !h.querySelector('#dropz')) h.insertAdjacentHTML('beforeend', '<div id="dropz">Drop on the ground</div>'); this.G.sfx('ui', null, 0.5, 1.4); this.carry(d.x, d.y); this.creep();
@@ -28,19 +28,19 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
   carry(x, y) {
     const d = this.dg; d.x = x; d.y = y; this.ghost.style.transform = `translate(${x - 32}px,${y - (d.touch ? 62 : 32)}px)`; const t = this.under(x, y); if (t.el !== d.over) { d.over?.classList.remove('over'); d.over = t.el; t.el?.classList.add('over'); } $('dropz')?.classList.toggle('hot', !!t.out); this.ghost.classList.toggle('out', !!t.out);
   },
-  under(x, y) { const e = document.elementFromPoint(x, y), s = e?.closest?.('[data-slot]'); if (s) return { el: s, to: s.dataset.slot }; const h = e?.closest?.('[data-do=hsel]'); if (h) return { el: h, to: 'b' + h.dataset.v }; if (!e?.closest?.('.win') || e.closest('#dropz') || (this.tab !== 'all' && this.panel === 'bag' && e.closest('.info'))) return { out: true }; return {}; },
+  under(x, y) { const e = document.elementFromPoint(x, y), s = e?.closest?.('[data-slot]'); if (s) return { el: s, to: s.dataset.slot }; const h = e?.closest?.('[data-do=hsel]'); if (h) return { el: h, to: 'b' + h.dataset.v }; if (!e?.closest?.('.win') || e.closest('#dropz') || (this.tab !== 'all' && this.tab !== 'craft' && this.panel === 'bag' && e.closest('.info'))) return { out: true }; return {}; },
   // near the top or bottom edge of a list the list moves along
   creep() { const d = this.dg; if (!d?.on) return; requestAnimationFrame(() => this.creep()); for (const s of this.el.querySelectorAll('.scroll')) { const r = s.getBoundingClientRect(); if (s.scrollHeight <= s.clientHeight + 1 || d.x < r.left || d.x > r.right || d.y < r.top - 6 || d.y > r.bottom + 20) continue; const v = d.y > r.bottom - 14 ? 6 : d.y < r.top + 14 ? -6 : 0; if (v) { const t = s.scrollTop; s.scrollTop += v; if (s.scrollTop !== t) this.carry(d.x, d.y); } } },
   haul(e) {
-    const d = this.dg; if (!d || d.id !== e.pointerId) return; if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; if (d.wait) { clearTimeout(d.timer); this.dg = null; return; } clearTimeout(d.timer); this.lift(d); } this.carry(e.clientX, e.clientY);
+    const d = this.dg; if (this.pt) return this.paintOn(e); if (!d || d.id !== e.pointerId) return; if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; if (d.wait) { clearTimeout(d.timer); this.dg = null; return; } clearTimeout(d.timer); this.lift(d); } this.carry(e.clientX, e.clientY);
   },
   letGo(e, lost) {
-    const d = this.dg; if (!d || d.id !== e.pointerId) return; clearTimeout(d.timer); this.dg = null; if (!d.on) return; const t = this.under(d.x, d.y); this.dragging = false; this.ghost.remove(); this.el.classList.remove('drag'); $('dropz')?.remove(); this.noClick = true; setTimeout(() => (this.noClick = false), 60);
+    if (this.pt) return this.paintEnd(e); const d = this.dg; if (!d || d.id !== e.pointerId) return; clearTimeout(d.timer); this.dg = null; if (!d.on) return; const t = this.under(d.x, d.y); this.dragging = false; this.ghost.remove(); this.el.classList.remove('drag'); $('dropz')?.remove(); this.noClick = true; setTimeout(() => (this.noClick = false), 60);
     if (!lost) { this.sel = null; if (t.to && t.to !== d.from) this.putItem(d, t.to); else if (t.out) this.toss(d); } if (this.panel === 'bag' || this.panel === 'chest') this.draw();
   },
   place1(s) { const I = this.G.inv, i = +s.slice(1), L = s[0] === 'x' ? this.o.slots : I.slots; return [L, i]; },
   putItem(d, to) {
-    const G = this.G, I = G.inv, f = d.from, it = this.at(f) ?? (f.startsWith('new:') ? d.it : null); if (!it) return; const worn = f[0] === 'a' || f[0] === 'c', box = (s) => s[0] === 'b' || s[0] === 'x';
+    if (this.benchOn() && ('tr'.includes(d.from[0]) || 'tr'.includes(to[0]))) return this.tDrop(d, to); const G = this.G, I = G.inv, f = d.from, it = this.at(f) ?? (f.startsWith('new:') ? d.it : null); if (!it) return; const worn = f[0] === 'a' || f[0] === 'c', box = (s) => s[0] === 'b' || s[0] === 'x';
     if (f.startsWith('new:')) { if (box(to)) { const [L, i] = this.place1(to); L[i] = { k: it.k, n: it.n }; this.took = it.k; I.changed(); G.sfx('pickup', null, 0.6); } return; }
     if (worn) { if (!box(to)) return; const [L, i] = this.place1(to), was = L[i]; if (was) return this.toast('Drag it to an empty slot'); if (f[0] === 'a') I.armor[f.slice(1)] = null; else I.charms[+f[1]] = null; L[i] = { k: it.k, n: 1 }; G.player.hp = Math.min(G.player.hp, G.player.maxHp); I.changed(); return G.sfx('pickup', null, 0.6); }
     const [A, i] = this.place1(f), D = ITEMS[it.k];
@@ -50,7 +50,7 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
     I.changed(); G.sfx('pickup', null, 0.6);
   },
   toss(d) {
-    const G = this.G, I = G.inv, f = d.from; if (f.startsWith('new:')) return; const it = this.at(f); if (!it) return; let n = 1; if (f[0] === 'a') I.armor[f.slice(1)] = null; else if (f[0] === 'c') I.charms[+f[1]] = null; else { const [L, i] = this.place1(f); n = d.half ? Math.ceil(it.n / 2) : it.n; const r = it.n - n; L[i] = r > 0 ? { ...it, n: r } : null; }
+    const G = this.G, I = G.inv, f = d.from; if (f.startsWith('new:') || (this.benchOn() && f[0] === 'r')) return; if (this.benchOn() && f[0] === 't') return this.tCut(+f.slice(1), d); const it = this.at(f); if (!it) return; let n = 1; if (f[0] === 'a') I.armor[f.slice(1)] = null; else if (f[0] === 'c') I.charms[+f[1]] = null; else { const [L, i] = this.place1(f); n = d.half ? Math.ceil(d.it.n / 2) : d.it.n; const r = it.n - n; L[i] = r > 0 ? { ...it, n: r } : null; }
     G.dropItem({ ...it, n }, G.player.dir()); G.player.hp = Math.min(G.player.hp, G.player.maxHp); I.changed(); G.sfx('pickup', null, 0.7, 0.7);
   },
   // ---- moving the buttons. Saved apart for a screen held sideways and upright, in shares of the screen, so it fits any device
