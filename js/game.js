@@ -38,8 +38,8 @@ export class Game {
     this.canvas = canvas; this.B = B; this.lv = new T.Vector4(0, 0, 0, 1); this.opts = { ...OPTS, ...Save.prefs.get('opts', {}) }; this.R = new Renderer(canvas); this.audio = new Audio(); this.audio.set(this.opts.vol, this.opts.music);
     this.mobs = []; this.shots = []; this.drops = []; this.rings = new Set(); this.waves = []; this.wells = []; this.timers = []; this.trial = null; this.parts = new Particles(this.R); this.state = 'title'; this.stop = 0; this.shakeAmt = 0; this.hurtAmt = 0; this.under = 0; this.gateT = 0; this.specials = new Map(); this.decay = []; this.diff = DIFFS.normal; this.clock = 90; this.dim = 0; this.player = null; this.fpsN = 0; this.fpsT = 0; this.capDyn = 1; this.flat = 0; this.tryDn = null;
     this.ui = new UI(this); this.input = new Input(this); this.setOpts(); this.R.resize(innerWidth, innerHeight, true); addEventListener('resize', () => this.R.resize(innerWidth, innerHeight, true));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.audio.hush(); if (this.player && !this.dying) { this.ui.open('pause'); this.save(); } } else this.last = performance.now(); }); addEventListener('pagehide', () => this.save());
-    this.last = performance.now(); this.backdrop(); requestAnimationFrame((t) => this.frame(t)); Save.cloud.init().then((ok) => ok && this.ui.worlds?.());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.audio.hush(); if (this.player && !this.dying) { this.cloudT = 0; if (this.ui.panel === 'backup') this.save(); else this.ui.open('pause'); } } else this.last = performance.now(); }); addEventListener('pagehide', () => this.save());
+    this.last = performance.now(); this.backdrop(); requestAnimationFrame((t) => this.frame(t)); Save.cloud.connect(() => { this.ui.worlds?.(); if (this.state === 'play') this.cloudT = 0; });
   }
   get playing() { return this.state === 'play' && !this.ui.panel && !this.dying; }
   setOpts(o = {}) { Object.assign(this.opts, o); Save.prefs.set('opts', this.opts); if (this.R.qKey !== this.opts.quality) { this.R.dyn = 1; this.capDyn = 1; this.flat = 0; this.tryDn = null; this.R.setQuality(this.opts.quality); } this.R.gamma = this.opts.gamma ?? 1; this.R.glow = this.opts.glow ?? 1; this.audio.set(this.opts.vol, this.opts.music); this.input.sens = this.opts.sens; document.documentElement.style.setProperty('--drop', (this.opts.drop ?? 0) + 'px'); if (this.world) this.world.view = this.viewDist(); }
@@ -55,6 +55,8 @@ export class Game {
     this.begin({ id, name: name.trim() || 'New Realm', seed: n, diff, hardcore: mode === 'creative' ? false : hardcore, mode, v: 3, created: Date.now(), savedAt: 0, time: 0, level: 1 }, null, []);
   }
   async load(id) { this.ui.loading('Reading the world'); try { const w = await Save.loadWorld(id); if (!w.meta || !w.state) throw Error('missing'); this.begin(w.meta, w.state, w.chunks); } catch (e) { console.warn(e); this.ui.title(); this.ui.toast('This world could not be opened'); } }
+  // the page was replaced by a newer one: what it carried over counts, if the device has nothing newer
+  async carry(d) { try { const l = (await Save.listLocal()).find((q) => q.id === d.world); if (d.w && !(l?.savedAt >= d.w.meta.savedAt)) await Save.saveWorld(d.w.meta, d.w.state, d.w.chunks.map(([k, v]) => [k, Uint32Array.from(v)])).catch(() => {}); } catch (e) { console.warn(e); } return this.load(d.world); }
   begin(meta, st, chunks) { this.host = null; this.redMoon = 0;
     this.setScope(0); this.player?.free(); this.meta = meta; this.diff = DIFFS[meta.diff] ?? DIFFS.normal; st = st ? structuredClone(st) : {}; this.clock = st.clock ?? 90; this.log = { got: {}, kills: {}, bosses: {}, stat: {}, done: {}, spent: {}, open: {}, ways: [], gates: {}, seen: {}, ...(st.log ?? {}) }; const four = (o) => ({ 0: {}, 1: {}, 2: {}, 3: {}, 4: {}, ...(o ?? {}) }); this.tlive = {}; this.hunter = null; if (!this.log.far) { for (const k in this.log.terrors ?? {}) if (!this.log.terrors[k]?.dead) delete this.log.terrors[k]; this.log.far = 1; } /* before 1.4 a Terror could be stuck on the compass: they all start afresh once */ this.crops = four(st.crops); this.chests = four(st.chests); this.log.mythMax ??= 0; this.atlas = new Atlas(st.map); this.codexInit();
     this.edits = { 0: new Map(), 1: new Map(), 2: new Map(), 3: new Map(), 4: new Map() }; this.dirty = new Set(); for (const [k, v] of chunks) { const [d, c] = k.split('|'), m = new Map(); for (let i = 0; i < v.length; i += 2) m.set(v[i], v[i + 1]); this.edits[d].set(c, m); }
@@ -73,11 +75,17 @@ export class Game {
     return structuredClone({ player: p, inv: this.inv.json(), log: this.log, clock: this.clock, crops: this.crops, chests: this.chests, dim: this.dim, map: this.atlas.json() });
   }
   chunkRec(k) { const [d, c] = k.split('|'), m = this.edits[d].get(c), a = new Uint32Array(m.size * 2); let i = 0; for (const [x, v] of m) { a[i++] = x; a[i++] = v; } return [k, a]; }
+  everyChunk() { const all = []; for (const d of [0, 1, 2, 3, 4]) for (const k of this.edits[d].keys()) all.push(this.chunkRec(d + '|' + k)); return all; }
   async save(cloudNow) {
-    if (!this.player || this.state !== 'play' || this.player.dead) return; const st = this.snapshot(), ch = [...this.dirty].map((k) => this.chunkRec(k)); this.dirty.clear(); this.saveT = 0;
-    try { await Save.saveWorld({ ...this.meta }, st, ch); } catch (e) { console.warn('save failed', e); for (const [k] of ch) this.dirty.add(k); if (!this.warned) { this.warned = true; this.ui.toast('Saving failed on this device. Free some storage.'); } }
-    if (cloudNow || this.cloudT <= 0) { this.cloudT = 300; const all = []; for (const d of [0, 1, 2, 3, 4]) for (const k of this.edits[d].keys()) all.push(this.chunkRec(d + '|' + k)); const p = Save.cloud.push({ ...this.meta }, st, all); if (cloudNow) await Promise.race([p, new Promise((r) => setTimeout(r, 6000))]); }
+    if (!this.player || this.state !== 'play' || this.player.dead) return false; this.saveT = 0; let st, ch, meta, ok = false; try { st = this.snapshot(); ch = [...this.dirty].map((k) => this.chunkRec(k)); meta = { ...this.meta }; } catch (e) { console.warn('save failed', e); Save.status.fail = e.message; this.saveBad(); return false; } this.dirty.clear();
+    // the big copy goes to the spare and to the account, so one broken place never costs you the world
+    const whole = cloudNow || this.cloudT <= 0, all = whole ? this.everyChunk() : null; if (whole) this.cloudT = 75;
+    try { await Save.saveWorld(meta, st, ch); ok = true; } catch (e) { console.warn('save failed', e); for (const [k] of ch) this.dirty.add(k); }
+    if (whole || !ok) try { const s = await Save.wrap(meta, st, all ?? this.everyChunk()); if (this.gone === meta.id) return false; if (Save.putSpare(meta, s)) ok = true; const p = Save.cloud.push(meta, s); if (cloudNow || !ok) ok = (await Promise.race([p, new Promise((r) => setTimeout(() => r(false), 9000))])) || ok; } catch (e) { console.warn('spare copy failed', e); }
+    if (!ok && Date.now() - Save.status.cloud < 180000) ok = true; if (!ok) this.saveBad(); return ok;
   }
+  // never quietly: say it at once, and again every two minutes
+  saveBad() { const t = performance.now(); if (t < (this.badT ?? 0) || ['pause', 'backup'].includes(this.ui.panel)) return; this.badT = t + 120000; this.ui.toast('Your world is NOT being saved here. Open Pause, then Save and backup'); }
 
   // ---- main loop
   frame(now) {
@@ -114,7 +122,7 @@ export class Game {
   }
   setDyn(n) { if (Math.abs(n - (this.R.dyn ?? 1)) > 0.02) { this.R.dyn = n; this.R.resize(innerWidth, innerHeight, true); } }
   sim(dt, raw) {
-    const P = this.player, W = this.world; if (!this.creative || !this.opts.stopclock) this.clock += dt; this.meta.time = (this.meta.time ?? 0) + dt; this.saveT += dt; this.cloudT -= dt; if (this.saveT > 30 && !this.boss) this.save(); this.gateCd -= dt; this.hurtAmt = Math.max(0, this.hurtAmt - raw * 2.2); this.shakeAmt = Math.max(0, this.shakeAmt - raw * 2.4);
+    const P = this.player, W = this.world; if (!this.creative || !this.opts.stopclock) this.clock += dt; this.meta.time = (this.meta.time ?? 0) + dt; this.saveT += dt; this.cloudT -= dt; if (this.saveT > (this.boss ? 40 : 12)) this.save(); this.gateCd -= dt; this.hurtAmt = Math.max(0, this.hurtAmt - raw * 2.2); this.shakeAmt = Math.max(0, this.shakeAmt - raw * 2.4);
     P.update(dt, this.input); if (!P.dead && P.ground && !W.block(Math.floor(P.x), Math.floor(P.y), Math.floor(P.z)).liquid && (this.dim !== 2 || W.block(Math.floor(P.x), Math.floor(P.y - 0.5), Math.floor(P.z)).solid)) this.safe = { x: P.x, y: P.y, z: P.z };
     if (P.venom > 0) { P.venom -= dt; this.hurtRaw((3 + P.maxHp * 0.012) * dt, 'venom', true); } if (P.burn > 0) { P.burn -= dt; this.hurtRaw((4 + P.maxHp * 0.02) * dt * Math.max(0.1, 1 - P.fx('fire')), 'fire', true); if (Math.random() < dt * 20) this.parts.add(P.x + Math.random() - 0.5, P.y + Math.random() * 1.6, P.z + Math.random() - 0.5, 0, 1.5, 0, 0.09, 0.6, [1, 0.5, 0.1], 1, -2); }
     this.look = R3.set(0, 0, -1).applyQuaternion(this.R.cam.quaternion); this.tick = (this.tick ?? 0) + 1;
@@ -161,7 +169,7 @@ export class Game {
   hurtRaw(d, cause, cont) { const P = this.player; if (P.dead || this.god || this.creative || !(d > 0)) return; P.hp -= d; this.hurtAmt = Math.min(1, this.hurtAmt + (cont ? d * 0.02 : 0.6)); if (!cont) { this.shake(0.4); this.sfx('hurt', null, 0.7); } if (P.hp <= 0 && (cause === 'void' || !this.rise())) this.die({ fall: 'A long fall', lava: 'Molten rock', drown: 'Drowning', cactus: 'A cactus', venom: 'Venom', fire: 'Fire', void: 'The long drop' }[cause] ?? null); }
   knock(dx, dz, f) { const P = this.player, l = Math.hypot(dx, dz) || 1; P.vx += (dx / l) * f; P.vz += (dz / l) * f; if (P.ground) P.vy = Math.max(P.vy, f * 0.35); }
   die(by) {
-    const P = this.player; if (this.dying) return; if (P.ride) P.dismount(); P.gliding = false; P.pull = null; P.hp = 0; this.dying = true; this.input.reset(); P.lock = null; P.atk = null; P.venom = P.burn = P.hex = 0; P.regenT = 0; this.sfx('dead'); this.log.stat.deaths = (this.log.stat.deaths ?? 0) + 1; let lost = 0; if (!this.diff.keep && P.echoes > 0) { const s = this.safe ?? P; lost = P.echoes; P.stain = { x: s.x, y: s.y, z: s.z, dim: this.dim, n: P.echoes }; P.echoes = 0; } if (this.meta.hardcore) { Save.dropLocal(this.meta.id); Save.cloud.drop(this.meta.id).catch(() => {}); } setTimeout(() => this.ui.death(by, lost, this.meta.hardcore), 1500);
+    const P = this.player; if (this.dying) return; if (P.ride) P.dismount(); P.gliding = false; P.pull = null; P.hp = 0; this.dying = true; this.input.reset(); P.lock = null; P.atk = null; P.venom = P.burn = P.hex = 0; P.regenT = 0; this.sfx('dead'); this.log.stat.deaths = (this.log.stat.deaths ?? 0) + 1; let lost = 0; if (!this.diff.keep && P.echoes > 0) { const s = this.safe ?? P; lost = P.echoes; P.stain = { x: s.x, y: s.y, z: s.z, dim: this.dim, n: P.echoes }; P.echoes = 0; } if (this.meta.hardcore) { this.gone = this.meta.id; Save.dropLocal(this.meta.id); Save.cloud.drop(this.meta.id).catch(() => {}); } setTimeout(() => this.ui.death(by, lost, this.meta.hardcore), 1500);
   }
   // the bed wins over any waystone, as long as it still stands
   get wake() { const b = this.log.bed; return b ? { ...b, x: b.x + 0.5, z: b.z + 0.5, bed: b } : this.player.spawn; }

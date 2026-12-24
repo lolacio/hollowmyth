@@ -60,7 +60,7 @@ Then open http://localhost:8000 in a browser with WebGL 2.
 
 ## Saves
 
-Worlds are saved in the browser you play in, so clearing that site's data deletes them. The cloud backup only works in the claude.ai version of the game.
+The game saves every few seconds in the browser you play in, and keeps a spare copy there. The claude.ai version also saves to your account. Clearing the site's data deletes the copies on the device. Pause, then Save and backup shows where your world is saved and gives you a backup code you can keep and load anywhere.
 
 ## Where things are
 
