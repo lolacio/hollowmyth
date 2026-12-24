@@ -6,6 +6,7 @@ import { BLOCKS, B, H } from './blocks.js';
 import { STRUCTS } from './structures.js';
 import { BIOMES } from './worldgen.js';
 import { TERROR_DIM } from './horde.js';
+import { pinName } from './marks.js';
 
 export const MAXTRACK = 6, TCOL = ['#ff9b52', '#e58cff', '#a8f06a', '#6ad0ff', '#ff8fa8', '#f4f0e0'];
 const DIM_OF = (i) => (i < 11 ? 0 : i < 15 ? 1 : i < 19 ? 2 : i < 23 ? 3 : 4), BX = Object.fromEntries(BIOMES.map((b, i) => [b.key, i]));
@@ -43,7 +44,7 @@ export const nm = (k) => GROUP_NAMES[k] ?? ITEMS[k].name;
 
 const C = {
   // ---- the record of what you have found
-  codexInit() { const L = this.log; L.beasts ??= {}; L.places ??= {}; for (const d of [0, 1, 2, 3, 4]) L.places[d] ??= {}; L.trk = (L.trk ?? []).filter((t) => (t.t === 'mob' ? MOBS[t.k] : t.t === 'item' ? ITEMS[t.k] : t.t === 'place' ? STRUCTS[t.k] : t.t === 'land' ? t.k in BX : true)); L.pins ??= []; this.trkR = {}; this.trkN = 0; this.bioC = {}; },
+  codexInit() { const L = this.log; L.beasts ??= {}; L.places ??= {}; for (const d of [0, 1, 2, 3, 4]) L.places[d] ??= {}; L.trk = (L.trk ?? []).filter((t) => (t.t === 'mob' ? MOBS[t.k] : t.t === 'item' ? ITEMS[t.k] : t.t === 'place' ? STRUCTS[t.k] : t.t === 'land' ? t.k in BX : true)); L.pins ??= []; L.areas ??= []; this.areaIn = null; this.areaT = 0; this.trkR = {}; this.trkN = 0; this.bioC = {}; },
   found(t, k) { const L = this.log; if (t === 'mob') return !!(L.beasts[k] || L.kills[k] || L.bosses[k] || (MOBS[k].folk && L.met?.[MOBS[k].folk])); if (t === 'land') return !!L.seen[k]; if (t === 'item') return !!L.got[k]; if (t === 'place') return (k === 'waystone' && L.ways.length > 0) || [0, 1, 2, 3, 4].some((d) => Object.keys(L.places[d]).some((q) => L.places[d][q] && q.startsWith(k + '@'))) || (DWELL[k] ?? '').split(' ').some((m) => m && (L.bosses[m] || (MOBS[m].elite && L.kills[m]))); return true; },
   // once a second: creatures in view and places close by go into the index
   look1() {
@@ -56,7 +57,7 @@ const C = {
   tracking(id) { return this.log.trk.find((t) => this.tid(t) === id); },
   trackToggle(id) { const L = this.log, i = L.trk.findIndex((t) => this.tid(t) === id); if (i >= 0) { L.trk.splice(i, 1); delete this.trkR[id]; this.ui.mdirty = 1; return false; } if (L.trk.length >= MAXTRACK) { this.ui.toast(`You can track ${MAXTRACK} things at once. Stop one of them first.`); return null; } const j = id.indexOf(':'), t = { t: id.slice(0, j), k: id.slice(j + 1), c: TCOL.findIndex((_, q) => !L.trk.some((x) => x.c === q)) }; L.trk.push(t); this.trkR[id] = this.resolve(t); this.ui.mdirty = 1; return true; },
   trackNext(id) { const t = this.tracking(id), r = this.trkR[id]; if (!t || !r?.key) return; (t.skip ??= []).push(r.key); if (t.skip.length > 30) t.skip.shift(); this.trkR[id] = this.resolve(t); this.ui.mdirty = 1; },
-  tname(t) { if (t.t === 'mob') return MOBS[t.k].name.split(',')[0]; if (t.t === 'item') return ITEMS[t.k].name; if (t.t === 'place') return STRUCTS[t.k].name; if (t.t === 'land') return landName(t.k); if (t.t === 'site') return STRUCTS[t.k.split('|')[1].split('@')[0]].name; const p = this.log.pins.find((q) => q.id === t.k); return p?.n || 'Marker'; },
+  tname(t) { if (t.t === 'mob') return MOBS[t.k].name.split(',')[0]; if (t.t === 'item') return ITEMS[t.k].name; if (t.t === 'place') return STRUCTS[t.k].name; if (t.t === 'land') return landName(t.k); if (t.t === 'site') return STRUCTS[t.k.split('|')[1].split('@')[0]].name; const p = this.log.pins.find((q) => q.id === t.k); return p ? pinName(p) : 'Waypoint'; },
   // a thing you can make is a shopping list: what it takes, and what you carry
   needs(k) { const r = recipeOf(k); return r && Object.entries(r.inp).map(([i, n]) => ({ k: i, n, have: Math.min(n, this.inv.count(i)), at: r.at })); },
   isList(k) { const s = SRC[k]; return !!recipeOf(k) && (k.endsWith('_ingot') || k === 'stick' || !s.blocks.length && !(ITEMS[k].kind === 'mat' && s.mobs.length)); },

@@ -27,7 +27,7 @@ export const DIFFS = {
   hard: { name: 'Veteran', desc: 'Enemies hit 50% harder and last longer. Very little healing without your flask.', dmg: 1.5, hp: 1.25, ai: 1.15, parry: 0.2, stam: 1, iframe: 0.36, warn: 1, heal: 0.25, cap: 11, sight: 1.15 },
   brutal: { name: 'Brutal', desc: 'For soulslike veterans. More than double damage, faster and more relentless enemies, tight parries, no attack glow, no natural healing.', dmg: 2.2, hp: 1.45, ai: 1.35, parry: 0.16, stam: 1.15, iframe: 0.32, warn: 0, heal: 0, cap: 14, sight: 1.3 },
 };
-const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, crowd: 1, drop: 0, invert: false, fps: false, view: 0, spawns: true, hostile: true, gamma: 1, glow: 1, run: false, stopclock: false, flyspeed: 1 };
+const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, signs: true, crowd: 1, drop: 0, invert: false, fps: false, view: 0, spawns: true, hostile: true, gamma: 1, glow: 1, run: false, stopclock: false, flyspeed: 1 };
 
 export class Game {
   constructor(canvas) {
