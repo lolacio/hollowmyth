@@ -18,7 +18,7 @@ function def(key, name, o = {}) {
     shape: o.shape ?? 'cube', solid: o.solid ?? true, cutout: !!o.cutout, light: o.light ?? null,
     hard: o.hard ?? 1, tool: o.tool ?? null, tier: o.tier ?? 0, drop: o.drop === undefined ? key : o.drop,
     wave: o.wave ?? 0, liquid: !!o.liquid, use: o.use ?? null, xp: o.xp ?? 0, snd: o.snd ?? 'stone', rot: !!o.rot,
-    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null, boxes: o.boxes ?? null, climb: !!o.climb, ward: o.ward ?? null, tough: o.tough ?? 1,
+    box: o.box ?? null, hidden: !!o.hidden, cat: o.cat ?? 'block', item: null, repl: !!o.repl, glow: !!o.glow, extra: o.extra ?? null, boxes: o.boxes ?? null, climb: !!o.climb, ward: o.ward ?? null, tough: o.tough ?? 1, lean: o.lean ?? -1,
   };
   b.opaque = o.opaque ?? (b.solid && b.shape === 'cube' && !b.cutout);
   BLOCKS.push(b); B[key] = id;
@@ -232,6 +232,15 @@ export const bedId = (head, d) => B['bed' + (head ? '_head' : '') + (d ? '_' + d
 // what falls from the sky
 def('meteor_rock', 'Meteor Rock', { hard: 3.2, tool: 'pickaxe', tier: 1, rot: true, light: [4, 2, 0] });
 def('skyiron_ore', 'Skyiron Ore', { hard: 4, tool: 'pickaxe', tier: 2, drop: ['skyiron_lump', 1, 2], extra: ['star_glass', 0, 1], light: [5, 9, 14], xp: 12, glow: true });
+
+// a torch on a wall. HANG[d]: 0 the wall is north of it, 1 east, 2 south, 3 west
+export const HANG = [0, 1, 2, 3].map((d) => def('torch_wall_' + d, 'Torch', { t: 'torch', shape: 'box', box: [[6, 3, 0, 10, 14, 6], [10, 3, 6, 16, 14, 10], [6, 3, 10, 10, 14, 16], [0, 3, 6, 6, 14, 10]][d], solid: false, hard: 0.05, light: [14, 9, 4], snd: 'wood', glow: true, drop: 'torch', hidden: true, lean: d }));
+export const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const holdsSide = (b, d) => b.solid && b.use !== 'door' && (!b.box || (b.boxes ?? [b.box]).some((q) => (d === 0 ? q[5] === 16 : d === 1 ? q[0] === 0 : d === 2 ? q[2] === 0 : q[3] === 16) && q[1] < 5 && q[4] > 7 && (d & 1 ? q[2] < 8 && q[5] > 8 : q[0] < 8 && q[3] > 8)));
+const holdsTop = (b) => b.solid && b.use !== 'door' && (!b.box || (b.boxes ?? [b.box]).some((q) => q[4] === 16 && q[0] < 9 && q[3] > 7 && q[2] < 9 && q[5] > 7));
+// what carries a torch: 4 the ground, 0 to 3 a wall, -1 nothing. at(i, j, k) reads a block next to it, want is the wall you tapped
+export const torchHold = (at, want = -1) => (want >= 0 && holdsSide(at(SIDES[want][0], 0, SIDES[want][1]), want) ? want : holdsTop(at(0, -1, 0)) ? 4 : [0, 1, 2, 3].find((d) => holdsSide(at(SIDES[d][0], 0, SIDES[d][1]), d)) ?? -1);
+export const isTorch = (b) => b.key === 'torch' || b.lean >= 0;
 
 export const boxesOf = (b) => b.boxes ?? (b.box ? [b.box] : null);
 

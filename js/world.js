@@ -1,5 +1,5 @@
 // Chunk streaming, block access, collisions, ray casts.
-import { BLOCKS, B, H, chunkKey, cidx } from './blocks.js';
+import { BLOCKS, B, H, chunkKey, cidx, torchHold, HANG } from './blocks.js';
 import { WorldGen } from './worldgen.js';
 
 // Far chunks are kept folded up (runs of equal blocks) and unfold on their own when anything reads them.
@@ -133,7 +133,7 @@ export class World {
     for (let i = 0; i < 200 && t <= max; i++) {
       const id = this.get(x, y, z);
       if (id > 0) {
-        const b = BLOCKS[id];
+        let b = BLOCKS[id]; if (id === B.torch) { const q = torchHold((i, j, k) => this.block(x + i, y + j, z + k)); if (q >= 0 && q < 4) b = BLOCKS[HANG[q]]; }
         if (b.box) { let h = null; for (const q of b.boxes ?? [b.box]) { const r = rayBox(o, d, x, y, z, q); if (r && (!h || r.t < h.t)) h = r; } if (h && h.t <= max) return { x, y, z, nx: h.n[0], ny: h.n[1], nz: h.n[2], id, d: h.t }; }
         else if (!b.liquid || liquids) return { x, y, z, nx: n[0], ny: n[1], nz: n[2], id, d: t };
       }

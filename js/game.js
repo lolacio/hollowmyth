@@ -1,7 +1,7 @@
 // The game itself: owns the world, the hero, every creature and all the rules between them.
 import { Renderer, QUALITY, T } from './render.js';
 import { World } from './world.js';
-import { BLOCKS, B, SEA, H, DOORS, BEDS, STEP } from './blocks.js';
+import { BLOCKS, B, SEA, H, DOORS, BEDS, STEP, torchHold, isTorch, SIDES } from './blocks.js';
 import { BIOMES, DIMS } from './worldgen.js';
 import { STRUCTS } from './structures.js';
 import { ITEMS, FUEL } from './items.js';
@@ -64,7 +64,7 @@ export class Game {
     this.inv = new Inventory(st.inv); this.inv.free = this.creative; document.body.classList.toggle('creative', this.creative); this.inv.onAdd = (k, n) => { if (!this.creative) this.log.got[k] = (this.log.got[k] ?? 0) + n; if (this.isList(k) && this.tracking('item:' + k)) { this.trackToggle('item:' + k); this.ui.note(`You have it: ${ITEMS[k].name}`); } }; this.inv.changed = () => (this.ui.stale = true); this.fresh = !st.player; this.player = new Player(this, st.player); document.body.classList.toggle('flying', !!this.player.flying); this.dim = st.dim ?? 0; this.dying = false; this.ui.reset(); this.saveT = 0; this.cloudT = 60; this.enter(this.dim, null);
   }
   enter(dim, arrive) {
-    this.clear(); this.dim = dim; this.world = new World(this.R, this.meta.seed, dim, this.edits[dim], (s) => this.special(s), this.meta.avoid ?? ''); this.world.view = this.viewDist(); this.world.edited = (k) => this.dirty.add(dim + '|' + k); this.world.placed = (x, y, z, id, old) => { if (BLOCKS[id].ward || BLOCKS[old].ward) this.wardAt(x, y, z, id); }; this.wardsInit(); this.world.onDrop = (c) => { for (const s of c.specials ?? []) this.specials.delete(s.k + s.x + ',' + s.y + ',' + s.z); }; this.state = 'load'; this.arrive = arrive; this.loadT = 0; this.ui.loading(DIMS[dim].name); this.gateCd = 3; this.player.lock = null;
+    this.clear(); this.dim = dim; this.world = new World(this.R, this.meta.seed, dim, this.edits[dim], (s) => this.special(s), this.meta.avoid ?? ''); this.world.view = this.viewDist(); this.world.edited = (k) => this.dirty.add(dim + '|' + k); this.world.placed = (x, y, z, id, old) => { if (BLOCKS[id].ward || BLOCKS[old].ward) this.wardAt(x, y, z, id); if (BLOCKS[old].solid) this.torchFall(x, y, z); }; this.wardsInit(); this.world.onDrop = (c) => { for (const s of c.specials ?? []) this.specials.delete(s.k + s.x + ',' + s.y + ',' + s.z); }; this.state = 'load'; this.arrive = arrive; this.loadT = 0; this.ui.loading(DIMS[dim].name); this.gateCd = 3; this.player.lock = null;
     if (this.fresh) { const s = this.world.gen.spawnPoint(); this.player.x = s[0] + 0.5; this.player.z = s[2] + 0.5; this.player.y = s[1] + 1; this.home = s; } else this.home = this.world.gen.spawnPoint(); this.input.reset(); this.R.exposure = 1; this.t1 = 9;
   }
   quit() { return this.save(true).then(() => { this.player?.free(); this.player = null; this.state = 'title'; this.backdrop(); this.ui.title(); }); }
@@ -253,6 +253,8 @@ export class Game {
     const up = W.block(x, y + 1, z); if (up.shape === 'cross' && !up.solid && !up.hidden) this.breakBlock(x, y + 1, z, true); for (const [i, k, d] of [[0, 1, 0], [-1, 0, 1], [0, -1, 2], [1, 0, 3]]) { const l = W.block(x + i, y, z + k); if (l.climb && l.key === 'ladder' + (d ? '_' + d : '')) this.breakBlock(x + i, y, z + k, true); }
     if (b.key.endsWith('_log') && !this.creative) { S.logs = (S.logs ?? 0) + 1; if (this.player.def?.tool === 'axe') this.fell(x, y, z, b); else this.rot(x, y, z); }
   }
+  // the block that carried a torch is gone: the torch comes off, whoever broke the block
+  torchFall(x, y, z) { const W = this.world, at = (X, Z, Y) => { const b = W.block(X, Y, Z); if (!isTorch(b)) return; const q = torchHold((i, j, k) => W.block(X + i, Y + j, Z + k), b.lean); if (b.lean < 0 ? q < 0 : q !== b.lean) this.breakBlock(X, Y, Z, true); }; at(x, z, y + 1); for (const [i, k] of SIDES) at(x + i, z + k, y); }
   leafDrop(x, y, z) { const r = Math.random(), k = r < 0.05 ? 'stick' : r < 0.075 ? 'berries' : null; if (k) this.drops.push(new Drop(this, k, 1, x + 0.5, y + 0.3, z + 0.5)); }
   fell(x, y, z, b) { const W = this.world, q = [[x, y, z]], seen = new Set([x + ',' + y + ',' + z]), logs = []; while (q.length && logs.length < 60) { const [a, c, d] = q.shift(); for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) for (let j = 0; j < 2; j++) { const X = a + i, Y = c + j, Z = d + k, s = X + ',' + Y + ',' + Z; if (seen.has(s)) continue; seen.add(s); if (W.get(X, Y, Z) === b.id) { logs.push([X, Y, Z]); q.push([X, Y, Z]); } } } logs.forEach(([a, c, d], i) => { W.set(a, c, d, 0); if (i % 3 === 0) this.parts.burst(a + 0.5, c + 0.5, d + 0.5, blockColor(b, texPx), 6, 2, 0.1); }); if (logs.length) { this.log.stat.logs += logs.length; this.drops.push(new Drop(this, itemKey(b), logs.length, x + 0.5, y + 0.8, z + 0.5)); this.shake(0.15); } const top = logs.reduce((m, l) => (l[1] > m[1] ? l : m), [x, y, z]); this.rot(...top); }
   // a tree knocked over by something huge comes down whole: nothing is left hanging in the air

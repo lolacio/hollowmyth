@@ -1,6 +1,6 @@
 // Turns a chunk plus its 8 neighbours into packed vertex data with smooth sky light,
 // coloured block light and corner shading. Runs in workers.
-import { BLOCKS, H } from './blocks.js';
+import { BLOCKS, B, H, torchHold, SIDES } from './blocks.js';
 import { hash2 } from './noise.js';
 
 const N = BLOCKS.length;
@@ -97,6 +97,7 @@ function corner(i, f, c, n) {           // i = cell in front of the face
   sk[n] = s; ao[n] = oa && ob ? 0 : 3 - oa - ob - od;
   lv[n] = Math.round(r * m) | (Math.round(g * m) << 5) | (Math.round(bl * m) << 10) | (Math.round(s * m) << 15);
 }
+const TORCH = B.torch, STICK = [[7, 0, 7, 9, 10, 9]], ZERO = [0, 0];
 const pk = (x, y, z, a) => (x | (y << 9) | (z << 21) | (a << 30)) >>> 0;
 
 export function mesh(chunks, cx, cz) {
@@ -144,17 +145,19 @@ export function mesh(chunks, cx, cz) {
           for (let c = 0; c < 4; c++) { const p = f.c[c], uv = UV[c]; out.push(pk((x + p[0]) * 16, y * 16 + p[1] * hy, (z + p[2]) * 16, 3), w1, (l | (uv[0] << 20) | (uv[1] << 25)) >>> 0); }
         }
       } else if (sh === 4) {
-        const l0 = cell(i);
-        for (const bx of b.boxes ?? [b.box]) for (let q = 0; q < 6; q++) {
+        const l0 = cell(i); let ln = b.lean; if (id === TORCH) { ln = torchHold((a, u, c) => BLOCKS[R[i + a * DX + u * DY + c * DZ]]); if (ln > 3) ln = -1; } // an old torch left in the air hangs on the wall beside it
+        const tilt = ln >= 0, [wx, wz] = tilt ? SIDES[ln] : ZERO;
+        for (const bx of tilt ? STICK : b.boxes ?? [b.box]) for (let q = 0; q < 6; q++) {
           const f = F[q], j = i + f.n;
-          const flush = q === 0 ? bx[3] === 16 : q === 1 ? bx[0] === 0 : q === 2 ? bx[4] === 16 : q === 3 ? bx[1] === 0 : q === 4 ? bx[5] === 16 : bx[2] === 0;
+          const flush = !tilt && (q === 0 ? bx[3] === 16 : q === 1 ? bx[0] === 0 : q === 2 ? bx[4] === 16 : q === 3 ? bx[1] === 0 : q === 4 ? bx[5] === 16 : bx[2] === 0);
           if (flush && (OPAQUE[R[j]] || (R[j] === id && q !== 2 && q !== 3 && !b.boxes))) continue;
           let l = l0; if (flush || (q === 2 && !OPAQUE[R[j]])) { const m = cell(j); l = Math.max(l & 31, m & 31) | (Math.max((l >> 5) & 31, (m >> 5) & 31) << 5) | (Math.max((l >> 10) & 31, (m >> 10) & 31) << 10) | (Math.max((l >> 15) & 31, (m >> 15) & 31) << 15); }
           const out = l >> 15 ? LITB : DARK, w1 = (b.layers[f.t] | (f.k << 10)) >>> 0;
           for (let c = 0; c < 4; c++) {
             const p = f.c[c], X = p[0] ? bx[3] : bx[0], Y = p[1] ? bx[4] : bx[1], Z = p[2] ? bx[5] : bx[2];
-            const U = q < 2 ? (q === 0 ? 16 - Z : Z) : q === 5 ? 16 - X : X, V = q === 2 || q === 3 ? Z : 16 - Y;
-            out.push(pk(x * 16 + X, y * 16 + Y, z * 16 + Z, 3), w1, (l | (U << 20) | (V << 25)) >>> 0);
+            const U = q < 2 ? (q === 0 ? 16 - Z : Z) : q === 5 ? 16 - X : X, V = q === 2 || q === 3 ? (tilt && q === 3 ? Z + 5 : Z) : 16 - Y;
+            const o = Y ? 3 : 7; // foot against the wall, flame leaning out
+            out.push(tilt ? pk(x * 16 + X + wx * o, y * 16 + Y + 3, z * 16 + Z + wz * o, 3) : pk(x * 16 + X, y * 16 + Y, z * 16 + Z, 3), w1, (l | (U << 20) | (V << 25)) >>> 0);
           }
         }
       }

@@ -2,7 +2,7 @@
 import { PALS } from './pals.js';
 import { MOBS } from './mobs.js';
 import { T } from './render.js';
-import { BLOCKS, B, H, blockBox, TURN, DOORS, doorId, BEDS, STEP, bedId } from './blocks.js';
+import { BLOCKS, B, H, blockBox, TURN, DOORS, doorId, BEDS, STEP, bedId, torchHold, HANG } from './blocks.js';
 import { SPEC, specCost } from './specials.js';
 import { ITEMS, TIERS, CLASSES, BUFFS, SETS, SPELLS } from './items.js';
 import { heroModel, getModel, getItemGeo, Rig } from './models.js';
@@ -153,6 +153,7 @@ export class Player {
     if (d.kind === 'armor' || d.kind === 'charm') return G.equip(this.sel); if (d.kind === 'use') return G.useItem(this.sel); if (d.kind === 'egg') return G.hatch(d.mob); if (d.kind === 'quest') { if (t && BLOCKS[t.id].key === 'altar') return; return G.ui.toast(d.desc); }
     if (d.kind === 'block' && t) { const r = BLOCKS[t.id].repl; const x = t.x + (r ? 0 : t.nx), y = t.y + (r ? 0 : t.ny), z = t.z + (r ? 0 : t.nz), nb = BLOCKS[d.block], old = W.block(x, y, z); if (!old.repl || y < 1 || y >= H - 1) return; const q = blockBox(nb); if (nb.solid) { const hit = (e) => e.x + e.w / 2 > x + q[0] && e.x - e.w / 2 < x + q[3] && e.y + e.h > y + q[1] + 0.01 && e.y < y + q[4] - 0.01 && e.z + e.w / 2 > z + q[2] && e.z - e.w / 2 < z + q[5]; if (hit(this) || G.mobs.some((m) => !m.dead && hit(m))) return; } if (nb.shape === 'cross' && !W.block(x, y - 1, z).solid) return;
       let id = nb.id; const f = Math.abs(Math.sin(this.yaw)) > Math.abs(Math.cos(this.yaw)) ? (Math.sin(this.yaw) > 0 ? 3 : 1) : Math.cos(this.yaw) > 0 ? 0 : 2; // 0 north, 1 east, 2 south, 3 west
+      if (nb.key === 'torch') { const q = torchHold((i, j, k) => W.block(x + i, y + j, z + k), r || t.ny ? -1 : t.nx ? (t.nx > 0 ? 3 : 1) : t.nz > 0 ? 0 : 2); if (q < 0) return G.ui.toast('A torch needs a wall or the ground to hold it'); if (q < 4) id = HANG[q]; }
       if (TURN[id]) { let q = f; if (nb.climb) { if (!r && !t.ny) q = t.nx ? (t.nx > 0 ? 3 : 1) : t.nz > 0 ? 0 : 2; const [a, c] = [[0, -1], [1, 0], [0, 1], [-1, 0]][q]; if (!W.block(x + a, y, z + c).solid) return G.ui.toast('A ladder needs a wall behind it'); } id = TURN[id][q]; }
       if (DOORS[id]) { if (!W.block(x, y - 1, z).solid || !W.block(x, y + 1, z).repl) return G.ui.toast('A door needs a floor and two free blocks'); const ax = f & 1, k = DOORS[id].k; id = doorId(k, ax, 0, 0); W.set(x, y + 1, z, doorId(k, ax, 0, 1)); }
       if (BEDS[id]) { const [a, c] = STEP[f], hx = x + a, hz = z + c; if (!W.block(x, y - 1, z).solid || !W.block(hx, y - 1, hz).solid || !W.block(hx, y, hz).repl) return G.ui.toast('A bed needs two free blocks on flat ground'); if (Math.abs(this.x - hx - 0.5) < 0.8 && Math.abs(this.z - hz - 0.5) < 0.8 && Math.abs(this.y - y) < 1) return; id = bedId(0, f); W.set(hx, y, hz, bedId(1, f)); }

@@ -33,7 +33,7 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - Stamina, dodge rolls, parries, lock-on, healing flasks, and echoes you drop when you die
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
 - Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block and item, and a spawn egg for each of the 215 creatures and bosses
-- A real 3x3 crafting table with drag and drop, and a recipe book you can search
+- A real 3x3 crafting table with drag and drop, a recipe book you can search, and a Show recipes button on every item
 - 659 items, 384 recipes, and weapon upgrades to +20
 - A 95-page illustrated guide inside the game, sorted into sections, with a 25-part walkthrough from the first log to the last boss
 
