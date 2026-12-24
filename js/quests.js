@@ -75,6 +75,8 @@ export const QUESTS = [
   { id: 'ares', t: 'Fell Ares', d: 'Through the great doors and into the sand. He gets faster as he bleeds.', page: 'aeonyx', ok: (G) => boss(G, 'ares') },
   { id: 'medusa', t: 'Fell Medusa', d: 'When her eyes begin to glow, turn your back. Sword arm first, curiosity later.', page: 'aeonyx', ok: (G) => boss(G, 'medusa') },
   { id: 'poseidon', t: 'Fell Poseidon', d: 'When the tide comes in, the water steals your stamina. Five shoals stay dry.', page: 'aeonyx', ok: (G) => boss(G, 'poseidon') },
+  { id: 'twins', t: 'Fell Apollo and Artemis', d: 'At noon, stand in the shadow of a pillar. When he has burned out he comes down to earth.', page: 'aeonyx', ok: (G) => boss(G, 'apollo') && boss(G, 'artemis') },
+  { id: 'athena', t: 'Fell Athena', d: 'Her armour turns almost everything. Parry her, or strike while she recovers. Never strike the raised shield.', page: 'aeonyx', ok: (G) => boss(G, 'athena') },
   { id: 'hunter', at: 20, ch: 'The Hunt: Terrors', t: 'Fell your first Terror', d: 'Twelve named horrors walk the realms. A skull on your compass means one is close. Come back when you are ready.', page: 'terrors', ok: (G) => terrors(G) >= 1 },
   { id: 'hollowhorn', at: 22, t: 'Hunt Hollowhorn', d: 'He walks the woods of the Verdant Realm at the edge of your sight. His antlers make the first piece of a king’s armour.', page: 'terrors', ok: (G) => boss(G, 'hollowhorn') },
   { id: 'hunter4', at: 34, t: 'Fell four different Terrors', d: 'Five roam the Verdant Realm, two Emberdeep, two Skyreach, two the Hollow and one The Unwritten.', page: 'terrors', ok: (G) => terrors(G) >= 4 },

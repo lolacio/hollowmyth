@@ -23,7 +23,7 @@ export class Mob {
     this.state = 'idle'; this.think = 0; this.walk = 0; this.sp = 0; this.cds = {}; this.cool = 0.6; this.poise = 0; this.flash = 0; this.fx = {}; this.age = 0; this.phase = 1; this.home = o.home ?? null; this.fade = D.boss ? 0 : 1; this.t = Math.random() * 9; this.owner = o.owner ?? null; this.strafe = 1; this.aggro = false; this.seen = 0; this.o = o;
   }
   get dead() { return this.state === 'dead'; }
-  get fury() { return this.D.rage ? 1 + this.D.rage * (1 - this.hp / this.maxHp) : 1; }
+  get fury() { return (this.D.rage ? 1 + this.D.rage * (1 - this.hp / this.maxHp) : 1) * (this.wrath ? 1.18 : 1); }
   // who it is fighting: the hero, unless a rival has its attention
   get target() { const f = this.foe; if (f && (f.dead || f.gone)) this.foe = null; return this.foe ?? this.G.player; }
   harm(P, dmg, o) { if (this.o.ghost) dmg *= 0.4; return P === this.G.player ? this.G.hitPlayer(dmg, this, o) : P.struck(dmg, this, o); }

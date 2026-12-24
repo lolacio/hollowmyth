@@ -1,9 +1,9 @@
 // The numbers of Olympus: what stands in the arenas of the gods, how it fights and what it leaves behind. Data only.
 import { FIRE, BONE, BOLT } from './shot.js';
-import { A, J, P, two, duel, smash, stab, jump, cast, erupt, breath, rush, spin, wave, call, blink, pounce, ram, WAVE } from './horde.js';
+import { A, J, P, two, duel, smash, stab, jump, cast, erupt, breath, rush, spin, wave, call, blink, pounce, ram, bite, WAVE } from './horde.js';
 
-const QUILL = P([1, 0.75, 0.35], 27, 0.14, { arrow: 1, grav: 1.5 }), ICHOR = P([1, 0.62, 0.15], 16, 0.42, { fx: 'fire' }), SLAG = P([1, 0.5, 0.12], 15, 0.5, { grav: 9, fx: 'fire', blast: 2.4 }), DREAD = P([0.65, 0.42, 1], 14, 0.32, { home: 1.2, fx: 'void' }), WARSPEAR = P([1, 0.42, 0.14], 30, 0.3, { arrow: 1, fx: 'fire' }), STING = P([0.7, 1, 0.25], 31, 0.17, { arrow: 1, grav: 1, fx: 'venom' }), VENOM = P([0.6, 1, 0.2], 16, 0.4, { grav: 7, fx: 'venom', blast: 2.6 }), JAVELIN = P([0.5, 1, 0.95], 28, 0.26, { arrow: 1, fx: 'frost' }), SONG = P([1, 0.6, 0.75], 11, 0.34, { home: 1.9, fx: 'void' }), WATER = P([0.35, 0.9, 1], 17, 0.5, { fx: 'frost', blast: 2.2 }), BOULDER = P([0.85, 0.6, 0.3], 19, 0.9, { grav: 11, blast: 4.2 });
-const RED = [1, 0.3, 0.12], GOLD = [1, 0.72, 0.25], VIO = [0.65, 0.42, 1], GRN = [0.62, 1, 0.25], SEA = [0.35, 0.95, 1], CORAL = [1, 0.55, 0.42];
+const QUILL = P([1, 0.75, 0.35], 27, 0.14, { arrow: 1, grav: 1.5 }), ICHOR = P([1, 0.62, 0.15], 16, 0.42, { fx: 'fire' }), SLAG = P([1, 0.5, 0.12], 15, 0.5, { grav: 9, fx: 'fire', blast: 2.4 }), DREAD = P([0.65, 0.42, 1], 14, 0.32, { home: 1.2, fx: 'void' }), WARSPEAR = P([1, 0.42, 0.14], 30, 0.3, { arrow: 1, fx: 'fire' }), STING = P([0.7, 1, 0.25], 31, 0.17, { arrow: 1, grav: 1, fx: 'venom' }), VENOM = P([0.6, 1, 0.2], 16, 0.4, { grav: 7, fx: 'venom', blast: 2.6 }), JAVELIN = P([0.5, 1, 0.95], 28, 0.26, { arrow: 1, fx: 'frost' }), SONG = P([1, 0.6, 0.75], 11, 0.34, { home: 1.9, fx: 'void' }), SUNRAY = P([1, 0.75, 0.2], 30, 0.24, { arrow: 1, fx: 'fire' }), SUNBALL = P([1, 0.6, 0.12], 13, 0.6, { home: 0.8, fx: 'fire', blast: 3 }), MOONRAY = P([0.7, 0.88, 1], 34, 0.18, { arrow: 1 }), THREAD = P([1, 0.86, 0.45], 20, 0.24, { arrow: 1 }), PLUME = P([1, 0.95, 0.8], 24, 0.18, { arrow: 1 }), WATER = P([0.35, 0.9, 1], 17, 0.5, { fx: 'frost', blast: 2.2 }), BOULDER = P([0.85, 0.6, 0.3], 19, 0.9, { grav: 11, blast: 4.2 });
+const RED = [1, 0.3, 0.12], GOLD = [1, 0.72, 0.25], VIO = [0.65, 0.42, 1], GRN = [0.62, 1, 0.25], SEA = [0.35, 0.95, 1], CORAL = [1, 0.55, 0.42], SUN = [1, 0.72, 0.2], MOON = [0.66, 0.84, 1], WIT = [0.55, 0.8, 1];
 // key: [name, anim, scale, width, height, hp, speed, damage, poise, echoes, options, attacks]
 const S = {
   // ---- the Bronze Gate
@@ -28,6 +28,18 @@ const S = {
   siren: ['Siren', 'fly', 1.14, 1.1, 2.2, 2900, 7, 540, 60, 500, { fly: 1, keep: 9, fx: 'void', col: CORAL }, J(cast(SONG, 3, 0.4, 2.6), erupt(3, 1.8, 'void', { cd: 6 }), jump(4, 12, 2, { cd: 6 }))],
   hippokampos: ['Hippokampos', 'quad', 1.3, 1.6, 2.9, 6800, 7.8, 640, 220, 900, { armor: 0.1, fx: 'frost', col: SEA }, J(ram(23, { np: 1 }), breath(9, 0.76, 'frost', { cd: 6 }), wave(SEA, 1, { cd: 5 }, 'frost', 'pounce'))],
   scylla: ['Scylla', 'hydra', 1.5, 3.4, 5, 26000, 4.4, 820, 640, 4800, { elite: 1, armor: 0.14, fx: 'frost', col: CORAL, title: 'She takes one man for every mouth' }, J([A('bite', 'melee', [0, 6.6], [0.42, 0.16, 0.3], 1, { reach: 7.4, chain: 0 })], cast(WATER, 5, 0.34, 4), breath(12, 0.6, 'frost', { cd: 7 }), smash(6, { ring: 15, cd: 6 }, 'pounce'), call('siren', 2, { cd: 34 }))],
+  // ---- the Temple of Sun and Moon
+  heliast: ['Priest of the Sun', 'human', 1.12, 0.9, 2.4, 3400, 3.8, 620, 90, 620, { keep: 13, fx: 'fire', col: SUN }, J(cast(SUNBALL, 1, 0, 2.6), erupt(4, 1.8, 'fire', { cd: 6 }), duel(3.4, 0.8))],
+  huntress: ['Huntress of the Moon', 'human', 1.08, 0.8, 2.3, 3200, 6.4, 580, 90, 600, { keep: 11, col: MOON }, J(cast(MOONRAY, 1, 0, 1.4, { r: [3, 60] }, 'shoot'), cast(MOONRAY, 3, 0.2, 5, { r: [3, 60] }, 'shoot'), two(3.4, 0.8), blink({ cd: 8 }))],
+  ceryneia: ['Golden Hind', 'quad', 1.24, 1.5, 3, 7600, 8.4, 700, 240, 1000, { armor: 0.08, col: SUN }, J(ram(25, { np: 1 }), [A('bite', 'melee', [0, 3.4], [0.4, 0.14, 0.45], 0.9, { reach: 3.8 })], jump(7, 22, 3.4, { np: 1, cd: 5, ring: 8 }, 'pounce'))],
+  python: ['Python', 'naga', 2, 2.3, 4.2, 27000, 6, 900, 640, 5200, { elite: 1, armor: 0.16, fx: 'fire', col: SUN, title: 'He guarded Delphi before anyone asked him not to' }, J([A('bite', 'melee', [0, 6], [0.5, 0.16, 0.4], 1.1, { reach: 6.8, chain: 0 })], breath(13, 0.66, 'fire', { cd: 6 }), ram(20, { np: 1 }), spin(7, 1.8, { cd: 7 }), erupt(9, 2.2, 'fire', { cd: 9 }))],
+  orion: ['Orion', 'human', 2, 1.7, 4.4, 28000, 5.2, 920, 680, 5400, { elite: 1, armor: 0.12, col: MOON, title: 'The Hunter. She loved him, and it did not help' }, J(duel(6.4, 1.1), smash(5.4, { ring: 14 }), jump(8, 26, 5, { np: 1, ring: 16, cd: 6 }), stab(5, 16, 22, { cd: 3 }), cast(MOONRAY, 5, 0.3, 6, {}, 'shoot'))],
+  // ---- the Great Parthenon
+  palladion: ['Palladion', 'human', 1.24, 1, 2.6, 5200, 4.4, 700, 280, 720, { guard: 0.44, armor: 0.24, col: WIT }, J(stab(0, 8, 13, { cd: 1.4 }), duel(4.2, 0.9), smash(3.2, { cd: 6, ring: 8 }))],
+  loomling: ['Weaver of Fate', 'spider', 1.3, 1.7, 1.7, 3600, 7, 620, 110, 660, { fx: 'venom', col: [1, 0.85, 0.45] }, J(bite(3.4), cast(THREAD, 3, 0.3, 3), jump(4, 14, 2.6, { cd: 4 }, 'pounce'))],
+  strix: ['Strix', 'wing', 1.2, 1.4, 1.8, 3400, 9, 600, 80, 680, { fly: 1, keep: 8, col: WIT }, J(cast(PLUME, 5, 0.36, 3), ram(20, { np: 0, cd: 4 }), bite(3.2))],
+  arachne: ['Arachne', 'spider', 2.1, 3.4, 4, 32000, 6.6, 980, 640, 6400, { elite: 1, armor: 0.14, fx: 'venom', col: [0.8, 0.55, 1], title: 'She won the contest. That was the mistake' }, J(two(6, 1.4), cast(THREAD, 9, 0.7, 3), jump(6, 24, 5, { np: 1, ring: 14, cd: 5 }, 'pounce'), erupt(9, 2.2, 'venom', { cd: 8 }), call('loomling', 3, { cd: 34 }))],
+  pallas: ['Pallas the Giant', 'human', 2.3, 2.3, 5, 36000, 4.2, 1080, 900, 6600, { elite: 1, armor: 0.24, col: [1, 0.6, 0.3], title: 'She wears his name. He would like it back' }, J(smash(7, { ring: 18, cd: 3 }), duel(7.4, 1.5), spin(8, 1.8, { cd: 7 }), jump(8, 28, 6, { np: 1, ring: 20, cd: 7 }))],
 };
 const B = {
   talos: ['Talos', 'human', 6.4, 5, 13.4, 90000, 4.6, 820, 900, 60000, { armor: 0.3, title: 'The bronze giant who was only ever told to wait', big: 1, slow: 1, fx: 'fire', col: GOLD, phases: [0.66, 0.33], weak: { bone: 'shinR', at: [0, 0.9, 0.4], r: 2.4, k: 3.3, say: 'The nail in his heel' } },
@@ -42,6 +54,13 @@ const B = {
   poseidon: ['Poseidon', 'human', 2.7, 2, 5.6, 240000, 5.4, 1200, 760, 190000, { armor: 0.24, title: 'Earth-shaker. The sea stands up', fx: 'frost', col: SEA, phases: [0.7, 0.35], flood: 34 },
     J([A('thrust', 'melee', [0, 9], [0.6, 0.18, 0.24], 1, { reach: 9.4, arc: 0.55, lunge: 10, chain: 1 }), A('sweepR', 'melee', [0, 8.6], [0.42, 0.18, 0.2], 0.95, { reach: 9.4, arc: -0.25, chain: 2 }), A('overhead', 'slam', [0, 9], [0.8, 0.14, 0.9], 1.4, { rad: 5.4, np: 1, ring: 20 })], stab(8, 22, 26, { reach: 9, cd: 4, t: [0.6, 0.24, 0.6] }), smash(6, { ring: 24, cd: 5 }), wave(SEA, 5, { cd: 4, r: [5, 60], spread: 0.36 }, 'frost'), cast(WATER, 5, 0.3, 5, { r: [7, 60] }),
       [A('roar', 'pull', [4, 24], [1, 1.7, 0.8], 1.3, { reach: 24, rad: 5.4, cd: 13, np: 1, ph: 2 })], [A('roar', 'erupt', [0, 60], [1.1, 0.3, 0.5], 1.1, { cd: 9, n: 15, rad: 2.6, ph: 2, fx: 'frost' })], jump(9, 34, 6.5, { np: 1, ring: 26, cd: 10, ph: 2 }), wave(SEA, 11, { cd: 8, r: [0, 60], spread: 0.571, ph: 3 }, 'frost', 'roar'), call('hippokampos', 1, { cd: 44, ph: 3 }))],
+  apollo: ['Apollo', 'human', 2, 1.6, 4.2, 150000, 7, 1250, 520, 120000, { armor: 0.14, title: 'The Sun, with nothing in front of it', fx: 'fire', col: SUN, phases: [0.6, 0.3], fly: 1, keep: 13 },
+    J(cast(SUNRAY, 1, 0, 1.2, { r: [4, 60], t: [0.6, 0.14, 0.4] }, 'shoot'), cast(SUNRAY, 7, 0.5, 4, { r: [4, 60] }, 'shoot'), cast(SUNBALL, 3, 0.7, 6, { r: [4, 60] }), [A('cast', 'erupt', [0, 60], [1, 0.3, 0.5], 1, { cd: 8, n: 12, rad: 2.4, fx: 'fire' })], rush(24, 6, 30, { np: 1, cd: 7 }), breath(16, 0.7, 'fire', { cd: 9, ph: 2 }))],
+  artemis: ['Artemis', 'human', 1.9, 1.5, 4, 150000, 8, 1200, 480, 120000, { armor: 0.12, title: 'The Moon, and everything that hunts by it', col: MOON, phases: [0.6, 0.3], keep: 6 },
+    J(two(5.4, 1.1), duel(5.4, 1.1), cast(MOONRAY, 1, 0, 1.6, { r: [6, 60], t: [0.55, 0.12, 0.35] }, 'shoot'), cast(MOONRAY, 5, 0.26, 4, { r: [6, 60] }, 'shoot'), jump(6, 26, 4, { np: 1, cd: 5 }), blink({ cd: 7, then: 0, abs: 1 }), [A('shoot', 'erupt', [0, 60], [0.9, 0.3, 0.4], 1, { cd: 8, n: 11, rad: 2, fx: 'frost' })], stab(6, 18, 28, { reach: 6, cd: 3 }), call('huntress', 2, { cd: 40, ph: 3 }))],
+  athena: ['Athena', 'human', 2.3, 1.8, 5, 380000, 5.6, 1450, 720, 260000, { armor: 0.1, title: 'She has already seen how this ends', col: WIT, phases: [0.66, 0.33], aegis: 0.72 },
+    J([A('thrust', 'melee', [0, 7.6], [0.5, 0.16, 0.16], 0.9, { reach: 8.4, arc: 0.4, lunge: 9, chain: 1 }), A('sweepR', 'melee', [0, 7], [0.36, 0.16, 0.16], 0.9, { reach: 8, arc: -0.2, chain: 2 }), A('sweepL', 'melee', [0, 7], [0.32, 0.16, 0.16], 0.9, { reach: 8, arc: -0.2, chain: 3 }), A('thrust', 'melee', [0, 7.6], [0.62, 0.16, 0.8], 1.2, { reach: 8.8, arc: 0.4, lunge: 16 })],
+      [A('overhead', 'melee', [0, 7.4], [0.75, 0.16, 0.7], 1.3, { reach: 8, arc: 0.2 })], [A('sweepR', 'melee', [0, 7], [0.42, 0.16, 0.12], 0.8, { reach: 8, arc: -0.2, chain: 1 }), A('sweepR', 'melee', [0, 7], [0.24, 0.16, 0.7], 1, { reach: 8, arc: -0.2 })], stab(7, 26, 34, { reach: 8, cd: 4, t: [0.65, 0.24, 0.6] }), wave(WIT, 3, { cd: 6, r: [7, 60] }), [A('cast', 'erupt', [0, 60], [1, 0.3, 0.5], 1.1, { cd: 10, n: 14, rad: 2.2, ph: 2, rain: 1 })], jump(8, 32, 6, { np: 1, ring: 22, cd: 9, ph: 2 }), call('strix', 2, { cd: 38, ph: 3 }))],
 };
 // who comes in which arena: [creature, weight, first wave], and the minis of every fifth wave
 export const ARENAS = {
@@ -49,6 +68,8 @@ export const ARENAS = {
   ares: { mobs: [['spartoi', 3, 1], ['myrmidon', 2.4, 2], ['war_centaur', 1.2, 4]], minis: ['deimos', 'phobos'], boss: 'ares', kleos: 1.3 },
   medusa: { mobs: [['petrified', 3, 1], ['lamia', 2.4, 2], ['chrysaor', 1, 4]], minis: ['stheno', 'euryale'], boss: 'medusa', kleos: 1.7 },
   poseidon: { mobs: [['triton', 3, 1], ['siren', 2, 2], ['hippokampos', 1.1, 4]], minis: ['scylla'], boss: 'poseidon', kleos: 2.1 },
+  apollo: { mobs: [['heliast', 2.2, 1], ['huntress', 2.6, 1], ['ceryneia', 1.2, 4]], minis: ['python', 'orion'], boss: 'apollo', twin: 'artemis', duo: 'Apollo and Artemis', kleos: 2.6 },
+  athena: { mobs: [['palladion', 3, 1], ['loomling', 2, 2], ['strix', 1.6, 3]], minis: ['arachne', 'pallas'], boss: 'athena', kleos: 3.1 },
 };
 export const OLYMPIANS = [...Object.keys(S), ...Object.keys(B)];
 export function addOlympians(M) {
