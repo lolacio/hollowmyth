@@ -1,6 +1,7 @@
 // Every creature: stats, drops, attacks. Data only.
 import { FIRE, ICE, BONE, SPIT, SOUL, BOLT, GALE, SUN, VOID, LASH, BILE, HEX } from './shot.js';
 import { addHorde } from './horde.js';
+import { addOlympians } from './olympians.js';
 import { addNightMobs } from './night.js';
 import { addSwarm } from './swarm.js';
 // attack: p pose, k kind, r [min,max] range, t [windup, active, recover] seconds, d damage multiplier,
@@ -95,4 +96,4 @@ export const SPAWNS = {
   sky: { skymeadow: [['zephyr', 2], ['griffling', 1.4]], auricgrove: [['storm_sentinel', 2], ['griffling', 1]], stormcrags: [['zephyr', 4], ['storm_sentinel', 1.5]], cloudsea: [['zephyr', 1]] }, skyDay: { skymeadow: [['skyray', 3], ['steed', 0.5]], auricgrove: [['skyray', 2]], stormcrags: [['skyray', 2]], cloudsea: [['skyray', 4]] },
   hollow: { bonewastes: [['bonehound', 3], ['shade', 2], ['watcher_eye', 1]], gloomwood: [['shade', 4], ['gloomcrawler', 1.4], ['bonehound', 1]], titangrave: [['bonehound', 2], ['watcher_eye', 2], ['gloomcrawler', 1]], shatterdark: [['watcher_eye', 3], ['shade', 2]] }, hollowCave: [['gloomcrawler', 3], ['shade', 2]],
 };
-addHorde(MOBS, SPAWNS); addSwarm(MOBS, SPAWNS); addNightMobs(MOBS);
+addHorde(MOBS, SPAWNS); addSwarm(MOBS, SPAWNS); addNightMobs(MOBS); addOlympians(MOBS);
