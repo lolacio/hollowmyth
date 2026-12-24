@@ -22,12 +22,13 @@ export const SUITS = {
   phoenix: { name: 'Phoenix', def: 66, pal: '7a1408 e0480c ffa52a fff2b0', glow: 0.9, pieces: ['Ember Crest', 'Wing Cuirass', 'Flame Greaves', 'Talon Boots'] },
   astral: { name: 'Astral', def: 76, pal: '1a1c58 3f48b0 9aa8ff fff4c0', glow: 0.9, pieces: ['Star Helm', 'Orbit Cuirass', 'Comet Greaves', 'Void Boots'] },
   firstmyth: { name: 'First Myth', def: 90, pal: '14101e 3a3058 f0b428 ffffff', glow: 1, pieces: ['Mask', 'Mantle', 'Greaves', 'Sabatons'] },
+  olympian: { name: 'Olympian', god: 1, def: 100, pal: '8a6414 d8a030 fff2d0 9ad8ff', glow: 1, pieces: ['Crown', 'Aegis', 'Greaves', 'Winged Sandals'] },
 };
 export const METALS = ['copper', 'iron', 'moonsilver', 'runegold', 'emberite', 'giantsteel', 'stormsteel', 'umbrite', 'aeonite'];
 // wearing all four pieces of one metal
 export const SETS = { copper: [{ speed: 0.05 }, 'Move 5% faster'], iron: [{ hp: 15 }, '+15 health'], moonsilver: [{ focus: 25 }, '+25 focus'], runegold: [{ echo: 0.15 }, '+15% echoes'], emberite: [{ fire: 0.4 }, 'Fire hurts 40% less'], giantsteel: [{ hp: 50 }, '+50 health'], stormsteel: [{ speed: 0.08, focus: 40 }, 'Move 8% faster, +40 focus'], umbrite: [{ dmg: 0.12, hp: 40 }, '+12% damage, +40 health'],
   aeonite: [{ dmg: 0.12, spell: 0.12, hp: 70 }, '+12% damage and spell damage, +70 health'], wildking: [{ speed: 0.12, dmg: 0.08, regen: 0.9 }, 'Move 12% faster, +8% damage, and slowly regrow health'], tidelord: [{ breath: 1, stam: 0.3, hp: 45 }, 'Breathe under water, stamina returns 30% faster, +45 health'],
-  phoenix: [{ fire: 0.85, rebirth: 1, hp: 40 }, 'Fire hurts 85% less, +40 health, and once every 5 minutes death lets you go'], astral: [{ focus: 80, spell: 0.3, air: 1, fall: 1 }, '+80 focus, +30% spell damage, jump once more in mid-air, and never take fall damage'], firstmyth: [{ dmg: 0.2, spell: 0.2, hp: 100, fregen: 1, stam: 0.25 }, '+20% damage and spell damage, +100 health, focus and stamina return faster'] };
+  phoenix: [{ fire: 0.85, rebirth: 1, hp: 40 }, 'Fire hurts 85% less, +40 health, and once every 5 minutes death lets you go'], astral: [{ focus: 80, spell: 0.3, air: 1, fall: 1 }, '+80 focus, +30% spell damage, jump once more in mid-air, and never take fall damage'], firstmyth: [{ dmg: 0.2, spell: 0.2, hp: 100, fregen: 1, stam: 0.25 }, '+20% damage and spell damage, +100 health, focus and stamina return faster'], olympian: [{ dmg: 0.35, spell: 0.35, hp: 220, stam: 0.4, regen: 2, air: 1, fall: 1 }, '+35% damage and spell damage, +220 health that slowly regrows, stamina returns 40% faster, jump once more in mid-air, and never take fall damage'] };
 export const suitName = (k) => (TIERS[k] ?? SUITS[k]).name;
 // timed effects from potions and food. might and stamina are the two older ones.
 export const BUFFS = {
@@ -109,6 +110,7 @@ add('dewdrop', 'Worldtree Dewdrop', 'use', { desc: 'Drink to hold one more flask
 add('echo_stone', 'Echo Stone', 'use', { desc: 'Crush it to gain 150 echoes.', glow: 0.8 });
 add('recall_rune', 'Recall Rune', 'use', { desc: 'Returns you to your bed, or to your last waystone if you have none.', glow: 0.8, stack: 16 });
 add('glider', 'Griffon Glider', 'gadget', { stack: 1, desc: 'Keep it in your bag. Hold Jump while falling to glide.' }); add('hook', 'Storm Hook', 'gadget', { stack: 1, glow: 0.5, desc: 'Use it on a block up to 30 blocks away to be pulled there.' }); add('rod', 'Fishing Rod', 'gadget', { stack: 1, desc: 'Use it on water. Use it again the moment the float dips.' }); add('whistle', 'Steed Whistle', 'gadget', { stack: 1, glow: 0.3, desc: 'Calls your steed. Use it again, or dodge, to get off.' });
+add('sky_voice', 'Voice of the Sky', 'gadget', { stack: 1, glow: 1, god: 1, desc: 'Point at anything within 90 blocks and use it. Lightning strikes there. It needs 3 seconds to gather again.' });
 add('build_wand', 'Builder’s Wand', 'gadget', { stack: 1, glow: 0.8, creative: 1, desc: 'Fills a box of blocks. Use it on one corner, then the other. It places the block beside it in your hotbar, to the right.' });
 add('arrow', 'Arrow', 'ammo');
 add('bow', 'Hunting Bow', 'bow', { stack: 1, dmg: 11, pal: '6b4c2f 8a6641 a98654 c9a878', desc: 'Hold attack to draw, release to shoot. Uses arrows.' });
@@ -158,6 +160,7 @@ legend('orrery', 'Hand of Hours', 'greatsword', 72, '6a4210 b07a24 e8b850 a0e0ff
 legend('dreameater', 'Dreameater', 'scythe', 108, '2a0a24 5a1a48 a03a78 f090c0', 'devour', 'It is watching. Its charged blow drags foes in and feeds you their life.', { perk: 'leech' });
 legend('verdict', 'Seraph’s Verdict', 'greatsword', 116, 'b0a890 fbf8ee d8a030 fff2b0', 'judgement', 'Six wings and no mercy. Its charged blow calls pillars of light onto every foe near you.');
 legend('first_word', 'The First Word', 'greatsword', 150, '1a1238 4a3aa8 b8a8ff fff0a0', 'firstword', 'The word that began every legend, still ringing. Its charged blow does what all the others do.');
+legend('thunderbolt', 'The Thunderbolt', 'spear', 320, '1e3a8a 5a9aff c8ecff ffffff', 'skyfather', 'Forged by the cyclopes, thrown by Zeus, taken by you. Every hit leaps on, and its charged blow brings the whole sky down.', { god: 1, glow: 1 });
 legend('reckoning', 'Captain’s Reckoning', 'sword', 20, '3a5a5e 6a9294 e05a6a f0fffa', 'broadside', 'A drowned captain’s cutlass. Its charged blow fires a ghostly broadside.');
 legend('cinderkiss', 'Cinderkiss', 'dagger', 40, '1a0c0c 6a302a ff8a30 ffe080', 'cinders', 'Still hot from the first forge. Its charged thrust bursts into embers that seek your foes.', { perk: 'fire' });
 legend('zenith', 'Zenith', 'spear', 64, '3a50c0 7a9af8 e8b850 ffffff', 'starlance', 'Three small worlds circle its point. Its charged thrust throws a lance of starlight through everything.');

@@ -1,7 +1,7 @@
 // The saga: a guided line from the first tree to the Eclipse Queen. Each step can be checked, tracked on the compass, and opened in the guide.
 import { ITEMS, SUITS } from './items.js';
 import { MOBS } from './mobs.js';
-const ARMS = Object.values(ITEMS).filter((d) => d.relic && (d.kind === 'weapon' || d.kind === 'bow')).map((d) => d.key), relics = (G) => ARMS.filter((k) => G.log.got[k]).length, terrors = (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.terror).length;
+const ARMS = Object.values(ITEMS).filter((d) => d.relic && !d.god && (d.kind === 'weapon' || d.kind === 'bow')).map((d) => d.key), relics = (G) => ARMS.filter((k) => G.log.got[k]).length, terrors = (G) => Object.keys(G.log.bosses).filter((k) => MOBS[k]?.terror).length;
 const has = (G, ...k) => k.some((q) => G.log.got[q]);
 const arms = (G, m) => has(G, ...['sword', 'greatsword', 'spear', 'dagger', 'hammer', 'scythe', 'twinblades'].map((c) => m + '_' + c));
 const boss = (G, k) => !!G.log.bosses[k];
@@ -92,7 +92,7 @@ export const QUESTS = [
   { id: 'arms20', at: 42, t: 'Collect twenty legendary weapons', d: 'The Arsenal page of this guide says where each one comes from.', page: 'arsenal', ok: (G) => relics(G) >= 20 },
   { id: 'armsall', at: 57, t: 'Collect every legendary weapon', d: 'All ' + ARMS.length + ' of them.', page: 'arsenal', ok: (G) => relics(G) >= ARMS.length },
   { id: 'suit', at: 24, t: 'Wear a lost suit', d: 'Five suits of armour were made for kings and gods. Put on all four pieces of one.', page: 'suits', ok: (G) => Object.keys(SUITS).some((k) => ['helm', 'chest', 'legs', 'boots'].every((s) => G.inv.armor[s] === k + '_' + s)) },
-  { id: 'suits5', at: 55, t: 'Own all five lost suits', d: 'The Wild King, the Drowned King, the Phoenix, Astral, and the First Myth.', page: 'suits', ok: (G) => Object.keys(SUITS).every((k) => ['helm', 'chest', 'legs', 'boots'].every((s) => has(G, k + '_' + s))) },
+  { id: 'suits5', at: 55, t: 'Own all five lost suits', d: 'The Wild King, the Drowned King, the Phoenix, Astral, and the First Myth.', page: 'suits', ok: (G) => Object.keys(SUITS).filter((k) => !SUITS[k].god).every((k) => ['helm', 'chest', 'legs', 'boots'].every((s) => has(G, k + '_' + s))) },
   { id: 'trial', at: 26, ch: 'Epilogue: Myths', t: 'Clear 10 waves of a Trial Ring', d: 'Tap the stone in the middle of a Trial Ring, in any realm.', page: 'trials', track: 'trial', ok: (G) => Object.values(G.log.best ?? {}).some((n) => n >= 10) },
   { id: 'plus20', at: 48, t: 'Raise a weapon to +20', d: 'From +10 on, upgrades need myth essence. Trials, Myth bosses and champions of the deep realms give it.', page: 'upgrades', ok: (G) => G.inv.slots.some((s) => s?.lv >= 20) },
   { id: 'myth3', at: 60, t: 'Beat Nyxara on Myth 3', d: 'Choose a Myth at a waystone. Win on each one to unlock the next.', page: 'myth', track: 'ossuary', ok: (G) => (G.log.mythMax ?? 0) >= 4 },
