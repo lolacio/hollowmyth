@@ -28,7 +28,7 @@ function portrait(R, m, el, dt, hit) {
   g.setRenderTarget(P.rt); g.setClearColor(0, 0); g.clear(true, true, false); g.render(mesh, cam);
   L.set(lx, ly, lz, lw); m.rig.u.uRim.value = rim; mesh.visible = vis; vec.forEach((k, i) => U[k].value.copy(keep[i])); num.forEach((k, i) => (U[k].value = kn[i]));
   const col = D.col ?? (D.fire ? [1, 0.4, 0.12] : D.undead ? [0.35, 0.8, 0.85] : D.passive ? [0.5, 0.8, 0.35] : D.fx === 'venom' ? [0.5, 0.85, 0.25] : [0.75, 0.55, 0.32]); P.u.uCol.value.set(...col); P.u.uT.value = U.uTime.value; P.u.uHit.value = hit; P.u.uDead.value = m.dead ? 1 : 0; P.u.uA.value = P.rt.texture;
-  const k = R.W / R.cw, w = Math.round(b.width * k), h = Math.round(b.height * k); g.setRenderTarget(null); g.setViewport(Math.round(b.left * k), Math.round((R.ch - b.bottom) * k), w, h); R.fsq.material = P.mat; g.render(R.fsScene, R.fsCam); g.setViewport(0, 0, R.W, R.H);
+  const k = R.VW / R.cw, w = Math.round(b.width * k), h = Math.round(b.height * k); g.setRenderTarget(null); g.setViewport(Math.round(b.left * k), Math.round((R.ch - b.bottom) * k), w, h); R.fsq.material = P.mat; g.render(R.fsScene, R.fsCam); g.setViewport(0, 0, R.VW, R.VH);
 }
 
 export const extendFoe = (UI) => Object.assign(UI.prototype, {

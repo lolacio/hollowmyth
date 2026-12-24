@@ -27,7 +27,7 @@ export const DIFFS = {
   hard: { name: 'Veteran', desc: 'Enemies hit 50% harder and last longer. Very little healing without your flask.', dmg: 1.5, hp: 1.25, ai: 1.15, parry: 0.2, stam: 1, iframe: 0.36, warn: 1, heal: 0.25, cap: 11, sight: 1.15 },
   brutal: { name: 'Brutal', desc: 'For soulslike veterans. More than double damage, faster and more relentless enemies, tight parries, no attack glow, no natural healing.', dmg: 2.2, hp: 1.45, ai: 1.35, parry: 0.16, stam: 1.15, iframe: 0.32, warn: 0, heal: 0, cap: 14, sight: 1.3 },
 };
-const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, crowd: 1, drop: 0, invert: false, fps: false, view: 0, spawns: true, hostile: true, gamma: 1, run: false, stopclock: false, flyspeed: 1 };
+const OPTS = { quality: 'high', auto: true, sens: 1, fov: 72, vol: 0.8, music: 0.5, autojump: true, bob: true, lockcam: true, numbers: true, crowd: 1, drop: 0, invert: false, fps: false, view: 0, spawns: true, hostile: true, gamma: 1, glow: 1, run: false, stopclock: false, flyspeed: 1 };
 
 export class Game {
   constructor(canvas) {
@@ -38,7 +38,7 @@ export class Game {
     this.last = performance.now(); this.backdrop(); requestAnimationFrame((t) => this.frame(t)); Save.cloud.init().then((ok) => ok && this.ui.worlds?.());
   }
   get playing() { return this.state === 'play' && !this.ui.panel && !this.dying; }
-  setOpts(o = {}) { Object.assign(this.opts, o); Save.prefs.set('opts', this.opts); if (this.R.qKey !== this.opts.quality) { this.R.dyn = 1; this.capDyn = 1; this.flat = 0; this.tryDn = null; this.R.setQuality(this.opts.quality); } this.R.gamma = this.opts.gamma ?? 1; this.audio.set(this.opts.vol, this.opts.music); this.input.sens = this.opts.sens; document.documentElement.style.setProperty('--drop', (this.opts.drop ?? 0) + 'px'); if (this.world) this.world.view = this.viewDist(); }
+  setOpts(o = {}) { Object.assign(this.opts, o); Save.prefs.set('opts', this.opts); if (this.R.qKey !== this.opts.quality) { this.R.dyn = 1; this.capDyn = 1; this.flat = 0; this.tryDn = null; this.R.setQuality(this.opts.quality); } this.R.gamma = this.opts.gamma ?? 1; this.R.glow = this.opts.glow ?? 1; this.audio.set(this.opts.vol, this.opts.music); this.input.sens = this.opts.sens; document.documentElement.style.setProperty('--drop', (this.opts.drop ?? 0) + 'px'); if (this.world) this.world.view = this.viewDist(); }
   viewDist() { return this.opts.view || this.R.q.view; }
 
   // ---- worlds
@@ -98,7 +98,7 @@ export class Game {
     this.fpsN++; this.fpsT += raw; if (this.fpsT < 2) return;
     const ms = (this.fpsT / this.fpsN) * 1000; this.fps = 1000 / ms; this.fpsN = this.fpsT = 0;
     if (!this.opts.auto || this.state !== 'play' || document.hidden) { this.tryDn = null; return; }
-    const d = this.R.dyn ?? 1, MIN = 0.45; let n = d, t = this.tryDn;
+    const d = this.R.dyn ?? 1, MIN = 0.62; let n = d, t = this.tryDn;
     if (this.flat && ms < this.flat * 0.8) this.flat = 0;
     if (t) {
       if (ms < t.ms * 0.88) { this.capDyn = Math.min(this.capDyn, t.d * 0.96); this.tryDn = t = null; }

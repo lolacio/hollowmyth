@@ -33,7 +33,7 @@ vec3 applyFog(vec3 c,vec3 wp){
   vec3 v=wp-uCam; float l=length(v); vec3 d=v/max(l,.001);
   if(uUnder>1.5){ return mix(vec3(1.6,.36,.04),c,exp(-l*1.1)); }
   if(uUnder>.5){ float a=exp(-l*.055); vec3 w=vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4+.1*min(uDim,1.)); return mix(w,c*vec3(.62,.88,1.),a); }
-  l=max(l,.001); float hgt=exp(-max(wp.y-58.,0.)*.03); float f=1.-exp(-pow(l*uFogD*(.72+.75*hgt),1.7));
+  l=max(l,.001); float hgt=exp(-max(wp.y-58.,0.)*.03); float f=1.-exp(-pow(l*uFogD*(.78+.75*hgt),3.));
   return mix(c,fogCol(d),clamp(f,0.,1.));
 }`;
 
@@ -45,10 +45,12 @@ float pcf(sampler2DShadow m, vec3 p, float r, float rot){
   s+=texture(m,vec3(p.xy+R*vec2(-.91,.46)*r,p.z)); s+=texture(m,vec3(p.xy+R*vec2(-.38,.28)*r*.5,p.z)); s+=texture(m,vec3(p.xy+R*vec2(.79,.19)*r,p.z)); s+=texture(m,vec3(p.xy+R*vec2(.14,.98)*r,p.z));
   return s*.125;
 }
+float gPx=0.; // 1 on plain block faces: the shadow is worked out once per block pixel, so its edge is as crisp as the texture
 float shadow(vec3 wp, vec3 n){
   if(uShOn<.5) return 1.;
+  if(gPx>.5) wp=mix((floor(wp*16.)+.5)/16.,wp,step(.5,abs(n)));
   float nl=clamp(dot(n,uLightDir),0.,1.); float d=distance(wp,uCam);
-  float rot=hash12(gl_FragCoord.xy)*6.283;
+  float rot=gPx>.5?.6:hash12(gl_FragCoord.xy)*6.283;
   vec3 o=n*(1.-nl*.6);
   vec4 a=uSM0*vec4(wp+o*.045,1.); vec3 p=a.xyz*.5+.5; vec2 e=abs(a.xy);
   if(max(e.x,e.y)<.97&&p.z<1.) return pcf(uSh0,vec3(p.xy,p.z-.0004),uShTexel*1.7,rot);
@@ -93,7 +95,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 G, vec3 wp, vec4 lt, float ao, float em, float g
   vec3 c=uSunCol*dif*sh+amb*skyv*a;
   vec3 bl=lt.rgb*lt.rgb; vec3 blk=bl*(1.+bl*1.6)*1.55; blk*=vec3(1.,.93,.86);
   c+=blk*a*(.75+.25*N.y);
-  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:2.)*a;
+  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:2.)*(1.+.9*uCave)*a;
   c+=vec3(.16,.13,.1)*uHeld*exp(-distance(wp,uCam)*.32)*a*6.*max(dot(N,V)*.6+.4,0.);
   vec3 o=alb*c;
   if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(clamp(1.-dot(N,V),0.,1.),4.);
@@ -111,17 +113,17 @@ void main(){
   int kind=vF&3; vec2 uv=vUV; 
   if(kind==1) uv=(vN==2||vN==3?vW.xz:vec2(vN<2?vW.z:vW.x,-vW.y))*.5+vec2(sin(uTime*.12+vW.x*.2)*.5,uTime*.05);
   if(kind==2) uv=vec2(vN<2?vW.z:vW.x,vW.y)*.5+vec2(sin(uTime*.5+vW.y)*.25,uTime*.2);
-  vec4 t=texture(uTex,vec3(uv,float(vL)));
+  vec4 t=texture(uTex,vec3(uv,float(vL)),-.7);
   if(t.a<.42) discard;
   vec3 alb=t.rgb/max(t.a,.5); alb=pow(alb,vec3(2.2));
-  vec4 m=texture(uMat,vec3(uv,float(vL)));
+  vec4 m=texture(uMat,vec3(uv,float(vL)),-.7);
   vec3 G=NN[vN]; float dist=distance(vW,uCam);
-  vec3 nm=vec3((m.xy-.502)*2.,1.); nm.xy*=1.-smoothstep(14.,46.,dist); if((vF&16)!=0) nm=vec3(0,0,1);
+  vec3 nm=vec3((m.xy-.502)*2.,1.); nm.xy*=1.-smoothstep(28.,84.,dist); if((vF&16)!=0) nm=vec3(0,0,1);
   vec3 N=normalize(TT[vN]*nm.x+BT[vN]*nm.y+G);
   // slow colour drift so big fields never look tiled
   if(kind==0){ float v=nz(vW.xz*.0031)+nz(vW.xz*.013)*.5; alb*=.82+.26*v; }
   float sss=((vF&8)!=0?.75:0.)+((vF&16)!=0?.9:0.);
-  vec3 c=lit(alb,N,G,vW,vLt,vAO,m.z,m.w,sss);
+  gPx=(vF&24)==0?1.:0.; vec3 c=lit(alb,N,G,vW,vLt,vAO,m.z,m.w,sss);
   if(kind==1){ c=alb*(2.3+1.4*fbmN(vW.xz*.03+uTime*.006)); }
   if(kind==2){ c=alb*2.2+vec3(.35,.1,.8)*pow(max(1.-abs(sin(uTime+vW.y*3.)),0.),6.); }
   // caustics
@@ -271,30 +273,46 @@ void main(){
   float z=texture(uDepth,vUV).r; vec4 p=uInvVP*vec4(vec3(vUV,z)*2.-1.,1.); vec3 w=p.xyz/p.w; vec3 v=w-uCam; float l=min(length(v),72.); vec3 d=v/max(length(v),.0001);
   float j=hash12(gl_FragCoord.xy+fract(uTime)*61.); float acc=0.; const int N=14;
   for(int i=0;i<N;i++){ vec3 q=uCam+d*l*(float(i)+j)/float(N); vec4 a=uSM1*vec4(q,1.); vec3 s=a.xyz*.5+.5; float sh=max(abs(a.x),abs(a.y))<.98?texture(uSh1,vec3(s.xy,s.z-.001)):1.; acc+=sh*exp(-max(q.y-60.,0.)*.03); }
-  float g=max(dot(d,uLightDir),0.); float ph=.10+.9*pow(g,7.);
+  float g=max(dot(d,uLightDir),0.); float ph=.012+.8*pow(g,9.);
   oC=vec4(safe(uSunCol*acc/float(N)*ph*l/72.*uRayAmt),1.);
 }`;
 
 export const DOWN_FS = `precision highp float; uniform sampler2D uA; uniform vec2 uPx; uniform float uTh; in vec2 vUV; out vec4 o;
 vec3 S(vec2 u){ return min(max(vec3(0.),texture(uA,u).rgb),vec3(400.)); }
 void main(){ vec3 c=S(vUV)*.25; c+=(S(vUV+uPx*vec2(1,1))+S(vUV+uPx*vec2(-1,1))+S(vUV+uPx*vec2(1,-1))+S(vUV+uPx*vec2(-1,-1)))*.1875;
-  if(uTh>0.){ c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=max(l-uTh,0.)/max(l,.001); } o=vec4(c,1.); }`;
+  if(uTh>0.){ c=min(c,vec3(16.)); float l=max(c.r,max(c.g,c.b)),k=clamp(l-uTh*.75,0.,uTh*.5); k=k*k/(uTh+.001); c*=max(k,l-uTh)/max(l,.001); } o=vec4(c,1.); }`;
 export const UP_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uB; uniform vec2 uPx; uniform float uK; in vec2 vUV; out vec4 o;
 void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=texture(uA,vUV+uPx*vec2(i,j)).rgb*(i==0?2.:1.)*(j==0?2.:1.); o=vec4(texture(uB,vUV).rgb+c/16.*uK,1.); }`;
 
-export const FINAL_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uExp; uniform vec3 uFlash; uniform float uHurt; uniform float uDesat; uniform float uTime; uniform vec2 uRes; uniform float uWob; uniform float uGam; in vec2 vUV; out vec4 o;
+export const FINAL_FS = `precision highp float; uniform sampler2D uA; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uExp; uniform vec3 uFlash; uniform float uHurt; uniform float uDesat; uniform float uTime; uniform vec2 uRes; uniform float uWob; uniform float uGam; uniform float uGl; in vec2 vUV; out vec4 o;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){ vec2 uv=vUV; if(uWob>0.) uv+=vec2(sin(uv.y*22.+uTime*2.),cos(uv.x*18.+uTime*1.7))*.0025*uWob;
   vec3 c=max(vec3(0.),texture(uA,uv).rgb); vec2 p=1.5/uRes; vec3 r=(texture(uRays,uv+p*vec2(2,1)).rgb+texture(uRays,uv+p*vec2(-1,2)).rgb+texture(uRays,uv+p*vec2(-2,-1)).rgb+texture(uRays,uv+p*vec2(1,-2)).rgb)*.25;
-  c+=r; c=mix(c,texture(uBloom,uv).rgb*.27,.13); c*=uExp;
+  c+=r+texture(uBloom,uv).rgb*uGl; c*=uExp;
   c=aces(c*.52); c=pow(c,vec3(1./2.2));
   { float m=max(c.r,max(c.g,c.b)); c=min(vec3(1.),c*(pow(m+1e-4,1./uGam)/(m+1e-4))); }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.06*(1.-uDesat)); c=mix(c,c*c*(3.-2.*c),.35);
-  vec2 q=vUV-.5; float vg=dot(q,q); c*=1.-vg*.42; c=mix(c,vec3(.55,.02,.02),uHurt*smoothstep(.06,.5,vg)); c+=uFlash;
+  vec2 q=vUV-.5; float vg=dot(q,q); c*=1.-vg*.26; c=mix(c,vec3(.55,.02,.02),uHurt*smoothstep(.06,.5,vg)); c+=uFlash;
   float dn=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); o=vec4(c+(dn-.5)/255.,l); }`;
-export const FXAA_FS = `precision highp float; uniform sampler2D uA; uniform vec2 uPx; in vec2 vUV; out vec4 o;
+// The last step: from the drawn picture to the real pixels of the screen.
+// Only outlines (jumps in depth) are smoothed. Block pixels are left alone and then sharpened, more so when the picture has to be enlarged.
+export const SHARP_FS = `precision highp float; uniform sampler2D uA; uniform highp sampler2D uDepth; uniform vec2 uPx; uniform vec2 uNF; uniform float uUp; in vec2 vUV; out vec4 o;
 float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
-void main(){ vec3 m=texture(uA,vUV).rgb; float lm=L(m),a=L(texture(uA,vUV+vec2(-1,-1)*uPx).rgb),b=L(texture(uA,vUV+vec2(1,-1)*uPx).rgb),c=L(texture(uA,vUV+vec2(-1,1)*uPx).rgb),d=L(texture(uA,vUV+vec2(1,1)*uPx).rgb);
-  float mn=min(lm,min(min(a,b),min(c,d))),mx=max(lm,max(max(a,b),max(c,d))); if(mx-mn<max(.04,mx*.1)){ o=vec4(m,1.); return; }
-  vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float rd=max((a+b+c+d)*.03125,.0078); float k=1./(min(abs(g.x),abs(g.y))+rd); g=clamp(g*k,-8.,8.)*uPx;
-  vec3 A=.5*(texture(uA,vUV+g*(1./3.-.5)).rgb+texture(uA,vUV+g*(2./3.-.5)).rgb); vec3 B=A*.5+.25*(texture(uA,vUV-g*.5).rgb+texture(uA,vUV+g*.5).rgb); float lb=L(B); o=vec4(lb<mn||lb>mx?A:B,1.); }`;
+float D(ivec2 p){ float z=texelFetch(uDepth,p,0).r; return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); }
+vec3 T(vec2 u){ return texture(uA,u).rgb; }
+void main(){ vec2 s=vUV/uPx; ivec2 hi=ivec2(1./uPx+.5)-1, p=clamp(ivec2(s),ivec2(0),hi);
+  float m=D(p),dl=D(clamp(p-ivec2(1,0),ivec2(0),hi)),dr=D(clamp(p+ivec2(1,0),ivec2(0),hi)),dd=D(clamp(p-ivec2(0,1),ivec2(0),hi)),du=D(clamp(p+ivec2(0,1),ivec2(0),hi));
+  vec3 c;
+  if(uUp>1.01){ // enlarge with a sharp curve instead of a soft one
+    vec2 q=floor(s-.5)+.5,f=s-q,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2; vec2 a=(q-1.)*uPx,b=(q+w2/w)*uPx,e=(q+2.)*uPx;
+    vec3 t=T(vec2(b.x,a.y))*(w.x*w0.y)+T(vec2(a.x,b.y))*(w0.x*w.y)+T(b)*(w.x*w.y)+T(vec2(e.x,b.y))*(w3.x*w.y)+T(vec2(b.x,e.y))*(w.x*w3.y);
+    c=clamp(t/(w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y),0.,1.); }
+  else c=T(vUV);
+  vec3 l=T(vUV-vec2(uPx.x,0.)),r=T(vUV+vec2(uPx.x,0.)),d=T(vUV-vec2(0.,uPx.y)),u=T(vUV+vec2(0.,uPx.y));
+  float e=max(abs(dl+dr-2.*m),abs(dd+du-2.*m));
+  if(e>.06*min(m,min(min(dl,dr),min(dd,du)))+.02){ // an outline: smooth the steps
+    float lm=L(c),a=L(T(vUV+vec2(-1,-1)*uPx)),b=L(T(vUV+vec2(1,-1)*uPx)),f=L(T(vUV+vec2(-1,1)*uPx)),g=L(T(vUV+uPx)); float mn=min(lm,min(min(a,b),min(f,g))),mx=max(lm,max(max(a,b),max(f,g)));
+    if(mx-mn>max(.05,mx*.12)){ vec2 v=vec2(-((a+b)-(f+g)),(a+f)-(b+g)); float k=1./(min(abs(v.x),abs(v.y))+max((a+b+f+g)*.03125,.0078)); v=clamp(v*k,-6.,6.)*uPx;
+      vec3 A=.5*(T(vUV-v/6.)+T(vUV+v/6.)),B=A*.5+.25*(T(vUV-v*.5)+T(vUV+v*.5)); float lb=L(B); o=vec4(lb<mn||lb>mx?A:B,1.); return; } }
+  vec3 n=min(c,min(min(l,r),min(d,u))),x=max(c,max(max(l,r),max(d,u))); vec3 w=-sqrt(clamp(min(n,1.-x)/max(x,vec3(.004)),0.,1.))*(uUp>1.01?.17:.09);
+  o=vec4(clamp((c+(l+r+d+u)*w)/(1.+4.*w),0.,1.),1.); }`;

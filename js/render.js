@@ -5,10 +5,10 @@ import { buildTextures } from './textures.js';
 import { rng, clamp, lerp, smooth } from './noise.js';
 
 export const QUALITY = {
-  low: { name: 'Fast', scale: 0.6, mp: 0.8, shadow: 1024, ssr: 0, rays: 0, view: 6, casc2: 1 },
-  medium: { name: 'Balanced', scale: 0.8, mp: 1.5, shadow: 1536, ssr: 1, rays: 1, view: 8, casc2: 1 },
-  high: { name: 'Beautiful', scale: 1, mp: 2.4, shadow: 2048, ssr: 1, rays: 1, view: 10, casc2: 1 },
-  ultra: { name: 'Ultra', scale: 1.3, mp: 4.2, shadow: 3072, ssr: 1, rays: 1, view: 13, casc2: 1 },
+  low: { name: 'Fast', scale: 0.65, mp: 1.2, shadow: 1024, ssr: 0, rays: 0, view: 6, casc2: 1 },
+  medium: { name: 'Balanced', scale: 0.8, mp: 2.4, shadow: 1536, ssr: 1, rays: 1, view: 8, casc2: 1 },
+  high: { name: 'Beautiful', scale: 1, mp: 4.2, shadow: 2048, ssr: 1, rays: 1, view: 10, casc2: 1 },
+  ultra: { name: 'Ultra', scale: 1.25, mp: 6, shadow: 3072, ssr: 1, rays: 1, view: 13, casc2: 1 },
 };
 const MAXQ = 60000;
 const c3 = (r, g, b) => new T.Vector3(r, g, b);
@@ -24,7 +24,7 @@ export class Renderer {
     for (const s of [this.scene, this.water, this.ui]) s.matrixWorldAutoUpdate = false;
     const u = (v) => ({ value: v });
     const noise = this.noiseTex();
-    const tx = buildTextures(), arr = (d) => { const t = new T.DataArrayTexture(d, 16, 16, tx.n); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.anisotropy = 4; return t; };
+    const tx = buildTextures(), arr = (d) => { const t = new T.DataArrayTexture(d, 16, 16, tx.n); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.anisotropy = 16; return t; };
     this.U = {
       uTime: u(0), uCam: u(c3(0, 0, 0)), uSunDir: u(c3(0, 1, 0)), uLightDir: u(c3(0, 1, 0)), uSunCol: u(c3(3, 3, 3)), uAmb: u(c3(1, 1, 1)), uZen: u(c3(0.1, 0.3, 0.8)), uHor: u(c3(0.6, 0.7, 0.9)), uGlow: u(c3(1, 0.5, 0.2)),
       uNight: u(0), uFogD: u(0.006), uDim: u(0), uUnder: u(0), uCave: u(0), uNoise: u(noise), uCloud: u(0.5), uAurora: u(0), uHeld: u(0),
@@ -44,8 +44,8 @@ export class Renderer {
     this.pRays = post(S.RAYS_FS, U);
     this.pDown = post(S.DOWN_FS, { uA: u(null), uPx: u(new T.Vector2()), uTh: u(0) });
     this.pUp = post(S.UP_FS, { uA: u(null), uB: u(null), uPx: u(new T.Vector2()), uK: u(1) });
-    this.pFinal = post(S.FINAL_FS, { uA: u(null), uBloom: u(null), uRays: u(null), uExp: u(1), uFlash: u(c3(0, 0, 0)), uHurt: u(0), uDesat: u(0), uTime: U.uTime, uRes: U.uRes, uWob: u(0), uGam: u(1) });
-    this.pFxaa = post(S.FXAA_FS, { uA: u(null), uPx: u(new T.Vector2()) });
+    this.pFinal = post(S.FINAL_FS, { uA: u(null), uBloom: u(null), uRays: u(null), uExp: u(1), uFlash: u(c3(0, 0, 0)), uHurt: u(0), uDesat: u(0), uTime: U.uTime, uRes: U.uRes, uWob: u(0), uGam: u(1), uGl: u(0.03) });
+    this.pSharp = post(S.SHARP_FS, { uA: u(null), uDepth: U.uDepth, uPx: u(new T.Vector2()), uNF: u(new T.Vector2(this.cam.near, this.cam.far)), uUp: u(1) });
     this.fsq = new T.Mesh(this.quadGeo, this.pCopy); this.fsq.frustumCulled = false; this.fsScene = new T.Scene(); this.fsScene.add(this.fsq); this.fsCam = new T.Camera();
     // shared quad index
     const ix = new Uint32Array(MAXQ * 6); for (let i = 0; i < MAXQ; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
@@ -77,14 +77,17 @@ export class Renderer {
     for (const t of this.sh) { this.gl.setRenderTarget(t); this.gl.clear(true, true, false); } this.gl.setRenderTarget(null); this.smReady = false;
     if (this.cw) this.resize(this.cw, this.ch, true);
   }
+  // The canvas always has the real pixels of the screen (up to 6 million). The 3D picture may be drawn smaller; the last pass enlarges and sharpens it.
+  native(w, h) { return Math.min(3, Math.max(1, window.devicePixelRatio || 1), Math.sqrt(6e6 / Math.max(1, w * h))); }
   // How many pixels to draw per css pixel. Phones and tablets pack 2 or 3 real pixels into each css pixel, so
   // drawing one per css pixel looks blurry. `mp` caps the total in megapixels, `dyn` is the automatic slowdown guard.
   sharp(w, h) { const d = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), top = Math.min(d * this.q.scale, Math.max(d, 1.3), Math.sqrt((this.q.mp * 1e6) / Math.max(1, w * h))); return Math.max(0.55, top * (this.dyn ?? 1)); }
   resize(w, h, force) {   // css pixels
     const s = this.sharp(w, h), W = Math.max(2, Math.round(w * s)), Hh = Math.max(2, Math.round(h * s));
-    if (!force && this.W === W && this.H === Hh && this.cw === w) return;
+    const n = this.native(w, h), VW = Math.max(2, Math.round(w * n)), VH = Math.max(2, Math.round(h * n));
+    if (!force && this.W === W && this.H === Hh && this.VW === VW && this.VH === VH) return;
     this.cw = w; this.ch = h; this.W = W; this.H = Hh;
-    this.gl.setSize(W, Hh, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.U.uRes.value.set(W, Hh);
+    if (this.VW !== VW || this.VH !== VH) { this.VW = VW; this.VH = VH; this.gl.setSize(VW, VH, false); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.U.uRes.value.set(W, Hh);
     for (const t of this.rts ?? []) { t.depthTexture?.dispose(); t.dispose(); }
     const rt = (a, b, o = {}) => new T.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, depthBuffer: false, ...o });
     const dt = new T.DepthTexture(W, Hh, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter;
@@ -203,11 +206,11 @@ export class Renderer {
     this.pCopy.uniforms.uA.value = this.rtA.texture; g.setRenderTarget(this.rtB); g.clear(false, true, false); this.pass(this.pCopy, this.rtB); g.render(this.water, cam);
     if (this.q.rays && U.uShOn.value > 0.5 && U.uUnder.value < 1.5) this.pass(this.pRays, this.rtR); else { g.setRenderTarget(this.rtR); g.clear(true, false, false); }
     let src = this.rtB.texture, w = this.W, h = this.H; const D = this.pDown.uniforms;
-    this.bl.forEach((t, i) => { D.uA.value = src; D.uPx.value.set(1 / w, 1 / h); D.uTh.value = 0; this.pass(this.pDown, t); src = t.texture; w = t.width; h = t.height; });
+    this.bl.forEach((t, i) => { D.uA.value = src; D.uPx.value.set(1 / w, 1 / h); D.uTh.value = i ? 0 : 2.2 / Math.max(0.5, this.exposure); this.pass(this.pDown, t); src = t.texture; w = t.width; h = t.height; });
     const P = this.pUp.uniforms; let up = this.bl[this.bl.length - 1];
     for (let i = this.blu.length - 1; i >= 0; i--) { P.uA.value = up.texture; P.uB.value = this.bl[i].texture; P.uPx.value.set(1 / up.width, 1 / up.height); P.uK.value = 0.82; this.pass(this.pUp, this.blu[i]); up = this.blu[i]; }
-    const F = this.pFinal.uniforms; F.uA.value = this.rtB.texture; F.uBloom.value = up.texture; F.uRays.value = this.rtR.texture; F.uExp.value = this.exposure; F.uGam.value = this.gamma ?? 1; F.uWob.value = U.uUnder.value > 0.5 ? 1 : 0;
-    this.pass(this.pFinal, this.rtL); this.pFxaa.uniforms.uA.value = this.rtL.texture; this.pFxaa.uniforms.uPx.value.set(1 / this.W, 1 / this.H); this.pass(this.pFxaa, null); if (this.portrait) this.portrait(dt);
+    const F = this.pFinal.uniforms; F.uA.value = this.rtB.texture; F.uBloom.value = up.texture; F.uRays.value = this.rtR.texture; F.uExp.value = this.exposure; F.uGam.value = this.gamma ?? 1; F.uGl.value = 0.03 * (this.glow ?? 1); F.uWob.value = U.uUnder.value > 0.5 ? 1 : 0;
+    this.pass(this.pFinal, this.rtL); const Q = this.pSharp.uniforms; Q.uA.value = this.rtL.texture; Q.uPx.value.set(1 / this.W, 1 / this.H); Q.uUp.value = this.VW / this.W; this.pass(this.pSharp, null); if (this.portrait) this.portrait(dt);
   }
 }
 export { T };
