@@ -3,18 +3,20 @@ import { B } from './blocks.js';
 import { hash2, Noise } from './noise.js';
 import { DECK, TEMPLES, column, entablature, gable, steps, brazier, cypress, statue, chain } from './olympus.js';
 const { sin, cos, PI, hypot, abs, round, floor, ceil, min, max, sqrt, atan2 } = Math, TAU = PI * 2, mod = (a, n) => ((a % n) + n) % n;
-const N = new Noise(4177), pol = (r, q) => [cos(q) * r, sin(q) * r];
+export { mod };
+const N = new Noise(4177);
+export const pol = (r, q) => [cos(q) * r, sin(q) * r];
 // a thick line through many points: snakes, waves, chains of bronze
-const tube = (F, P, r, id, n = 10) => { const f = typeof r === 'function' ? r : () => r, m = P.length - 1, at = (t) => { const u = min(m - 1e-6, max(0, t * m)), i = floor(u), k = u - i, p0 = P[max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[min(m, i + 2)]; return [0, 1, 2].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * k + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * k * k + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * k * k * k)); }; let p = at(0); for (let i = 1; i <= n; i++) { const q = at(i / n); F.limb(p, q, f((i - 1) / n), f(i / n), id); p = q; } return p; };
+export const tube = (F, P, r, id, n = 10) => { const f = typeof r === 'function' ? r : () => r, m = P.length - 1, at = (t) => { const u = min(m - 1e-6, max(0, t * m)), i = floor(u), k = u - i, p0 = P[max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[min(m, i + 2)]; return [0, 1, 2].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * k + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * k * k + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * k * k * k)); }; let p = at(0); for (let i = 1; i <= n; i++) { const q = at(i / n); F.limb(p, q, f((i - 1) / n), f(i / n), id); p = q; } return p; };
 // what every round terrace stands on: a drum of piers and arches that rises out of the clouds
-const terrace = (F, R, o = {}) => { const n = o.n ?? 40; F.drum(0, 0, 1 - DECK, -1, R, (a, y, b, d) => { const q = mod(round((atan2(b, a) / TAU) * n * 12), 12), Y = y + DECK; return d < R - 5 ? (Y > 32 ? B.oly_brick : -1) : Y > 36 ? (Y === 38 ? o.band ?? B.oly_meander : B.oly_marble) : q < 3 ? o.pier ?? B.oly_col : Y > 30 || Y < 5 ? B.oly_brick : d > R - 1.6 ? -1 : B.oly_brick; }); };
+export const terrace = (F, R, o = {}) => { const n = o.n ?? 40; F.drum(0, 0, 1 - DECK, -1, R, (a, y, b, d) => { const q = mod(round((atan2(b, a) / TAU) * n * 12), 12), Y = y + DECK; return d < R - 5 ? (Y > 32 ? B.oly_brick : -1) : Y > 36 ? (Y === 38 ? o.band ?? B.oly_meander : B.oly_marble) : q < 3 ? o.pier ?? B.oly_col : Y > 30 || Y < 5 ? B.oly_brick : d > R - 1.6 ? -1 : B.oly_brick; }); };
 // the paved way from the road to the first ring
-const way = (F, b0, b1, w, id, edge = B.oly_gold) => F.cols(-w - 1, b0, w + 1, b1, (a, b, i) => { const q = abs(a); F.out[i] = q > w ? B.oly_marble : q === w ? edge : typeof id === 'function' ? id(a, b) : id; for (let y = -1; y > -5; y--) F.out[i + y] = B.oly_brick; for (let y = 1; y < 14; y++) F.out[i + y] = 0; });
+export const way = (F, b0, b1, w, id, edge = B.oly_gold) => F.cols(-w - 1, b0, w + 1, b1, (a, b, i) => { const q = abs(a); F.out[i] = q > w ? B.oly_marble : q === w ? edge : typeof id === 'function' ? id(a, b) : id; for (let y = -1; y > -5; y--) F.out[i + y] = B.oly_brick; for (let y = 1; y < 14; y++) F.out[i + y] = 0; });
 
 // ================= Medusa: everyone who ever came to kill her is still here
 const SN = (a, h, b, t) => (floor(t * 9) % 2 ? B.oly_verdigris : B.old_moss);
 // a snake's head: brow, jaw, fangs, two lamps for eyes. It looks along +b when dir = 0
-const snakeHead = (F, p, dir, s, id, eye) => { const [x, y, z] = p, c = cos(dir), k = sin(dir), P = (a, h, b) => [x + (a * c + b * k) * s, y + h * s, z + (b * c - a * k) * s]; F.egg(P(0, 0, 0), [3 * s, 2.3 * s, 3 * s], id); F.limb(P(0, 0.2, 1), P(0, -0.2, 6.4), 2.5 * s, 1.5 * s, id); F.limb(P(0, -2, 0.6), P(0, -3.6, 5.4), 1.7 * s, 1 * s, id); for (const q of [-1, 1]) { F.limb(P(q * 1.3, -0.8, 6), P(q * 1.2, -3.4, 5.4), 0.45 * s, 0.2, B.oly_marble); F.egg(P(q * 2.3, 1.1, 2.8), [0.8 * s, 0.8 * s, 0.9 * s], eye); F.limb(P(q * 2, 2.1, 1), P(q * 2, 1.8, 4), 0.7 * s, 0.4 * s, B.oly_bronze); } F.limb(P(0, -1.8, 6), P(0, -2.6, 10), 0.35 * s, 0.2, B.oly_crimson); };
+export const snakeHead = (F, p, dir, s, id, eye) => { const [x, y, z] = p, c = cos(dir), k = sin(dir), P = (a, h, b) => [x + (a * c + b * k) * s, y + h * s, z + (b * c - a * k) * s]; F.egg(P(0, 0, 0), [3 * s, 2.3 * s, 3 * s], id); F.limb(P(0, 0.2, 1), P(0, -0.2, 6.4), 2.5 * s, 1.5 * s, id); F.limb(P(0, -2, 0.6), P(0, -3.6, 5.4), 1.7 * s, 1 * s, id); for (const q of [-1, 1]) { F.limb(P(q * 1.3, -0.8, 6), P(q * 1.2, -3.4, 5.4), 0.45 * s, 0.2, B.oly_marble); F.egg(P(q * 2.3, 1.1, 2.8), [0.8 * s, 0.8 * s, 0.9 * s], eye); F.limb(P(q * 2, 2.1, 1), P(q * 2, 1.8, 4), 0.7 * s, 0.4 * s, B.oly_bronze); } F.limb(P(0, -1.8, 6), P(0, -2.6, 10), 0.35 * s, 0.2, B.oly_crimson); };
 export function gorgoneion(F0) {
   const T = TEMPLES.medusa, F = F0.at(T.x, DECK, T.z, T.rot); if (!F.hit(-86, -118, 86, 90)) return; const R = 58, A = T.r;
   terrace(F, R + 3, { n: 36, band: B.oly_verdigris, pier: B.old_col }); way(F, 40, 82, 8, (a, b) => (abs(a) < 2 ? B.oly_verdigris : hash2(a, b, 4) % 7 === 0 ? B.oly_grass : B.old_floor), B.oly_bronze);
@@ -40,8 +42,8 @@ export function gorgoneion(F0) {
   }
   for (const [a, b] of [[-41, 34], [41, 34], [-50, 18], [50, 18]]) cypress(F, a, 1, b, 24); for (const k of [-1, 1]) { brazierG(F, k * 13, 1, 50); brazierG(F, k * 22, 1, -34); }
 }
-const turnX = (r, a, b) => (r === 0 ? a : r === 1 ? -b : r === 2 ? -a : b), turnZ = (r, a, b) => (r === 0 ? b : r === 1 ? a : r === 2 ? -b : -a);
-const brazierG = (F, a, h, b, f = B.lamp_green) => { F.drum(a, b, h, h, 2, B.old_block); F.drum(a, b, h + 1, h + 4, 0.9, B.oly_bronze_col); F.drum(a, b, h + 5, h + 5, 2.2, B.oly_verdigris); F.drum(a, b, h + 6, h + 6, 1.5, f); F.set(a, h + 7, b, f); };
+export const turnX = (r, a, b) => (r === 0 ? a : r === 1 ? -b : r === 2 ? -a : b), turnZ = (r, a, b) => (r === 0 ? b : r === 1 ? a : r === 2 ? -b : -a);
+export const brazierG = (F, a, h, b, f = B.lamp_green) => { F.drum(a, b, h, h, 2, B.old_block); F.drum(a, b, h + 1, h + 4, 0.9, B.oly_bronze_col); F.drum(a, b, h + 5, h + 5, 2.2, B.oly_verdigris); F.drum(a, b, h + 6, h + 6, 1.5, f); F.set(a, h + 7, b, f); };
 
 // ================= Poseidon: the sea was asked to come up here, and it did
 export function drowned(F0) {
@@ -70,7 +72,7 @@ export function drowned(F0) {
 }
 
 // ================= Apollo and Artemis: one floor, two skies
-const torus = (F, c, R, r, u, v, id, n = 96) => { for (let i = 0; i < n; i++) { const q = (i / n) * TAU, p = [0, 1, 2].map((k) => c[k] + (u[k] * cos(q) + v[k] * sin(q)) * R), w = [0, 1, 2].map((k) => c[k] + (u[k] * cos(q + TAU / n) + v[k] * sin(q + TAU / n)) * R); F.limb(p, w, r, r, typeof id === 'function' ? id(i) : id); } };
+export const torus = (F, c, R, r, u, v, id, n = 96) => { for (let i = 0; i < n; i++) { const q = (i / n) * TAU, p = [0, 1, 2].map((k) => c[k] + (u[k] * cos(q) + v[k] * sin(q)) * R), w = [0, 1, 2].map((k) => c[k] + (u[k] * cos(q + TAU / n) + v[k] * sin(q + TAU / n)) * R); F.limb(p, w, r, r, typeof id === 'function' ? id(i) : id); } };
 export function sunMoon(F0) {
   const T = TEMPLES.apollo, F = F0.at(T.x, DECK, T.z, T.rot); if (!F.hit(-92, -112, 92, 90)) return; const R = 58, A = T.r;
   terrace(F, R + 4, { n: 40, band: B.oly_meander, pier: B.oly_col }); way(F, 38, 82, 9, (a, b) => (a < 0 ? (a === -1 ? B.oly_gold : mod(b, 5) === 0 ? B.oly_mosaic_sun : B.oly_floor) : a < 2 ? B.oly_statue : mod(b, 5) === 0 ? B.oly_azure : B.oly_black), B.oly_gold);

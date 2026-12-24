@@ -2,8 +2,9 @@
 import { B, H } from './blocks.js';
 import { hash2, Noise, smooth } from './noise.js';
 import { gorgoneion, drowned, sunMoon, parthenon, barriers } from './olympus2.js';
+import { houseOfHades, brokenHours, throne } from './olympus3.js';
 const { sin, cos, PI, hypot, abs, round, floor, ceil, min, max, sqrt, atan2 } = Math, TAU = PI * 2;
-export const DECK = 40, ROAD = 27, Z0 = 56, Z1 = -1560;     // the road runs from +z to -z, its middle is x = 0
+export const DECK = 40, ROAD = 27, Z0 = 56, Z1 = -1520, END = -1770;     // the road runs from +z to -z, its middle is x = 0
 const mod = (a, n) => ((a % n) + n) % n;
 
 // A drawing frame: a runs right, h up, b towards the front. rot turns the whole building
@@ -107,9 +108,12 @@ export const TEMPLES = {
   poseidon: { name: 'The Drowned Hall of Poseidon', god: 'poseidon', x: -104, z: -800, rot: 3, r: 33, y: DECK + 1, out: [-12, -786], hearth: [-22, -786], gate: -884 },
   apollo: { name: 'The Temple of Sun and Moon', god: 'apollo', x: 104, z: -936, rot: 1, r: 34, y: DECK + 1, out: [12, -920], hearth: [22, -920], gate: -980 },
   athena: { name: 'The Great Parthenon', god: 'athena', x: 0, z: -1078, rot: 0, r: 34, y: DECK + 1, out: [10, -988], hearth: [22, -988], gate: -1150 },
+  hades: { name: 'The House of Hades', god: 'hades', x: 104, z: -1230, rot: 1, r: 34, y: DECK + 1, out: [12, -1214], hearth: [22, -1214], gate: -1302 },
+  kronos: { name: 'The Broken Hours', god: 'kronos', x: 0, z: -1398, rot: 0, r: 36, y: DECK + 1, out: [10, -1314], hearth: [22, -1314], gate: -1478 },
+  zeus: { name: 'The Throne of Zeus', god: 'zeus', x: 0, z: -1640, rot: 0, r: 38, y: DECK + 31, out: [8, -1590], hearth: [19, -1590] },
 };
 const near = (z, l) => l.some(([a, b]) => z >= a && z <= b);
-const GAPS = [[-242, -146], [-498, -442], [-560, -552], [-672, -616], [-720, -712], [-828, -772], [-888, -880], [-964, -908], [-1156, -980], [30, 90]];           // no colonnade here
+const GAPS = [[-242, -146], [-498, -442], [-560, -552], [-672, -616], [-720, -712], [-828, -772], [-888, -880], [-964, -908], [-1156, -980], [-1258, -1202], [-1480, -1296], [-1800, -1504], [30, 90]];           // no colonnade here
 function road(F) {
   const X0 = F.X0, Zc = F.Z0; if (X0 > ROAD + 6 || X0 + 15 < -ROAD - 6 || Zc > Z0 || Zc + 15 < Z1) return;
   F.cols(-ROAD - 3, Z1, ROAD + 3, Z0, (x, z, i) => {
@@ -228,7 +232,7 @@ export function chain(F, p, q, sag, S, id = B.oly_bronze) {
     let o = null; for (let j = 0; j <= 12; j++) { const g = (j / 12) * TAU, A = cos(g) * S, C = sin(g) * S * 0.55, e = [0, 1, 2].map((m) => c[m] + t[m] * A + u[m] * C); if (o) F.limb(o, e, S * 0.17, S * 0.17, id); o = e; } }
 }
 // a giant carved out of the cliff, in a niche with an arch over it
-const taken = (z, k) => Object.values(TEMPLES).some((T) => (T.x * k > 0 || !T.x) && T.gate !== undefined && abs(T.z - z) < 92) || TITANS.some(([t, s]) => s === k && abs(t - z) < 74);
+const taken = (z, k) => Object.values(TEMPLES).some((T) => (T.x * k > 0 || !T.x) && (T.gate !== undefined || T.god === 'zeus') && abs(T.z - z) < 92) || TITANS.some(([t, s]) => s === k && abs(t - z) < 74);
 function niche(F0, z, k, kind, o) {
   const x = k * (edge(z, k) + 9), F = F0.at(x, 0, z, k > 0 ? 1 : 3); if (!F.hit(-52, -34, 52, 40)) return; const W = 33, Ht = 128;
   F.fill(-W - 9, 1, -26, W + 9, 184, 12, (a, y, b) => { const q = abs(a), arch = Ht + sqrt(max(0, W * W - q * q)) * 0.9, top = 172 - floor(q / 6) * 2 + (hash2(a, b, 9) % 3); if (q <= W && y <= arch && b > -22) return y < 22 ? B.old_block : 0; if (y > top) return -1; if (q > W + 7 && mod(b, 7) < 3) return -1; if (b < 8 - (q > W + 6 ? 4 : 0)) return b > 3 && q <= W + 3 && y <= Ht + sqrt(max(0, (W + 3) ** 2 - q * q)) * 0.9 ? B.old_rune : mod(y, 30) === 29 ? B.old_relief : mod(y, 30) === 28 ? B.old_block : q > W + 2 && mod(q - W, 3) === 0 ? B.old_shade : B.old_brick; return -1; });
@@ -263,14 +267,14 @@ function age(F) {
 function ivy(F) { F.cols(-29, Z1, 29, 40, (x, z, i) => { const a = abs(x); if (a !== 20 && a !== 28 && a !== 22 && a !== 26) return; const q = hash2(x, z, 21), g = N1.n2(z / 11, x), n = g > 0.16 && q % 5 < 3 ? round((g - 0.1) * 22) + (q >> 5) % 6 : 0; for (let y = DECK + (a === 20 || a === 28 ? 26 : 21), k = 0; k < n; k++, y--) if (!F.out[i + y]) { if (!k && !F.out[i + y + 1]) break; F.out[i + y] = B.oly_ivy; } }); }
 
 export function buildOlympus(out, cx, cz, open) {
-  const F = new Frame(out, cx * 16, cz * 16), specials = []; if (abs(F.X0 + 8) > 320 || F.Z0 > Z0 + 60 || F.Z0 + 16 < Z1 - 60) return specials;
+  const F = new Frame(out, cx * 16, cz * 16), specials = []; if (abs(F.X0 + 8) > 320 || F.Z0 > Z0 + 60 || F.Z0 + 16 < END) return specials;
   // torn banks of cloud below
-  F.cols(-250, Z1 - 60, 250, Z0 + 60, (x, z, i) => { const n = sin(x * 0.041 + sin(z * 0.023) * 2) + sin(z * 0.037 + 1.7 + sin(x * 0.019) * 2) + sin((x + z) * 0.013); if (n > 1.05) { const t = min(5, floor((n - 1.05) * 6) + 1); for (let y = 7 - (t >> 2); y < 7 + t; y++) out[i + y] = B.cloud; } });
-  mountains(F); for (let i = 0; i < 17; i++) for (const k of [-1, 1]) { const z = 20 - i * 96 - (hash2(i, k, 8) % 40); waterfall(F, k, z, 2 + (hash2(i, k, 9) % 4)); }
+  F.cols(-250, END, 250, Z0 + 60, (x, z, i) => { const n = sin(x * 0.041 + sin(z * 0.023) * 2) + sin(z * 0.037 + 1.7 + sin(x * 0.019) * 2) + sin((x + z) * 0.013); if (n > 1.05) { const t = min(5, floor((n - 1.05) * 6) + 1); for (let y = 7 - (t >> 2); y < 7 + t; y++) out[i + y] = B.cloud; } });
+  mountains(F); for (let i = 0; i < 19; i++) for (const k of [-1, 1]) { const z = 20 - i * 96 - (hash2(i, k, 8) % 40); waterfall(F, k, z, 2 + (hash2(i, k, 9) % 4)); }
   for (const [z, k, kind, o] of NICHES) if (!taken(z, k)) niche(F, z, k, kind, o); for (const [z, k] of FRONTS) if (!taken(z, k)) cliffTemple(F, z, k);
   for (const [z, k] of TITANS) statue(F.at(k * 126, -152, z, k > 0 ? 1 : 3), 232, 'atlas', { reach: 1, bare: 1, c: { m: B.old_statue, d: B.old_shade, g: B.oly_bronze, l: B.oly_ichor } });
-  colossi(F); for (const [z, y, b] of VIADUCTS) viaduct(F, z, y, b); road(F); arrival(F); bronzeGate(F, open?.has('talos')); colosseum(F); gorgoneion(F); drowned(F); sunMoon(F); parthenon(F);
+  colossi(F); for (const [z, y, b] of VIADUCTS) viaduct(F, z, y, b); road(F); arrival(F); bronzeGate(F, open?.has('talos')); colosseum(F); gorgoneion(F); drowned(F); sunMoon(F); parthenon(F); houseOfHades(F); brokenHours(F); throne(F);
   age(F); ivy(F); for (const k of [-1, 1]) { chain(F, [k * 42, DECK + 100, -242], [k * 118, 150, -318], 16, 8); chain(F, [k * 26, DECK + 52, -152], [k * 112, 128, -88], 12, 6); }
-  for (const k in TEMPLES) { const T = TEMPLES[k]; hearth(F, T.hearth[0], T.hearth[1], DECK); }
+  for (const k in TEMPLES) { const T = TEMPLES[k]; hearth(F, T.hearth[0], T.hearth[1], T.y - 1); }
   barriers(F, open); return specials;
 }

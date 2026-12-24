@@ -24,6 +24,7 @@ import { extendEvents } from './events.js';
 import { extendPals } from './pals.js';
 import { extendOly } from './ascent.js';
 import { extendTricks } from './tricks.js';
+import { extendFlight } from './flight.js';
 import { Atlas } from './atlas.js';
 
 export const DAY = 1200;
@@ -131,7 +132,7 @@ export class Game {
     this.still = Math.max(0, (this.still ?? 0) - dt); const md = this.still > 0 ? dt * 0.22 : dt;
     for (const m of this.mobs) { if (!m.big && !m.aggro && !m.foe && !this.near(m, 46)) { m.skip = (m.skip ?? 0) + dt; if ((this.tick + m.id) % 3) continue; m.update(Math.min(0.12, m.skip)); m.skip = 0; } else m.update(md); }
     this.mobs = this.mobs.filter((m) => { if (m.gone || (!m.big && !m.D.big && !m.keep && !this.near(m, 78)) || (!m.big && !this.near(m, 150))) { m.gone = true; m.free(); return false; } return true; });
-    for (const d of this.drops) d.update(dt); this.drops = this.drops.filter((d) => !d.gone || (d.free(), false)); this.runTimers(dt); this.updateShots(dt, md); this.updateWaves(dt); this.runWells(dt); this.runTrial(dt); this.runOly(dt); this.runMoon(dt); this.runWards(dt); this.runEvents(dt); this.runPals(dt); this.ambient(dt); this.parts.update(dt, W, this.shots); this.think(dt); if (this.playing) { /* drained by the player */ } this.input.pressed.delete('jump'); this.input.pressed.delete('guard');
+    for (const d of this.drops) d.update(dt); this.drops = this.drops.filter((d) => !d.gone || (d.free(), false)); this.runTimers(dt); this.updateShots(dt, md); this.updateWaves(dt); this.runWells(dt); this.runTrial(dt); this.runOly(dt); this.runSoar(); this.runMoon(dt); this.runWards(dt); this.runEvents(dt); this.runPals(dt); this.ambient(dt); this.parts.update(dt, W, this.shots); this.think(dt); if (this.playing) { /* drained by the player */ } this.input.pressed.delete('jump'); this.input.pressed.delete('guard');
   }
   think(dt) { // slower world rules
     const P = this.player, W = this.world; this.t1 = (this.t1 ?? 0) + dt; this.t2 = (this.t2 ?? 0) + dt; this.runSpecials(dt);
@@ -299,5 +300,5 @@ export class Game {
 }
 const FAIR = { over: 0, vis: 0, dim: 0, wet: 0, snow: 0, flash: 0, col: [0.5, 0.55, 0.6] }, R3 = new T.Vector3(), itemKey = (b) => b.key, now5 = () => performance.now() / 190;
 const biomeIx = (v) => (typeof v === 'number' ? v : Math.max(0, BIOMES.findIndex((b) => b.key === v)));
-extend(Game); extendCodex(Game); extendWeather(Game); extendMoon(Game); extendEvents(Game); extendPals(Game); extendOly(Game); extendTricks(Game);
+extend(Game); extendCodex(Game); extendWeather(Game); extendMoon(Game); extendEvents(Game); extendPals(Game); extendOly(Game); extendTricks(Game); extendFlight(Player, Game, Renderer);
 Game.prototype.dropItem = function (s, d) { const P = this.player; this.drops.push(new Drop(this, s.k, s.n, P.x + d.x * 0.6, P.y + 1.2, P.z + d.z * 0.6, { lv: s.lv, vx: d.x * 6.5, vz: d.z * 6.5, vy: 2.6, wait: 1, mine: true })); };
