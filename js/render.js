@@ -35,7 +35,7 @@ export class Renderer {
     const tx = buildTextures(), arr = (d) => { const t = new T.DataArrayTexture(d, 16, 16, tx.n); t.format = T.RGBAFormat; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.anisotropy = 16; return t; };
     this.U = {
       uTime: u(0), uCam: u(c3(0, 0, 0)), uSunDir: u(c3(0, 1, 0)), uLightDir: u(c3(0, 1, 0)), uSunCol: u(c3(3, 3, 3)), uAmb: u(c3(1, 1, 1)), uZen: u(c3(0.1, 0.3, 0.8)), uHor: u(c3(0.6, 0.7, 0.9)), uGlow: u(c3(1, 0.5, 0.2)),
-      uNight: u(0), uFogD: u(0.006), uOly: u(new T.Vector4()), uOfl: u(new T.Vector4()), uDim: u(0), uUnder: u(0), uCave: u(0), uNoise: u(noise), uCloud: u(0.5), uAurora: u(0), uHeld: u(0), uStorm: u(0), uWet: u(0), uSnow: u(0), uBlood: u(0),
+      uNight: u(0), uFogD: u(0.006), uOly: u(new T.Vector4()), uOfl: u(new T.Vector4()), uHz: u(new T.Vector4(1, 0, 0, 0)), uDim: u(0), uUnder: u(0), uCave: u(0), uNoise: u(noise), uCloud: u(0.5), uAurora: u(0), uHeld: u(0), uStorm: u(0), uWet: u(0), uSnow: u(0), uBlood: u(0),
       uTex: u(arr(tx.color)), uMat: u(arr(tx.mat)), uSh0: u(null), uSh1: u(null), uSM0: u(new T.Matrix4()), uSM1: u(new T.Matrix4()), uShOn: u(1), uShTexel: u(1 / 2048), uLVP: u(new T.Matrix4()), uShadowPass: u(0),
       uScene: u(null), uDepth: u(null), uInvVP: u(new T.Matrix4()), uVP: u(new T.Matrix4()), uRes: u(new T.Vector2()), uSSR: u(1), uRayAmt: u(1),
     };
@@ -198,6 +198,11 @@ export class Renderer {
       const s = c3(0.42, 0.40, -0.70).normalize(); U.uSunDir.value.copy(s); U.uLightDir.value.copy(s);
       U.uSunCol.value.set(2.5, 1.75, 1.12); U.uAmb.value.set(0.50, 0.50, 0.80); U.uZen.value.set(0.035, 0.030, 0.17); U.uHor.value.set(0.30, 0.21, 0.42); U.uGlow.value.set(1.0, 0.50, 0.17); U.uNight.value = 0; U.uCloud.value = 0.36; U.uAurora.value = 0; U.uFogD.value = 0.0032 * (10 / Math.max(5, env.view ?? 10)); U.uRayAmt.value = 1.0;
       this.exposure = lerp(this.exposure, 1.0 + this.caveAmt * 0.6, Math.min(1, dt)); return;
+    }
+    if (dim === 6) { // everything here is lit by what is left of the star, from wherever you stand
+      const p = this.cam.position, s = c3(-p.x, 100 - p.y, -p.z), far = s.length(), S = this.star6 ?? { life: 1, dawn: 0, beat: 0 }, w = S.dawn, m = (a, b) => a.map((v, i) => lerp(v, b[i], w)); s.normalize(); U.uSunDir.value.copy(s); const l = c3(s.x, Math.max(s.y, 0) + 0.52, s.z).normalize(); U.uLightDir.value.copy(l); const k = (0.55 + 0.45 * Math.min(1, 420 / Math.max(120, far))) * lerp(0.28, 1, S.life) * (1 + S.beat * 0.3);
+      U.uSunCol.value.set(...m([2.55 * k, 1.42 * k, 0.86 * k], [3.3, 2.6, 1.9])); U.uAmb.value.set(...m([0.36, 0.32, 0.56], [0.66, 0.66, 0.86])); U.uZen.value.set(...m([0.006, 0.006, 0.026], [0.16, 0.34, 0.78])); U.uHor.value.set(...m([0.070, 0.036, 0.088], [1.0, 0.68, 0.46])); U.uGlow.value.set(...m([0.50, 0.17, 0.07].map((v) => v * S.life), [1.1, 0.7, 0.35])); U.uNight.value = 0; U.uCloud.value = 0; U.uAurora.value = 0; U.uFogD.value = 0.00088; U.uRayAmt.value = 0.5; U.uOly.value.set(0, 0, 0, 0);
+      this.exposure = lerp(this.exposure, lerp(1.22, 1, w) + this.caveAmt * 0.6, Math.min(1, dt)); return;
     }
     if (dim !== 5) U.uOly.value.set(0, 0, 0, 0); else { const z = -(env.z ?? 0), b = (a, c, e, f) => smooth(a, c, z) * (1 - smooth(e, f, z)), F = U.uOfl.value; U.uOly.value.set(lerp(0.24, 1, smooth(860, 1330, z)), b(340, 410, 600, 700), b(-80, 330, 640, 900), 0); F.z = Math.max(0, F.z - dt * (F.z > 0.6 ? 7 : 2.4)); if (F.z <= 0) F.w = 0; }
     if (dim === 5) { // the day passes as you walk: morning at the gate, sunset, night over Hades, a storm at the throne

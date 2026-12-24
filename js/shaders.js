@@ -96,7 +96,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 G, vec3 wp, vec4 lt, float ao, float em, float g
   vec3 c=uSunCol*dif*sh+amb*skyv*a;
   vec3 bl=lt.rgb*lt.rgb; vec3 blk=bl*(1.+bl*1.6)*1.55; blk*=vec3(1.,.93,.86);
   c+=blk*a*(.75+.25*N.y);
-  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:2.)*(1.+.9*uCave)*a;
+  c+=vec3(.010,.012,.017)*(uDim<.5?1.:uDim<1.5?3.5:uDim<2.5?1.5:uDim<3.5?5.:uDim>5.5?6.:2.)*(1.+.9*uCave)*a;
   c+=vec3(.16,.13,.1)*uHeld*exp(-distance(wp,uCam)*.32)*a*6.*max(dot(N,V)*.6+.4,0.);
   vec3 o=alb*c;
   if(gloss>.02){ vec3 Hh=normalize(V+uLightDir); float sp=pow(max(dot(N,Hh),0.),mix(8.,120.,gloss)); float fr=pow(clamp(1.-dot(N,V),0.,1.),4.);
@@ -238,11 +238,30 @@ void olympus(inout vec3 c, vec3 d){
     else { vec4 V=temple(q,w*.86,w*1.15); if(V.a>.5) c=mix(V.rgb*(lt*1.05+sh*.4)+vec3(1.4,.8,.25)*lamp*(1.-step(.4,V.r))*.9,air,hz); }
   }
 }
+// ---- the Last Horizon: a sky that broke like a window. In some of the pieces the old skies still hang
+uniform vec4 uHz;
+void shattered(inout vec3 c, vec3 d){
+  float dawn=uHz.y; vec3 Q=d*vec3(2.9,3.7,2.9)+vec3(7.3,2.1,4.4), g=floor(Q), f=fract(Q); float m1=9., m2=9.; vec3 id=vec3(0.), e1=vec3(0.);
+  for(int x=-1;x<2;x++) for(int y=-1;y<2;y++) for(int z=-1;z<2;z++){ vec3 k=vec3(x,y,z), h=g+k; vec3 o=vec3(hash13(h),hash13(h+17.3),hash13(h+41.7)); vec3 q=k+o-f; float l=dot(q,q); if(l<m1){ m2=m1; m1=l; id=h; e1=q; } else if(l<m2) m2=l; }
+  float ed=sqrt(m2)-sqrt(m1), r=hash13(id+3.7), r2=hash13(id+9.1); vec3 v=normalize(d+(vec3(r,r2,hash13(id+5.))-.5)*.34); float up=smoothstep(-.42,-.12,d.y), keep=step(.44-.5*(nz(id.xz*.13+id.y*.07)-.5),r2)*up*(1.-smoothstep(.80,.97,dot(d,uSunDir)));
+  // behind the glass: nothing, and a few stars that are left
+  float n=fbmN(d.xz/(abs(d.y)+.4)*.055+uTime*.0005), w=fbmN(vec2(atan(d.z,d.x)*.42,d.y*.7)+.2); vec3 b=c+(vec3(.34,.07,.42)*smoothstep(.46,.78,n)+vec3(.05,.20,.42)*smoothstep(.5,.82,w)+vec3(.5,.2,.08)*smoothstep(.62,.9,w)*.7)*.62; vec3 sq=floor(d*150.); float s=hash13(sq); vec3 sf=fract(d*150.)-.5; b+=step(.9958,s)*step(max(abs(sf.x),max(abs(sf.y),abs(sf.z))),.40)*(.7+.5*sin(uTime*1.4+s*900.))*mix(vec3(.75,.85,1.),vec3(1.,.8,.55),fract(s*97.))*1.5;
+  // in it: skies
+  float y=clamp(v.y*.5+.5,0.,1.), cl=smoothstep(.50,.72,fbmN(v.xz/(abs(v.y)+.3)*.06+r*3.+uTime*.0012)); vec3 k; float t=r*6.;
+  if(t<1.) k=mix(mix(vec3(.62,.80,.98),vec3(.13,.36,.86),y),vec3(1.),cl*.8); else if(t<2.) k=mix(vec3(1.25,.36,.10),vec3(.16,.03,.04),y)+vec3(1.4,.45,.1)*cl*.6; else if(t<3.) k=mix(mix(vec3(1.05,.74,.42),vec3(.26,.40,.85),y),vec3(1.1,.95,.8),cl*.8); else if(t<4.) k=mix(vec3(.34,.10,.46),vec3(.03,.02,.08),y)+vec3(.05,.42,.36)*cl*.7; else if(t<5.) k=mix(vec3(.95,.62,.72),vec3(.24,.18,.62),y)+vec3(.9,.6,.25)*cl*.5; else k=mix(vec3(1.15,.62,.26),vec3(.16,.20,.52),y)+vec3(.9,.7,.5)*cl*.5;
+  float sh=.62+.5*r+.35*pow(max(dot(normalize(e1+.001),vec3(.3,.9,.2)),0.),2.); k*=sh*mix(.26,.62,smoothstep(.02,.30,ed+.12*r)); c=mix(b,k,keep*(.95-.18*smoothstep(.0,.6,ed)));
+  // the breaks. Light gets in there
+  float cl2=.25+.9*nz(d.xy*.9+d.zx*.7), cr=smoothstep(.06,.0,ed)*up*cl2, fine=smoothstep(.013,.0,ed)*cl2; c+=(vec3(1.7,1.1,.65)*fine*1.5+vec3(.62,.30,.55)*cr*.5)*(.55+.45*sin(uTime*.5+r*20.))*up; { vec3 X=normalize(vec3(r-.5,r2-.5,.35)); float st=dot(d,X)*9.+r*7.; c+=keep*vec3(.5,.55,.7)*.10*smoothstep(.62,.66,fract(st))*smoothstep(.90,.86,fract(st))*step(.5,hash12(vec2(floor(st),r*9.))); }
+  // far below everything is running out
+  if(d.y<-.03){ float H0=uCam.y+520.; vec2 q=uCam.xz+d.xz*(H0/-d.y); float R=length(q), a=atan(q.y,q.x); float sw=a*1.+5200./(R+420.)-uTime*.05; vec2 e=vec2(cos(sw),sin(sw))*R; float p=fbmN(e*.00034), p2=fbmN(e*.0011+.4), arm=.5+.5*sin(sw*3.+R*.0009); float dn=smoothstep(.42,.86,p*.6+p2*.3+arm*.26); vec3 z=mix(vec3(2.1,.85,.25),vec3(.36,.09,.52),smoothstep(260.,1700.,R)); z=mix(z,vec3(.05,.10,.36),smoothstep(1500.,4200.,R)); float hole=smoothstep(90.,330.,R); c=mix(c,vec3(.006,.004,.016),smoothstep(-.03,-.3,d.y)*.9); c+=z*dn*hole*smoothstep(-.03,-.22,d.y)*.95+vec3(2.6,1.5,.7)*exp(-abs(R-250.)/70.)*.8*smoothstep(-.03,-.3,d.y); }
+  // when it is all over: one morning, over all of it
+  if(dawn>.001){ vec3 S=normalize(vec3(0.,100.,0.)-uCam); float s2=max(dot(d,S),0.), h=1.-abs(d.y); vec3 a=mix(vec3(.16,.34,.78),vec3(1.25,.80,.46),pow(h,3.))+vec3(1.6,1.05,.55)*pow(s2,6.)*.6; float q=smoothstep(.48,.74,fbmN(d.xz/(abs(d.y)+.22)*.05+uTime*.0008)); a=mix(a,vec3(1.5,1.2,.98),q*.7); a+=vec3(1.3,1.,.7)*fine*.35; c=mix(c,a,dawn); }
+}
 void main(){
   vec4 p=uInvVP*vec4(vUV*2.-1.,1.,1.); vec3 d=normalize(p.xyz/p.w-uCam);
   vec3 c=skyBase(d);
   float up=smoothstep(-.02,.12,d.y);
-  bool open=uDim<.5||(uDim>1.5&&uDim<2.5)||uDim>4.5;
+  bool open=uDim<.5||(uDim>1.5&&uDim<2.5)||(uDim>4.5&&uDim<5.5);
   if(uNight>.01&&open){ // stars and moon, drawn on a pixel grid
     vec3 q=d; float a=uTime*.004; q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz; vec3 g=floor(q*150.); float s=hash13(g); vec3 f=fract(q*150.)-.5;
     float st=step(.9965,s)*step(max(abs(f.x),max(abs(f.y),abs(f.z))),.42); c+=st*uNight*up*(.6+.6*sin(uTime*2.+s*900.))*mix(vec3(.7,.8,1.),vec3(1.,.85,.6),fract(s*97.))*1.6;
@@ -252,6 +271,7 @@ void main(){
     if(uAurora>.01&&d.y>.1){ float acc=0.; vec3 ac=vec3(0.); for(int i=0;i<14;i++){ float h=1.+(float(i)+hash12(gl_FragCoord.xy))*.115; vec2 u=d.xz/d.y*h; float n=nz(u*.035+vec2(uTime*.002,0.)); float r=smoothstep(.07,0.,abs(n-.5)); ac+=mix(vec3(.05,.9,.45),vec3(.55,.15,.9),float(i)/14.)*r*(1.-float(i)/14.)*.7; } c+=ac*.16*uAurora*uNight*smoothstep(.12,.5,d.y); }
   }
   if(open){ vec3 S=uSunDir, U=normalize(cross(S,vec3(0,0,1))), W=cross(U,S); vec2 sp=vec2(dot(d,U),dot(d,W))/.05; if(dot(d,S)>0.) c+=uSunCol*(1.-smoothstep(.72,1.,max(abs(sp.x),abs(sp.y))))*7.*step(0.,d.y+.02); }
+  else if(uDim>5.5) shattered(c,d);
   else if(uDim>3.5){ // The Unwritten: a broken halo around the first sun, and lines of a story nobody has read yet
     vec3 S=uSunDir, U=normalize(cross(S,vec3(0,1,0))), W=cross(U,S); vec2 e=vec2(dot(d,U),dot(d,W)); float r=length(e), an=atan(e.y,e.x), g=max(dot(d,S),0.), hi=smoothstep(.04,.5,d.y);
     float n=fbmN(d.xz/(abs(d.y)+.35)*.07+uTime*.0007), m=fbmN(d.xz/(abs(d.y)+.35)*.045-uTime*.0004+.3); c+=(vec3(.42,.12,.52)*smoothstep(.48,.8,n)+vec3(.08,.2,.55)*smoothstep(.5,.8,m))*hi*.55;
@@ -266,7 +286,7 @@ void main(){
     if(dot(d,S)>0.){ float an=atan(e.y,e.x), ray=.65+.35*sin(an*9.+uTime*.12)*sin(an*5.-uTime*.09); c+=vec3(1.5,.55,1.35)*exp(-max(r-1.,0.)*(3.2-1.4*ray))*1.5+vec3(1.,.9,.95)*exp(-abs(r-1.)*22.)*2.4; vec2 k=floor(e*10.)/10.; c=mix(c,vec3(.004,.002,.008),step(length(k+.05),.98)); }
     c+=vec3(.5,.12,.5)*pow(g,7.)*.28; }
   else { float n=fbmN(d.xz/(max(d.y,.02)+.2)*.06+uTime*.0008); c+=vec3(1.1,.28,.05)*smoothstep(.5,.75,n)*up*.55; float e=step(.9975,hash13(floor(d*110.+vec3(0.,-uTime*.35,0.)))); c+=vec3(1.6,.5,.12)*e*up; }
-  bool oly=uDim>4.5; if((uDim>1.5&&uDim<2.5||oly)&&d.y<.02){ // Skyreach: an ocean of cloud below you
+  bool oly=uDim>4.5&&uDim<5.5; if((uDim>1.5&&uDim<2.5||oly)&&d.y<.02){ // Skyreach: an ocean of cloud below you
     float h=-d.y; vec2 p=d.xz/(h+.05)*.05+uCam.xz*.0009+vec2(uTime*.0012,0.); float n=fbmN(p), n2=fbmN(p+uLightDir.xz*.03), lit=clamp(.6+(n-n2)*4.,0.,1.); vec3 f=mix(uAmb*.9+uHor*.2,uSunCol*.5+uHor*.42,lit); c=mix(c,f,smoothstep(-.02,.13,h)*smoothstep(.12,.45,n+.25)); }
   vec4 k=clouds(d); c=mix(c,k.rgb,k.a); if(oly){ wheel(c,d); vec3 c0=c; olympus(c,d); c=mix(c,skyBase(normalize(vec3(d.x,.02,d.z))),uOly.y*(.80-.45*smoothstep(.1,.6,d.y))); sandwall(c,d); float m=smoothstep(-.012,.006,d.y); c=mix(c0,c,m); float bk=fbmN(vec2(atan(d.x,-d.z)*1.3+uTime*.0012,d.y*5.)); c=mix(c,uSunCol*.34+uHor*.5+uAmb*.15,smoothstep(.46,.78,bk+.12-abs(d.y-.01)*5.)*.62*smoothstep(-.03,.0,d.y)); }
   if(uUnder>.5) c=uUnder>1.5?vec3(1.6,.36,.04):vec3(.03,.16,.24)*(.12+max(uSunDir.y,0.)*1.4);

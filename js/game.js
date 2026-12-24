@@ -25,6 +25,8 @@ import { extendPals } from './pals.js';
 import { extendOly } from './ascent.js';
 import { extendTricks } from './tricks.js';
 import { extendFlight } from './flight.js';
+import { extendHz } from './laststand.js';
+import { extendFirmament } from './firmament.js';
 import { Atlas } from './atlas.js';
 
 export const DAY = 1200;
@@ -69,7 +71,7 @@ export class Game {
     this.inv = new Inventory(st.inv); this.inv.free = this.creative; document.body.classList.toggle('creative', this.creative); this.inv.onAdd = (k, n) => { if (!this.creative) this.log.got[k] = (this.log.got[k] ?? 0) + n; if (this.isList(k) && this.tracking('item:' + k)) { this.trackToggle('item:' + k); this.ui.note(`You have it: ${ITEMS[k].name}`); } }; this.inv.changed = () => (this.ui.stale = true); this.fresh = !st.player; this.player = new Player(this, st.player); document.body.classList.toggle('flying', !!this.player.flying); this.dim = st.dim ?? 0; this.dying = false; this.ui.reset(); this.saveT = 0; this.cloudT = 60; this.enter(this.dim, null);
   }
   enter(dim, arrive) {
-    this.clear(); this.dim = dim; this.world = new World(this.R, this.meta.seed, dim, this.edits[dim], (s) => this.special(s), dim > 4 ? this.olyOpened() : this.meta.avoid ?? ''); this.world.locked = dim === 5 && !this.creative; this.titan = this.doors5 = this.run = this.tide = null; this.dull = 0; this.ward5 = 0; this.world.view = this.viewDist(); this.world.edited = (k) => this.dirty.add(dim + '|' + k); this.world.placed = (x, y, z, id, old) => { if (BLOCKS[id].ward || BLOCKS[old].ward) this.wardAt(x, y, z, id); if (BLOCKS[old].solid) this.torchFall(x, y, z); }; this.wardsInit(); this.world.onDrop = (c) => { for (const s of c.specials ?? []) this.specials.delete(s.k + s.x + ',' + s.y + ',' + s.z); }; this.state = 'load'; this.arrive = arrive; this.loadT = 0; this.ui.loading(DIMS[dim].name); this.gateCd = 3; this.player.lock = null;
+    this.clear(); this.dim = dim; this.world = new World(this.R, this.meta.seed, dim, this.edits[dim], (s) => this.special(s), dim === 6 ? this.hzDead : dim > 4 ? this.olyOpened() : this.meta.avoid ?? ''); this.world.locked = dim === 5 && !this.creative; this.titan = this.doors5 = this.run = this.tide = null; this.dull = 0; this.ward5 = 0; this.world.view = this.viewDist(); this.world.edited = (k) => this.dirty.add(dim + '|' + k); this.world.placed = (x, y, z, id, old) => { if (BLOCKS[id].ward || BLOCKS[old].ward) this.wardAt(x, y, z, id); if (BLOCKS[old].solid) this.torchFall(x, y, z); }; this.wardsInit(); this.world.onDrop = (c) => { for (const s of c.specials ?? []) this.specials.delete(s.k + s.x + ',' + s.y + ',' + s.z); }; this.state = 'load'; this.arrive = arrive; this.loadT = 0; this.ui.loading(DIMS[dim].name); this.gateCd = 3; this.player.lock = null;
     if (this.fresh) { const s = this.world.gen.spawnPoint(); this.player.x = s[0] + 0.5; this.player.z = s[2] + 0.5; this.player.y = s[1] + 1; this.home = s; } else this.home = this.world.gen.spawnPoint(); this.input.reset(); this.R.exposure = 1; this.t1 = 9;
   }
   quit() { return this.save(true).then(() => { this.player?.free(); this.player = null; this.state = 'title'; this.backdrop(); this.ui.title(); }); }
@@ -102,8 +104,8 @@ export class Game {
     if (this.state === 'load') { W.update(P.x, P.z); this.loadT += raw; const far = W.missing; this.loadMax = Math.max(this.loadMax ?? 1, far); this.ui.progress(1 - far / this.loadMax); if (far === 0 && W.ready(Math.floor(P.x), Math.floor(P.z)) && this.loadT > 0.4) { this.loadMax = 1; if (this.arrive) { const f = this.arrive; this.arrive = null; f(); } if (this.fresh) { P.y = W.surface(Math.floor(P.x), Math.floor(P.z)); P.spawn = null; this.fresh = false; } this.unstick(); this.state = 'play'; this.ui.play(); this.enterT = 0; } return; }
     const live = !this.ui.panel; this.input.poll(); if (this.stop > 0 && live) { this.stop -= raw; dt *= 0.06; }
     if (live) this.sim(dt, raw); else P.pose(0.0001);
-    W.update(P.x, P.z); const s = W.light(P.x, P.y + 1.5, P.z, (this.lv ??= new T.Vector4())); this.cave = this.dim !== 5 && s.w < (this.dim === 0 ? 0.22 : 0.12) && P.y < W.gen.height(Math.floor(P.x), Math.floor(P.z)) - 3; W.deep = this.cave || this.dim === 2 || this.dim === 5 || P.y < SEA - 14;
-    const t = (this.clock / DAY) % 1, b = BIOMES[this.biome ?? 2].key; R.U.uUnder.value = this.under; R.atmosphere(t, this.dim, live ? dt : 0.001, { cave: this.cave ? 1 : 0, cloud: 0.45 + 0.25 * Math.sin(this.clock / 340), aurora: b === 'frostfell' || b === 'peaks' ? 1 : 0, view: W.view, fog: b === 'mirefen' ? 1.7 : 1, z: P.z }); this.weather(live ? dt : 0, live);
+    W.update(P.x, P.z); const s = W.light(P.x, P.y + 1.5, P.z, (this.lv ??= new T.Vector4())); this.cave = this.dim < 5 && s.w < (this.dim === 0 ? 0.22 : 0.12) && P.y < W.gen.height(Math.floor(P.x), Math.floor(P.z)) - 3; W.deep = this.cave || this.dim === 2 || this.dim > 4 || P.y < SEA - 14;
+    const t = (this.clock / DAY) % 1, b = BIOMES[this.biome ?? 2].key; R.U.uUnder.value = this.under; R.atmosphere(t, this.dim, live ? dt : 0.001, { cave: this.cave ? 1 : 0, cloud: 0.45 + 0.25 * Math.sin(this.clock / 340), aurora: b === 'frostfell' || b === 'peaks' ? 1 : 0, view: W.view, fog: b === 'mirefen' ? 1.7 : 1, z: P.z }); this.runHz(live ? dt : 0); this.weather(live ? dt : 0, live);
     if (P.fx('sight') && (this.cave || this.dim === 3 || (this.night && this.dim !== 1))) R.exposure = Math.max(R.exposure, this.dim === 3 ? 2.1 : 2.6);
     const F = R.pFinal.uniforms; F.uHurt.value = Math.max(this.hurtAmt * 0.8, P.hp < P.maxHp * 0.28 && !P.dead ? 0.35 + 0.12 * Math.sin(now5()) : 0); F.uFlash.value.multiplyScalar(Math.pow(0.02, raw)); F.uDesat.value = P.dead ? Math.min(0.9, (P.deadT ?? 0) * 0.6) : this.dim === 5 ? this.dull ?? 0 : 0; R.render(live ? dt : 0.0001); this.ui.hud(raw);
   }
@@ -300,5 +302,5 @@ export class Game {
 }
 const FAIR = { over: 0, vis: 0, dim: 0, wet: 0, snow: 0, flash: 0, col: [0.5, 0.55, 0.6] }, R3 = new T.Vector3(), itemKey = (b) => b.key, now5 = () => performance.now() / 190;
 const biomeIx = (v) => (typeof v === 'number' ? v : Math.max(0, BIOMES.findIndex((b) => b.key === v)));
-extend(Game); extendCodex(Game); extendWeather(Game); extendMoon(Game); extendEvents(Game); extendPals(Game); extendOly(Game); extendTricks(Game); extendFlight(Player, Game, Renderer);
+extend(Game); extendCodex(Game); extendWeather(Game); extendMoon(Game); extendEvents(Game); extendPals(Game); extendOly(Game); extendTricks(Game); extendFlight(Player, Game, Renderer); extendHz(Game); extendFirmament(Renderer);
 Game.prototype.dropItem = function (s, d) { const P = this.player; this.drops.push(new Drop(this, s.k, s.n, P.x + d.x * 0.6, P.y + 1.2, P.z + d.z * 0.6, { lv: s.lv, vx: d.x * 6.5, vz: d.z * 6.5, vy: 2.6, wait: 1, mine: true })); };

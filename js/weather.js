@@ -24,6 +24,7 @@ export const WEATHER = {
   styx: { name: 'Breath of the Dead', say: 1, over: 0.15, vis: 250, tint: 0.5, dim: 0.1, wet: 0, snow: 0, amt: 0.6, wind: 1, col: [0.08, 0.26, 0.3], v: [0.6, 2.1, 0.4], fall: { col: [0.45, 2.2, 1.9], size: [0.06, 0.15], sway: 0.6, kind: 2 }, gust: 0.4 },
   wrath: { name: 'The Wrath of Zeus', say: 1, over: 0.5, vis: 210, tint: 0.7, dim: 0.35, wet: 1, snow: 0, amt: 1, wind: 8, col: [0.10, 0.13, 0.24], v: [9, -27, 5], fall: RAIN, hiss: 1, gust: 0.7, wrath: 1 },
   hours: { name: 'The Sand Falls Up', say: 1, over: 0.2, vis: 230, tint: 0.62, dim: 0.2, wet: 0, snow: 0, amt: 0.85, wind: 1, col: [0.46, 0.27, 0.12], v: [0.3, 3.2, 0.2], fall: { col: [2.4, 1.5, 0.5], size: [0.03, 0.16], sway: 0.25, kind: 2 }, gust: 0.3 },
+  embers6: { name: 'Falling Embers', over: 0, vis: 0, dim: 0, wet: 0, snow: 0, amt: 0.4, wind: 2, v: [0.8, -1.4, 0.6], fall: { col: [2.2, 0.9, 0.3], size: [0.03, 0.1], sway: 0.7, kind: 2 }, gust: 0.12 },
   stars: { name: 'Star shower', over: 0, vis: 0, dim: 0, wet: 0, snow: 0, amt: 0.5, wind: 3, v: [4, -9, 2], fall: { col: [1.7, 1.2, 0.5], size: [0.02, 0.6], sway: 0, kind: 2 }, gust: 0.06, fierce: 1 },
 };
 // which creatures a kind of weather brings out: [key, weight, lowest level of the hero]
@@ -36,7 +37,7 @@ const SKY = { storm: [['thunderbird', 3, 1], ['storm_djinn', 2, 1], ['volt_orb',
 const COLD = new Set(['frostfell', 'peaks']);
 // what a front means in one place
 function local(front, dim, bk, z) {
-  if (dim === 5) { z = -z; return z < 350 ? 'gilded' : z < 575 ? 'warsand' : z < 880 ? 'gilded' : z < 1090 ? 'embers' : z < 1306 ? 'styx' : z < 1482 ? 'hours' : 'wrath'; } if (dim === 1) return front === 'fierce' || front === 'cold' ? 'ash' : 'clear'; if (dim === 3) return front === 'fair' ? 'clear' : 'souls'; if (dim === 4) return front === 'fair' ? 'clear' : 'stars';
+  if (dim === 6) return 'embers6'; if (dim === 5) { z = -z; return z < 350 ? 'gilded' : z < 575 ? 'warsand' : z < 880 ? 'gilded' : z < 1090 ? 'embers' : z < 1306 ? 'styx' : z < 1482 ? 'hours' : 'wrath'; } if (dim === 1) return front === 'fierce' || front === 'cold' ? 'ash' : 'clear'; if (dim === 3) return front === 'fair' ? 'clear' : 'souls'; if (dim === 4) return front === 'fair' ? 'clear' : 'stars';
   if (dim === 0 && bk === 'desert') return front === 'fierce' ? 'sand' : 'clear'; if (dim === 0 && COLD.has(bk)) return { fair: 'flurry', wet: 'snow', cold: 'snow', fierce: 'blizzard' }[front];
   return { fair: 'clear', wet: 'rain', cold: 'snow', fierce: 'storm' }[front];
 }
