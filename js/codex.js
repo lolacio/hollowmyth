@@ -4,7 +4,7 @@ import { ITEMS, RECIPES, LOOT, SHOPS, GROUPS, GROUP_NAMES } from './items.js';
 import { MOBS, SPAWNS } from './mobs.js';
 import { BLOCKS, B, H } from './blocks.js';
 import { STRUCTS } from './structures.js';
-import { BIOMES } from './worldgen.js';
+import { BIOMES, WorldGen } from './worldgen.js';
 import { TERROR_DIM } from './horde.js';
 import { pinName } from './marks.js';
 import './eggs.js';
@@ -22,6 +22,10 @@ export const DWELL = {
   camp: 'gnarl gnarl_shaman', tower: 'draugr bone_archer', weaver: 'matriarch weaver', grove: 'eldhorn', frostring: 'rimegrim', labyrinth: 'asterax maze_hound', suntomb: 'scarab mummy jackal nekhar', hydramire: 'lernath', roost: 'vhalgrym', barrow: 'warden hrodvar', bastion: 'castellan surtrak',
   spire: 'valkyr astrapheus', eyrie: 'aurelion', ossuary: 'reaper nyxara', titancourt: 'ymirgan', crowmoor: 'morrigane', sunken: 'tide_captain thalassor', fort: 'raider raider_archer', hexring: 'bog_hag', firstforge: 'forge_keeper pyrrhaxis', clockspire: 'star_knight orrery', skywreck: 'sky_pirate', library: 'inkbound seraphel', dreamvault: 'titan_shard velkaroth', starcourt: 'star_archer', mythhall: 'unsung_hero', firstpage: 'aeonyx', village: 'folk_smith folk_alchemist folk_hunter folk_scholar folk_farmer folk_mason',
 };
+// places without a master: silencing the brazier there is the victory
+const SMALL = new Set('camp tower fort hexring skywreck starcourt mythhall'.split(' ')), WINS = [...SMALL, ...Object.keys(DWELL).filter((k) => !SMALL.has(k) && k !== 'village')];
+// the lord who is called at the altar behind the last hall, if the place has a guardian too
+export const lordOf = (k) => { const l = (DWELL[k] ?? '').split(' ').filter((m) => MOBS[m]?.boss); return l.length && l[l.length - 1] && !/^(grove|frostring|labyrinth|hydramire|roost|eyrie|titancourt|crowmoor|firstpage|weaver)$/.test(k) ? l[l.length - 1] : null; };
 const homes = {}; for (const [p, l] of Object.entries(DWELL)) for (const k of l.split(' ')) (homes[k] ??= []).push(p);
 // creature -> the lands where it roams (1 by day, 2 by night) and the realms whose caves hold it
 const roam = {}; { const T = { day: [0, 1], dayFoe: [0, 1], night: [0, 2], cave: [0, 4], deep: [0, 4], ember: [1, 3], emberDay: [1, 3], emberCave: [1, 4], sky: [2, 3], skyDay: [2, 3], hollow: [3, 3], hollowDay: [3, 3], hollowCave: [3, 4], myth: [4, 3], mythDay: [4, 3], mythCave: [4, 4] };
@@ -62,6 +66,14 @@ export const nm = (k) => GROUP_NAMES[k] ?? ITEMS[k].name;
 const C = {
   // ---- the record of what you have found
   codexInit() { const L = this.log; L.beasts ??= {}; L.places ??= {}; for (const d of [0, 1, 2, 3, 4, 5, 6]) L.places[d] ??= {}; L.trk = (L.trk ?? []).filter((t) => (t.t === 'mob' ? MOBS[t.k] : t.t === 'item' ? ITEMS[t.k] && !oreOnly(t.k) : t.t === 'place' ? STRUCTS[t.k] : t.t === 'land' ? t.k in BX : true)); L.pins ??= []; L.areas ??= []; this.areaIn = null; this.areaT = 0; this.trkR = {}; this.trkN = 0; this.bioC = {}; },
+  // ---- beaten places: 1 the guardian fell or the brazier went out, 2 the lord of the altar fell
+  won(d, key) { return this.log.won?.[d]?.[key] ?? 0; },
+  placeWon(s, d = this.dim) { if (!s.site || (s.k === 'spawner' && !SMALL.has(s.site.split('@')[0])) || !['boss', 'altar', 'spawner'].includes(s.k)) return; const W = ((this.log.won ??= {})[d] ??= {}); W[s.site] = (W[s.site] ?? 0) | (s.k === 'altar' ? 2 : 1); this.ui.mdirty = 1; },
+  // worlds from before the ticks: work out from the spent altars, guardians and braziers which places were beaten
+  wonInit() {
+    if (this.log.won) return; this.log.won = {}; const G = {}; for (const id in this.log.spent) { const m = id.match(/^([0-4])(boss|altar|spawner)(-?\d+),(-?\d+),(-?\d+)$/); if (!m) continue; const [x, y, z] = m.slice(3).map(Number), d = +m[1], S = (G[d] ??= new WorldGen(this.meta.seed, d, this.meta.avoid ?? '')).structs;
+      for (const k of WINS) { if (!STRUCTS[k].dims.includes(d) || SMALL.has(k) !== (m[2] === 'spawner')) continue; for (const s of S.around(x, z, STRUCTS[k].r, k)) for (const l of S.build(s).specials.values()) for (const q of l) if (q.k === m[2] && q.x === x && q.y === y && q.z === z) this.placeWon(q, d); } }
+  },
   found(t, k) { const L = this.log; if (t === 'mob') return !!(L.beasts[k] || L.kills[k] || L.bosses[k] || (MOBS[k].folk && L.met?.[MOBS[k].folk])); if (t === 'land') return !!L.seen[k]; if (t === 'item') return !!L.got[k]; if (t === 'place') return (k === 'waystone' && L.ways.length > 0) || [0, 1, 2, 3, 4].some((d) => Object.keys(L.places[d]).some((q) => L.places[d][q] && q.startsWith(k + '@'))) || (DWELL[k] ?? '').split(' ').some((m) => m && (L.bosses[m] || (MOBS[m].elite && L.kills[m]))); return true; },
   // once a second: creatures in view and places close by go into the index
   look1() {
@@ -81,7 +93,7 @@ const C = {
   // one target is worked out anew each time, so six of them cost no more than one
   trackTick() { const L = this.log.trk; if (!L.length) return; const t = L[this.trkN++ % L.length]; this.trkR[this.tid(t)] = this.resolve(t); },
   resolve(t) {
-    try { if (t.t === 'mob') return this.seekMob(t.k, t.skip); if (t.t === 'item') return this.seekItem(t.k, 0, t.skip); if (t.t === 'place') { const r = this.seekPlace([t.k], t.skip); if (r.key) r.how = this.log.places[this.dim][r.key] ? 'You have been there' : 'Not visited yet'; return r; } if (t.t === 'land') { const r = this.seekLand([t.k]); return r.x !== undefined && !r.gate ? { ...r, how: 'The nearest edge of it' } : r; }
+    try { if (t.t === 'mob') return this.seekMob(t.k, t.skip); if (t.t === 'item') return this.seekItem(t.k, 0, t.skip); if (t.t === 'place') { const r = this.seekPlace([t.k], t.skip); if (r.key) r.how = this.won(this.dim, r.key) ? 'You have beaten it' : this.log.places[this.dim][r.key] ? 'You have been there' : 'Not visited yet'; return r; } if (t.t === 'land') { const r = this.seekLand([t.k]); return r.x !== undefined && !r.gate ? { ...r, how: 'The nearest edge of it' } : r; }
       if (t.t === 'site') { const [d, q] = t.k.split('|'), [x, z] = q.split('@')[1].split(',').map(Number); return +d === this.dim ? { x: x + 0.5, z: z + 0.5, how: '' } : this.byGate(+d); }
       const p = this.log.pins.find((q) => q.id === t.k); if (!p) return { how: 'Gone' }; return p.dim === this.dim ? { x: p.x + 0.5, z: p.z + 0.5, how: '' } : this.byGate(p.dim);
     } catch (e) { console.warn('tracking', t, e.message); return { how: 'Not found' }; }
