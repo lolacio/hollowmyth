@@ -1,5 +1,6 @@
 // Everything you do to the screen itself: dragging items between slots, and moving or hiding the buttons.
 import { ITEMS } from './items.js';
+import { offOk } from './inventory.js';
 import { icon } from './ui.js';
 import { clamp } from './noise.js';
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,7 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
     document.addEventListener('pointerdown', (e) => { if (this.panel === 'layout') this.layDown(e); }, true);
   },
   // ---- dragging
-  // slots are named b0 (bag), x0 (chest), ahelm (worn), c0 (charm). `new:key` comes from the Creative catalogue, h0 is its hotbar
+  // slots are named b0 (bag), x0 (chest), ahelm (worn), c0 (charm), o (off hand). `new:key` comes from the Creative catalogue, h0 is its hotbar
   grab(e) {
     if (this.dg || this.pt || (e.button ?? 0) > 0 || !['bag', 'chest'].includes(this.panel)) return; const s = e.target.closest?.('[data-slot]'); if (this.paint(e, s?.dataset.slot)) return; const n = this.panel === 'bag' && this.tab === 'all' && !s ? e.target.closest?.('[data-do=take],[data-do=hsel]') : null; if (!s && !n) return;
     const key = s ? s.dataset.slot : n.dataset.do === 'take' ? 'new:' + n.dataset.v : 'b' + n.dataset.v, it = key.startsWith('new:') ? { k: key.slice(4), n: ITEMS[key.slice(4)].stack } : this.benchOn() ? (key[0] === 'b' ? this.bagView()[+key.slice(1)] : key[0] === 't' ? this.tbl[+key.slice(1)] : this.tableOut()) : this.at(key); if (!it) return;
@@ -38,14 +39,14 @@ export const extendHands = (UI) => Object.assign(UI.prototype, {
     if (this.pt) return this.paintEnd(e); const d = this.dg; if (!d || d.id !== e.pointerId) return; clearTimeout(d.timer); this.dg = null; if (!d.on) return; const t = this.under(d.x, d.y); this.dragging = false; this.ghost.remove(); this.el.classList.remove('drag'); $('dropz')?.remove(); this.noClick = true; setTimeout(() => (this.noClick = false), 60);
     if (!lost) { this.sel = null; if (t.to && t.to !== d.from) this.putItem(d, t.to); else if (t.out) this.toss(d); } if (this.panel === 'bag' || this.panel === 'chest') this.draw();
   },
-  place1(s) { const I = this.G.inv, i = +s.slice(1), L = s[0] === 'x' ? this.o.slots : I.slots; return [L, i]; },
+  place1(s) { const I = this.G.inv; if (s === 'o') return [I, 'off']; const i = +s.slice(1), L = s[0] === 'x' ? this.o.slots : I.slots; return [L, i]; },
   putItem(d, to) {
-    if (this.benchOn() && ('tr'.includes(d.from[0]) || 'tr'.includes(to[0]))) return this.tDrop(d, to); const G = this.G, I = G.inv, f = d.from, it = this.at(f) ?? (f.startsWith('new:') ? d.it : null); if (!it) return; const worn = f[0] === 'a' || f[0] === 'c', box = (s) => s[0] === 'b' || s[0] === 'x';
-    if (f.startsWith('new:')) { if (box(to)) { const [L, i] = this.place1(to); L[i] = { k: it.k, n: it.n }; this.took = it.k; I.changed(); G.sfx('pickup', null, 0.6); } return; }
-    if (worn) { if (!box(to)) return; const [L, i] = this.place1(to), was = L[i]; if (was) return this.toast('Drag it to an empty slot'); if (f[0] === 'a') I.armor[f.slice(1)] = null; else I.charms[+f[1]] = null; L[i] = { k: it.k, n: 1 }; G.player.hp = Math.min(G.player.hp, G.player.maxHp); I.changed(); return G.sfx('pickup', null, 0.6); }
+    if (this.benchOn() && ('tr'.includes(d.from[0]) || 'tr'.includes(to[0]))) return this.tDrop(d, to); const G = this.G, I = G.inv, f = d.from, it = this.at(f) ?? (f.startsWith('new:') ? d.it : null); if (!it) return; const worn = f[0] === 'a' || f[0] === 'c', box = (s) => 'bxo'.includes(s[0]);
+    if (f.startsWith('new:')) { if (box(to)) { if (to === 'o' && !offOk(it.k)) return; const [L, i] = this.place1(to); L[i] = { k: it.k, n: it.n }; this.took = it.k; I.changed(); G.sfx('pickup', null, 0.6); } return; }
+    if (worn) { if (!box(to) || to === 'o') return; const [L, i] = this.place1(to), was = L[i]; if (was) return this.toast('Drag it to an empty slot'); if (f[0] === 'a') I.armor[f.slice(1)] = null; else I.charms[+f[1]] = null; L[i] = { k: it.k, n: 1 }; G.player.hp = Math.min(G.player.hp, G.player.maxHp); I.changed(); return G.sfx('pickup', null, 0.6); }
     const [A, i] = this.place1(f), D = ITEMS[it.k];
     if (!box(to)) { if (D.kind !== (to[0] === 'a' ? 'armor' : 'charm') || (to[0] === 'a' && D.slot !== to.slice(1))) return this.toast(to[0] === 'a' ? 'That does not go there' : 'Only charms go there'); if (A !== I.slots) return; if (to[0] === 'c') { const j = +to[1], c = I.charms; if (c.includes(it.k)) return this.toast('You already wear this charm'); const old = c[j]; c[j] = it.k; A[i] = old ? { k: old, n: 1 } : null; G.player.hp = Math.min(G.player.hp, G.player.maxHp); I.changed(); return G.sfx('craft', null, 0.6); } return G.equip(i); }
-    const [L, j] = this.place1(to), q = L[j], n = Math.min(it.n, d.half ? Math.ceil(it.n / 2) : it.n), same = q && q.k === it.k && (q.lv ?? 0) === (it.lv ?? 0) && D.stack > 1;
+    const [L, j] = this.place1(to), q = L[j]; if ((to === 'o' && !offOk(it.k)) || (f === 'o' && q && q.k !== it.k && !offOk(q.k))) return this.toast('Your off hand holds torches, blocks, food, potions and gadgets'); const n = Math.min(it.n, d.half ? Math.ceil(it.n / 2) : it.n), same = q && q.k === it.k && (q.lv ?? 0) === (it.lv ?? 0) && D.stack > 1;
     if (!q) { L[j] = { ...it, n }; it.n -= n; if (it.n <= 0) A[i] = null; } else if (same) { const t = Math.min(n, D.stack - q.n); q.n += t; it.n -= t; if (it.n <= 0) A[i] = null; } else if (n === it.n) { L[j] = it; A[i] = q; } else return this.toast('That slot is taken');
     I.changed(); G.sfx('pickup', null, 0.6);
   },

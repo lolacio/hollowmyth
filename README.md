@@ -34,10 +34,10 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - 290 creatures and bosses: packs hunt, herds move on, and rival kinds fight each other whether you are there or not
 - 36 bosses. Aeonyx, the First Myth, ends the story of the first five realms with the moves of everyone you beat before him
 - 12 roaming Terrors that can kill a new hero in one blow, from the first day
-- 44 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
+- 46 legendary weapons, each a 3D model with its own special blow, and five lost suits of armour
 - 34 kinds of places to find: villages, labyrinths, drowned temples, observatories, a library under a giant book
 - Your own waypoints and named areas, kept on the map until you remove them and shown in the world as you play
-- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 1,107 things you can discover
+- A map that grows as you see the land, a compass bar, tracking for creatures, places, items and recipes, and an index of all 1,111 things you can discover
 - Beds: craft one from the wool of your sheep, sleep through the night, level up there, and wake up beside it when you die
 - A scope with 4x and 10x zoom that tells you how strong a creature far away is, compared to you
 - Crouching: slow and quiet, safe at every edge, and enemies notice you from half as far
@@ -50,8 +50,10 @@ Play it at **https://lolacio.github.io/hollowmyth/**. On a phone, hold it sidewa
 - Magic, potions, set bonuses, charms, a steed, a glider, a grappling hook and fishing
 - Four difficulties per world, from Story to Brutal, and a **Creative mode** with every block and item, and a spawn egg for each of the 290 creatures and bosses
 - A real 3x3 crafting table with drag and drop, a recipe book you can search, and a Show recipes button on every item
-- 791 items, 429 recipes, and weapon upgrades to +20
-- A 120-page illustrated guide inside the game, sorted into sections, with a 29-part walkthrough from the first log to the last boss
+- 795 items, 433 recipes, and weapon upgrades to +20
+- An off hand: carry a torch, a lantern, food or a potion next to your weapon
+- Weapons that grow evenly from the first sword to the last, and a world that never hands out metal from a later realm too early
+- A 121-page illustrated guide inside the game, sorted into sections, with a 29-part walkthrough from the first log to the last boss
 
 | | |
 | --- | --- |

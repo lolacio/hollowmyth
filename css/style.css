@@ -149,7 +149,7 @@ body.menu #toasts{bottom:auto;top:calc(26px + var(--t))}
 @media (max-height:480px) and (orientation:landscape){.bag{padding:8px 12px;gap:10px 14px}.bag .slot{width:42px;height:42px}.bag .grid{grid-template-columns:repeat(8,42px);gap:2px}.bag .grid.six{grid-template-columns:repeat(6,42px)}.bag .hotrow{margin-top:6px;padding-top:6px}.chest h3{display:none}.bag.chest{justify-content:space-between}.bag:not(.chest){grid-template-columns:auto auto minmax(0,1fr)}.bag .info{grid-column:auto;min-width:0}.bag .worn{grid-template-columns:42px 42px;gap:2px}.win:has(.bag)>header{padding-top:0;padding-bottom:0}.chest p.dim{font-size:14px;margin-top:6px!important;max-width:260px}}
 #toast{pointer-events:none}
 @media (max-height:480px) and (orientation:landscape){.bag:not(.chest){grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}}
-@media (max-width:760px) and (orientation:portrait){.bag{padding:12px 14px;gap:12px;grid-template-columns:minmax(0,1fr)}.bag.chest{grid-template-columns:minmax(0,1fr)}.bag .grid,.bag .grid.six{grid-template-columns:repeat(8,minmax(0,1fr))}.bag .grid .slot{width:auto;height:auto;aspect-ratio:1}.bag .worn{grid-template-columns:repeat(6,42px);justify-content:space-between}}
+@media (max-width:760px) and (orientation:portrait){.bag{padding:12px 14px;gap:12px;grid-template-columns:minmax(0,1fr)}.bag.chest{grid-template-columns:minmax(0,1fr)}.bag .grid,.bag .grid.six{grid-template-columns:repeat(8,minmax(0,1fr))}.bag .grid .slot{width:auto;height:auto;aspect-ratio:1}.bag .worn{grid-template-columns:repeat(7,42px);justify-content:space-between}}
 @media (min-width:761px) and (orientation:portrait){#foe{top:calc(206px + var(--t))}}@media (max-width:760px) and (orientation:portrait){#note{top:calc(324px + var(--t))!important}}
 @media (max-height:480px) and (orientation:landscape){#hud:has(#foe.on) #buffs{translate:0 70px}}
 .page figure.ui img{width:auto;max-width:100%;height:auto;max-height:none;max-width:min(100%,620px)}@media (max-height:480px){.page figure.ui img{width:auto;max-height:240px;object-fit:contain}}
@@ -201,3 +201,6 @@ body.olyc #toasts{bottom:calc(178px + var(--b))}@media (max-height:560px){body.o
 .gifts{display:grid;gap:8px;margin-top:14px}.gift{display:flex;gap:12px;align-items:center;background:#ffffff0d;border:1px solid #ffd27a44;border-radius:6px;padding:8px 12px}.gift img{width:48px;height:48px;image-rendering:pixelated;flex:none}.gift b{color:#ffd27a}.gift p{margin:2px 0 0}
 
 .lode{border-left:3px solid var(--rune);padding:2px 0 2px 10px;margin:8px 0}.lode p{margin:0 0 6px}.lode p:last-child{margin:0}.lode .yl{color:var(--rune);font-weight:800}
+.soon{max-width:150px;font-size:14px;line-height:1.2;color:var(--dim);text-align:right}
+#hot .slot.off2{position:absolute;right:calc(100% + 8px);bottom:5px;border-style:dashed;background:#0c1114a0}#hot .slot.off2.empty::after{content:'Off hand';position:absolute;inset:0;display:grid;place-items:center;font-size:13px;line-height:1;color:#8c9a97}#hot .slot.off2:has(img){border-style:solid}
+@media (max-width:760px) and (orientation:portrait){#hot .slot.off2{right:auto;left:5px;bottom:calc(100% + 6px)}}

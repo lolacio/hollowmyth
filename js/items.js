@@ -42,17 +42,17 @@ export const BUFFS = {
 // weapon classes: dmg multiplier, stamina, timings in seconds, reach, stance damage
 export const CLASSES = {
   sword: { name: 'Sword', mul: 1, st: 13, wind: 0.14, act: 0.1, rec: 0.2, reach: 3.1, arc: 0.55, poise: 12, crit: 2.6, desc: 'Balanced. Quick three-hit combo.' },
-  greatsword: { name: 'Greatsword', mul: 1.85, st: 25, wind: 0.34, act: 0.14, rec: 0.36, reach: 3.7, arc: 0.2, poise: 32, crit: 2.3, desc: 'Slow and wide. Breaks stances.' },
-  spear: { name: 'Spear', mul: 0.95, st: 12, wind: 0.17, act: 0.1, rec: 0.22, reach: 4.4, arc: 0.86, poise: 11, crit: 2.5, desc: 'Long, narrow thrusts.' },
-  dagger: { name: 'Dagger', mul: 0.62, st: 7, wind: 0.08, act: 0.07, rec: 0.12, reach: 2.6, arc: 0.6, poise: 5, crit: 4.4, desc: 'Very fast. Huge ripostes.' },
-  hammer: { name: 'Warhammer', mul: 2.1, st: 29, wind: 0.42, act: 0.14, rec: 0.42, reach: 3.3, arc: 0.35, poise: 46, crit: 2, desc: 'Crushing blows that stagger giants.' },
-  scythe: { name: 'Scythe', mul: 1.45, st: 20, wind: 0.26, act: 0.14, rec: 0.3, reach: 4, arc: -0.35, poise: 18, crit: 2.4, desc: 'Sweeps all around you. Best against crowds.' },
-  twinblades: { name: 'Twinblades', mul: 0.8, st: 10, wind: 0.1, act: 0.08, rec: 0.13, reach: 2.9, arc: 0.3, poise: 8, crit: 3, desc: 'A storm of quick cuts.' },
+  greatsword: { name: 'Greatsword', mul: 1.65, st: 25, wind: 0.34, act: 0.14, rec: 0.36, reach: 3.7, arc: 0.2, poise: 32, crit: 2.3, desc: 'Slow and wide. Breaks stances.' },
+  spear: { name: 'Spear', mul: 1, st: 12, wind: 0.17, act: 0.1, rec: 0.22, reach: 4.4, arc: 0.86, poise: 11, crit: 2.5, desc: 'Long, narrow thrusts.' },
+  dagger: { name: 'Dagger', mul: 0.74, st: 7, wind: 0.08, act: 0.07, rec: 0.12, reach: 2.6, arc: 0.6, poise: 5, crit: 4.4, desc: 'Very fast. Huge ripostes.' },
+  hammer: { name: 'Warhammer', mul: 1.9, st: 29, wind: 0.42, act: 0.14, rec: 0.42, reach: 3.3, arc: 0.35, poise: 46, crit: 2, desc: 'Crushing blows that stagger giants.' },
+  scythe: { name: 'Scythe', mul: 1.35, st: 20, wind: 0.26, act: 0.14, rec: 0.3, reach: 4, arc: -0.35, poise: 18, crit: 2.4, desc: 'Sweeps all around you. Best against crowds.' },
+  twinblades: { name: 'Twinblades', mul: 0.86, st: 10, wind: 0.1, act: 0.08, rec: 0.13, reach: 2.9, arc: 0.3, poise: 8, crit: 3, desc: 'A storm of quick cuts.' },
 };
 // spells: focus cost, cast time, power against the staff's own damage
 export const SPELLS = {
-  firebolt: { n: 'Firebolt', cost: 9, t: 0.42, d: 1.25, desc: 'A bolt that bursts into flame.' }, frostfan: { n: 'Frost Fan', cost: 12, t: 0.5, d: 0.5, desc: 'Seven shards of ice that slow.' }, mend: { n: 'Mend', cost: 26, t: 0.8, d: 0, desc: 'Closes your wounds.' },
-  chain: { n: 'Chain Lightning', cost: 15, t: 0.46, d: 1.1, desc: 'Leaps between up to five foes.' }, souls: { n: 'Soul Swarm', cost: 16, t: 0.55, d: 0.55, desc: 'Five spirits that hunt on their own.' }, lanterns: { n: 'Lanterns of the Lost', cost: 20, t: 0.5, d: 0.9, desc: 'Lights three wandering lanterns that burn every foe they pass.' }, bloom: { n: 'World Bloom', cost: 34, t: 0.8, d: 1.7, desc: 'Roots and blossom burst up around you, wounding foes and healing you.' }, collapse: { n: 'Collapse', cost: 30, t: 0.8, d: 2.6, desc: 'Drags foes into a dying star.' }, sunfall: { n: 'Sunfall', cost: 24, t: 0.7, d: 1.5, desc: 'Calls down three pillars of light.' },
+  firebolt: { n: 'Firebolt', cost: 9, t: 0.42, d: 1.25, desc: 'A bolt that bursts into flame.' }, frostfan: { n: 'Frost Fan', cost: 12, t: 0.5, d: 0.32, desc: 'Seven shards of ice that slow.' }, mend: { n: 'Mend', cost: 26, t: 0.8, d: 0, desc: 'Closes your wounds.' },
+  chain: { n: 'Chain Lightning', cost: 15, t: 0.46, d: 1.8, desc: 'Leaps between up to five foes.' }, souls: { n: 'Soul Swarm', cost: 16, t: 0.55, d: 0.45, desc: 'Five spirits that hunt on their own.' }, lanterns: { n: 'Lanterns of the Lost', cost: 20, t: 0.5, d: 0.9, desc: 'Lights three wandering lanterns that burn every foe they pass.' }, bloom: { n: 'World Bloom', cost: 34, t: 0.8, d: 3.6, desc: 'Roots and blossom burst up around you, wounding foes and healing you.' }, collapse: { n: 'Collapse', cost: 30, t: 0.8, d: 5.4, desc: 'Drags foes into a dying star.' }, sunfall: { n: 'Sunfall', cost: 24, t: 0.7, d: 1.35, desc: 'Calls down three pillars of light.' },
 };
 for (const b of BLOCKS) if (!b.hidden) add(b.key, b.name, 'block', { block: b.id });
 add('stick', 'Stick', 'mat'); add('fiber', 'Plant Fiber', 'mat'); add('coal', 'Coal', 'mat'); add('charcoal', 'Charcoal', 'mat');
@@ -175,6 +175,9 @@ legend('moonsorrow', 'Moonsorrow', 'sword', 22, '4a5a8a 8aa0d0 d0e0ff ffffff', '
 legend('wolfsong', 'Wolfsong', 'twinblades', 24, '3a3e4a 6e7686 b0bccc ffd040', 'frenzy', 'Six claws and an old howl. Its charged blow sends you into a frenzy: faster and stronger for eight seconds.');
 legend('dragontooth', 'Dragontooth Lance', 'spear', 46, '4a0e10 8a2018 d04a28 f4ecd4', 'dragonfire', 'The tooth remembers the fire. Its charged thrust breathes it.', { perk: 'fire' });
 add('stormcoil', 'Stormcoil', 'bow', { stack: 1, dmg: 62, pal: '16285a 3a60c8 90c0ff ffffff', glow: 0.8, relic: true, sp: 'chainshot', desc: 'Copper, crystal and bad weather. A full draw leaps from foe to foe.' });
+add('skyrend', 'Skyrend', 'bow', { stack: 1, dmg: 1, pal: '0c4a68 1c8ab0 5ad8ff e8ffff', glow: 0.9, relic: true, multi: 2, sp: 'chainshot', desc: 'Two shards of a sky that broke. It looses two arrows at once, and a full draw leaps from foe to foe.' });
+add('daybreak', 'Daybreak', 'bow', { stack: 1, dmg: 1, pal: 'c88a28 ffd460 fff4c8 ffffff', glow: 1, relic: true, sp: 'seeker', desc: 'The first morning, bent and strung. A full draw bends towards the nearest foe, and never falls short.' });
+staff('riftcaller', 'Riftcaller', 'collapse', 11, 1, '0c4a68 1c8ab0 5ad8ff e8ffff', { relic: true }); staff('dawn_staff', 'Staff of the Last Dawn', 'sunfall', 13, 1, 'c88a28 ffd460 fff4c8 ffffff', { relic: true });
 add('heartseeker', 'Heartseeker', 'bow', { stack: 1, dmg: 104, pal: '3a0410 8a0c24 e02a48 ffb0b8', glow: 0.8, relic: true, sp: 'seeker', desc: 'Its arrows know where to go. A full draw bends towards the nearest foe.' });
 staff('lost_lantern', 'Lantern of the Lost', 'lanterns', 9, 106, '1a5a6a 3aa8b8 90f0f0 ffffff', { relic: true }); staff('worldbranch', 'Branch of the World Tree', 'bloom', 10, 126, 'b8901c ffd040 fff0a0 ffa8cc', { relic: true });
 // charms, two may be worn
@@ -238,7 +241,7 @@ rec('marble', 1, { skystone: 1 }, 'smelt'); rec('marble_brick', 4, { marble: 4 }
 for (const [k, m] of Object.entries({ wildking: ['living_bark', 4, 'beast_claw', 4, 'yeti_fur', 2, 'runegold_ingot', 2], tidelord: ['drake_scale', 2, 'scarab_shell', 4, 'troll_hide', 2, 'giantsteel_ingot', 2], phoenix: ['phoenix_feather', 2, 'ember_heart', 3, 'drake_scale', 3, 'giantsteel_ingot', 3], astral: ['clock_gear', 4, 'sky_pearl', 4, 'wyrm_glass', 1, 'stormsteel_ingot', 5], firstmyth: ['lost_page', 4, 'first_ink', 4, 'chimera_horn', 1, 'aeonite_ingot', 7] })) ['helm', 'chest', 'legs', 'boots'].forEach((s, i) => { const f = [1, 1.8, 1.4, 1][i], inp = { terror_trophy: i === 1 ? 2 : 1 }; for (let j = 0; j < m.length; j += 2) inp[m[j]] = Math.round(m[j + 1] * f); rec(`${k}_${s}`, 1, inp, 'anvil'); });
 rec('crow_effigy', 1, { witch_eye: 2, nightshade: 6, feather: 12, bone: 6 }, 'craft'); rec('tide_call', 1, { drowned_bell: 3, moonsilver_ingot: 4, silk: 6 }, 'anvil'); rec('empress_pyre', 1, { first_ember: 3, phoenix_feather: 2, emberite_ingot: 5 }, 'anvil'); rec('thirteenth_hour', 1, { winding_key: 3, clock_gear: 8, stormsteel_ingot: 5 }, 'anvil');
 rec('first_key', 1, { eclipse_heart: 1, crow_heart: 1, drowned_pearl: 1, phoenix_heart: 1, star_core: 1, umbrite_ingot: 6 }, 'anvil'); rec('lullaby', 1, { titan_seal: 3, dream_silk: 6, soulglass: 8 }, 'anvil'); rec('petition', 1, { blank_page: 3, first_ink: 6, sphinx_riddle: 1 }, 'anvil'); rec('last_page', 1, { dream_heart: 1, seraph_feather: 1, lost_page: 12, aeonite_ingot: 8 }, 'anvil');
-rec('moonsorrow', 1, { moonsilver_ingot: 10, moon_fang: 2, frost_core: 6 }, 'anvil'); rec('stormcoil', 1, { stormsteel_ingot: 6, storm_shard: 12, clock_gear: 6, sky_pearl: 3 }, 'anvil'); rec('heartseeker', 1, { aeonite_ingot: 6, dream_silk: 8, ruby: 10, chimera_horn: 2 }, 'anvil'); rec('worldbranch', 1, { aeonite_ingot: 6, dawn_log: 12, living_bark: 6, dewdrop: 3 }, 'anvil');
+rec('moonsorrow', 1, { moonsilver_ingot: 10, moon_fang: 2, frost_core: 6 }, 'anvil'); rec('stormcoil', 1, { stormsteel_ingot: 6, storm_shard: 12, clock_gear: 6, sky_pearl: 3 }, 'anvil'); rec('skyrend', 1, { riftsteel_ingot: 6, horizon_shard: 9, silk: 8, rune_shard: 2 }, 'anvil'); rec('daybreak', 1, { lastlight_ingot: 6, horizon_shard: 9, silk: 8, rune_shard: 2 }, 'anvil'); rec('riftcaller', 1, { riftsteel_ingot: 6, horizon_shard: 9, soulglass: 6, rune_shard: 2 }, 'anvil'); rec('dawn_staff', 1, { lastlight_ingot: 6, horizon_shard: 9, sunstone: 8, rune_shard: 2 }, 'anvil'); rec('heartseeker', 1, { aeonite_ingot: 6, dream_silk: 8, ruby: 10, chimera_horn: 2 }, 'anvil'); rec('worldbranch', 1, { aeonite_ingot: 6, dawn_log: 12, living_bark: 6, dewdrop: 3 }, 'anvil');
 rec('gaze_ring', 1, { stone_eye: 3, moonsilver_ingot: 2 }, 'anvil'); rec('chain_ring', 1, { hell_chain: 6, emberite_ingot: 3 }, 'anvil'); rec('mane_ring', 1, { auric_mane: 5, stormsteel_ingot: 2 }, 'anvil'); rec('mare_ring', 1, { nightmare_mane: 5, umbrite_ingot: 2 }, 'anvil'); rec('crow_ring', 1, { crow_plume: 4, moonsilver_ingot: 3 }, 'anvil'); rec('wolf_ring', 1, { moon_fang: 1, beast_claw: 6, iron_ingot: 3 }, 'anvil'); rec('raider_ring', 1, { raider_mark: 12, runegold_ingot: 1 }, 'anvil'); rec('witch_ring', 1, { witch_eye: 3, moonsilver_ingot: 2, glow_spore: 6 }, 'anvil'); rec('giant_belt', 1, { club_heart: 3, troll_hide: 4, runegold_ingot: 2 }, 'anvil'); rec('djinn_lamp', 1, { djinn_smoke: 3, stormsteel_ingot: 2 }, 'anvil'); rec('grave_seal', 1, { grave_iron: 6, umbrite_ingot: 2 }, 'anvil'); rec('hush_ring', 1, { dread_cloth: 4, shade_veil: 4, umbrite_ingot: 1 }, 'anvil'); rec('terror_ring', 1, { terror_trophy: 1, runegold_ingot: 3, ruby: 2 }, 'anvil'); rec('dream_ring', 1, { dream_silk: 6, aeonite_ingot: 2 }, 'anvil'); rec('myth_ring', 1, { myth_crown: 1, aeonite_ingot: 8, myth_essence: 6 }, 'anvil');
 rec('hunter_stew', 1, { cooked_meat: 2, redcap: 2, beast_claw: 1 }, 'craft'); rec('dawn_tart', 1, { dawnbell: 4, bread: 1, sky_honey: 1 }, 'craft'); rec('myth_feast', 1, { cooked_meat: 4, dream_lily: 3, dawnbell: 3, goldcarp: 1 }, 'craft');
 for (const [k, inp] of Object.entries({ hush: { nightshade: 2, glow_spore: 2, dread_cloth: 1 }, titan: { club_heart: 1, mint: 2, living_bark: 1 }, muse: { sky_pearl: 1, bluebell: 3, glow_spore: 2 }, grand: { star_bloom: 2, dream_lily: 2, berries: 6 } })) rec('potion_' + k, 1, { vial: 1, ...inp }, 'brew'); rec('potion_hush', 1, { vial: 1, witch_eye: 1, nightshade: 2 }, 'brew');
@@ -298,3 +301,20 @@ export const SHOPS = {
   mason: { name: 'Tobin the Mason', line: 'Straight walls, warm hearth, thick door. In that order.', t: [['stone_brick', 32, 40], ['timber', 24, 50], ['roof_tile', 32, 60], ['roof_stairs', 32, 60], ['oak_door', 2, 30], ['lantern', 6, 50], ['lamp_yellow', 6, 90], ['glass', 16, 40], ['sandstone', 32, 40], ['cloth_red', 16, 50]] },
 };
 export const itemOfBlock = (id) => BLOCKS[id].key;
+// ---- how strong each legend, bow and staff is, in one place: [damage, the metal it stands beside]. A legend beats the metal of the place it comes from and never the metal of the next realm.
+export const POWER = {
+  // the Verdant Realm: iron 10.5, moonsilver 15, runegold 21
+  bow: [9, 2], bough_staff: [9, 3], rootfang: [14, 3], ember_staff: [15, 4], weaver_fang: [16, 4], wolfsong: [16, 4], oathblade: [17, 4], reckoning: [18, 4], rimebite: [18, 4], moonsorrow: [18, 4], rime_staff: [19, 4], moonbow: [20, 4], comet: [18, 4], redmoon: [19, 4], labrys: [21, 5], ninefold: [22, 5], murder: [22, 5], khopesh: [23, 5], tidecaller: [23, 5], soul_staff: [25, 5], wyrmcleaver: [25, 5], sun_staff: [27, 5],
+  dunemaw: [24, 5], gravewarden: [24, 5], rotbloom: [25, 5], hillbreaker: [26, 5], winterantler: [26, 5],
+  // Emberdeep: emberite 30, giantsteel 42
+  cinderkiss: [34, 6], dragontooth: [36, 6], forgebreaker: [44, 7], dawnash: [47, 7], magmaw_jaw: [48, 7], last_word: [50, 7],
+  // Skyreach: stormsteel 56
+  griffon_bow: [34, 8], storm_staff: [58, 8], zenith: [60, 8], keraunos: [66, 8], orrery: [66, 8], tempest_talon: [68, 8], starfall: [70, 8], stormcoil: [74, 8],
+  // the Hollow: umbrite 74
+  lost_lantern: [78, 9], void_staff: [80, 9], worldbone: [82, 9], nightfall: [86, 9], wyrmspine: [90, 9], nameless_edge: [90, 9],
+  // The Unwritten: aeonite 96
+  red_quill: [104, 10], mountainheart: [108, 10], dreameater: [116, 10], worldbranch: [118, 10], verdict: [122, 10], heartseeker: [130, 10], unmaking: [135, 10], first_word: [150, 10], thunderbolt: [320, 10],
+  // the Last Horizon: riftsteel 230, starblood 350, lastlight 520
+  skyrend: [165, 11], riftcaller: [240, 11], daybreak: [680, 13], dawn_staff: [540, 13],
+};
+for (const k in POWER) [ITEMS[k].dmg, ITEMS[k].tier] = POWER[k];

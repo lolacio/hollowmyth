@@ -231,7 +231,7 @@ export const bedId = (head, d) => B['bed' + (head ? '_head' : '') + (d ? '_' + d
   gun('bolt_turret', 'Bolt Turret', { ward: 'bolt' }); gun('ember_turret', 'Ember Turret', { ward: 'ember', light: [6, 4, 1] }); gun('storm_turret', 'Storm Coil', { ward: 'storm', light: [3, 5, 6] }); }
 // what falls from the sky
 def('meteor_rock', 'Meteor Rock', { hard: 3.2, tool: 'pickaxe', tier: 1, rot: true, light: [4, 2, 0] });
-def('skyiron_ore', 'Skyiron Ore', { hard: 4, tool: 'pickaxe', tier: 2, drop: ['skyiron_lump', 1, 2], extra: ['star_glass', 0, 1], light: [5, 9, 14], xp: 12, glow: true });
+def('skyiron_ore', 'Skyiron Ore', { hard: 4, tool: 'pickaxe', tier: 3, drop: ['skyiron_lump', 1, 2], extra: ['star_glass', 0, 1], light: [5, 9, 14], xp: 12, glow: true });
 
 // a torch on a wall. HANG[d]: 0 the wall is north of it, 1 east, 2 south, 3 west
 export const HANG = [0, 1, 2, 3].map((d) => def('torch_wall_' + d, 'Torch', { t: 'torch', shape: 'box', box: [[6, 3, 0, 10, 14, 6], [10, 3, 6, 16, 14, 10], [6, 3, 10, 10, 14, 16], [0, 3, 6, 6, 14, 10]][d], solid: false, hard: 0.05, light: [14, 9, 4], snd: 'wood', glow: true, drop: 'torch', hidden: true, lean: d }));
