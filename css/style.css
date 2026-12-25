@@ -199,3 +199,5 @@ body.olyc #toasts{bottom:calc(178px + var(--b))}@media (max-height:560px){body.o
 
 #pads [data-act=soar]{--x:196px;--y:284px;width:54px;height:54px;display:none;border-color:#ffd27a99}.cansoar #pads [data-act=soar]{display:flex}#pads [data-act=soar].lit{background:#ffd27a44;border-color:#ffd27a}.soaring .wn{display:none}.soaring .wf{display:inline}.soaring [data-act=guard] .wn{display:inline}.soaring [data-act=guard] .wf{display:none}@media (max-height:480px) and (orientation:landscape){#pads [data-act=soar]{--x:238px;--y:126px;width:48px;height:48px}}@media (max-width:760px) and (orientation:portrait){#pads [data-act=soar]{--y:264px}}
 .gifts{display:grid;gap:8px;margin-top:14px}.gift{display:flex;gap:12px;align-items:center;background:#ffffff0d;border:1px solid #ffd27a44;border-radius:6px;padding:8px 12px}.gift img{width:48px;height:48px;image-rendering:pixelated;flex:none}.gift b{color:#ffd27a}.gift p{margin:2px 0 0}
+
+.lode{border-left:3px solid var(--rune);padding:2px 0 2px 10px;margin:8px 0}.lode p{margin:0 0 6px}.lode p:last-child{margin:0}.lode .yl{color:var(--rune);font-weight:800}
